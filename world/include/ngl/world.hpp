@@ -191,7 +191,7 @@ struct NpcDefinition {
 };
 
 struct WorldProjection {
-    // A location is visited only when a mapped quest has an accepted ledger event.
+    // Advisory location context derived from accepted evidence-linked quest activity.
     std::set<std::string> evidence_linked_locations;
 };
 
