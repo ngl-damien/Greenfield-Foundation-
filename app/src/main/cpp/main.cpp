@@ -438,34 +438,6 @@ void draw_location(Surface& s, const AppState& state, int unit) {
             write_section("BOUNDED NPC", npc->display_name + " " + role, ACCENT, 1);
         }
     }
-    if (location->id == "evidence_archive") {
-        write_section("WORLD CHRONICLE", "APPEND ORDER / REPORTS NOT ADJUDICATED", ACCENT, 1);
-        if (!state.chronicle) {
-            write_section("CHRONICLE STATUS", "LOCAL HISTORY STORE UNAVAILABLE", MUTED, 1);
-        } else if (state.chronicle->restore_status() !=
-                   ngl::world::WorldHistoryStoreStatus::ok) {
-            write_section("CHRONICLE STATUS",
-                          "INTEGRITY ERROR / NO PARTIAL HISTORY EXPOSED", MUTED, 2);
-        } else if (state.chronicle->records().empty()) {
-            write_section("CHRONICLE STATUS", "NO RETAINED REPORTS", MUTED, 1);
-        } else {
-            const auto& records = state.chronicle->records();
-            const std::size_t first = records.size() > 2U ? records.size() - 2U : 0U;
-            write_section("APPEND ORDER",
-                          std::to_string(records.size()) + " RETAINED REPORTS", MUTED, 1);
-            for (std::size_t i = first; i < records.size(); ++i) {
-                const auto& record = records[i];
-                write_section("RETAINED REPORT",
-                              record.event_id + " " + history_kind_label(record.kind),
-                              ACCENT, 1);
-                write_section("REPORTED SUMMARY", record.summary, INK, 2);
-                write_section("DECLARED PROVENANCE",
-                              std::string(provenance_label(record.declared_provenance)) +
-                                  " / NOT AUTHENTICATED",
-                              MUTED, 1);
-            }
-        }
-    }
     draw_footer(s, unit);
 }
 
@@ -514,7 +486,12 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
     if (AInputEvent_getType(event) == AINPUT_EVENT_TYPE_KEY &&
         AKeyEvent_getKeyCode(event) == AKEYCODE_BACK &&
         AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_UP) {
-        state->selected_location = -1;
+        if (state->selected_history_record != kNoHistoryRecord) {
+            state->selected_history_record = kNoHistoryRecord;
+        } else {
+            state->selected_location = -1;
+            state->history_page = 0;
+        }
         draw(app, *state);
         return 1;
     }
