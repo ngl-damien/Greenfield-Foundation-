@@ -1,6 +1,8 @@
 import json
 import sqlite3
 import tempfile
+import os
+import tempfile
 import unittest
 from pathlib import Path
 from icrh import EventLedger, ICRHError, SQLiteEventLedger, digest, new_event, seal_package, validate_event, verify_package
@@ -171,6 +173,44 @@ class ICRHTests(unittest.TestCase):
         second = EventLedger()
         second.ingest(package)
         self.assertEqual(second.events(), ledger.events())
+
+    def test_sqlite_ledger_persists_idempotently_and_exports_database_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "events.sqlite3")
+            first = event(event_id="44444444-4444-4444-8444-444444444444")
+            second = event(
+                payload={"claim": "SQLite persistence survives restart"},
+                event_id="55555555-5555-4555-8555-555555555555",
+            )
+            with SQLiteEventLedger(path) as ledger:
+                self.assertEqual(ledger.append(first), "appended")
+                self.assertEqual(ledger.append(first), "duplicate-no-op")
+                self.assertEqual(ledger.events(), [first])
+                exported = ledger.export()
+                self.assertEqual(verify_package(exported)["event_count"], 1)
+            with SQLiteEventLedger(path) as reopened:
+                self.assertEqual(reopened.events(), [first])
+                self.assertEqual(reopened.append(first), "duplicate-no-op")
+                self.assertEqual(reopened.append(second), "appended")
+                package = reopened.export()
+                self.assertEqual(verify_package(package)["event_count"], 2)
+            with SQLiteEventLedger(path) as final:
+                self.assertEqual(final.events(), [first, second])
+
+    def test_sqlite_package_ingestion_is_atomic_on_event_id_collision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "events.sqlite3")
+            first = event(event_id="66666666-6666-4666-8666-666666666666")
+            conflict = event(
+                payload={"claim": "different content"},
+                event_id=first["event_id"],
+            )
+            another = event(event_id="77777777-7777-4777-8777-777777777777")
+            with SQLiteEventLedger(path) as ledger:
+                ledger.append(first)
+                with self.assertRaises(ICRHError):
+                    ledger.ingest(seal_package([another, conflict]))
+                self.assertEqual(ledger.events(), [first])
 
 
     def test_sqlite_ledger_survives_close_and_reopen(self):
