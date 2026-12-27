@@ -349,6 +349,6 @@ int main() {
     }
 #endif
 
-    std::cout << "world runtime tests passed\n"; << "world runtime tests passed\n";
+    std::cout << "world runtime tests passed\n";
     return 0;
 }
