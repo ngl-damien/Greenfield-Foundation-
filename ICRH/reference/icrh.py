@@ -28,13 +28,42 @@ class ICRHError(ValueError):
     """Invalid or conflicting ICRH data."""
 
 
+MAX_SAFE_INTEGER = (1 << 53) - 1
+
+
+def _validate_canonical_value(value: Any) -> None:
+    """Enforce the portable JSON data model used by canonical profile v1."""
+    if value is None or isinstance(value, bool):
+        return
+    if isinstance(value, str):
+        value.encode("utf-8")
+        return
+    if isinstance(value, int):
+        if -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER:
+            return
+        raise ValueError("Integer is outside the portable safe range")
+    if isinstance(value, list):
+        for item in value:
+            _validate_canonical_value(item)
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError("Object keys must be strings")
+            key.encode("utf-8")
+            _validate_canonical_value(item)
+        return
+    raise ValueError("Value is outside the portable JSON data model")
+
+
 def canonical(value: Any) -> bytes:
     try:
+        _validate_canonical_value(value)
         encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
                              ensure_ascii=False, allow_nan=False)
         return encoded.encode("utf-8")
     except (TypeError, ValueError, UnicodeEncodeError, OverflowError, RecursionError):
-        raise ICRHError("Value is not valid canonical JSON") from None
+        raise ICRHError("Value is not valid canonical JSON v1") from None
 
 
 def digest(value: Any) -> str:
@@ -113,6 +142,10 @@ def validate_event(event: dict[str, Any]) -> None:
         state = event["payload"].get("state")
         if not isinstance(state, str) or state not in ACTION_STATES:
             raise ICRHError("Invalid action state")
+    try:
+        _validate_canonical_value(event)
+    except (TypeError, ValueError, UnicodeEncodeError, RecursionError):
+        raise ICRHError("Event contains non-portable canonical JSON values") from None
 
 
 def seal_package(events: list[dict[str, Any]]) -> dict[str, Any]:

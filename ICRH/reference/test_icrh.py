@@ -45,6 +45,33 @@ class ICRHTests(unittest.TestCase):
         self.assertEqual(digest(package_body), expected["package_sha256"])
         self.assertEqual(verify_package(package)["integrity"], "passed")
 
+    def test_canonical_v1_portable_boundary_vectors(self):
+        fixture_path = Path(__file__).parent / "fixtures" / "canonical-v1.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        expected = fixture["canonicalization"]
+        bounds = {"max": (2 ** 53) - 1, "min": -((2 ** 53) - 1)}
+        unicode_keys = {"\\U00010000": 2, "\\uE000": 1}
+        self.assertEqual(
+            canonical(bounds).decode("utf-8"),
+            expected["safe_integer_bounds_utf8"],
+        )
+        self.assertEqual(
+            canonical(unicode_keys).decode("utf-8"),
+            expected["unicode_key_order_utf8"],
+        )
+
+    def test_canonical_v1_rejects_nonportable_json_values(self):
+        invalid_values = (
+            0.0, -0.0, 1.25, 2 ** 53, -(2 ** 53),
+            {1: "non-string key"}, {"python-only tuple": (1, 2)},
+        )
+        for value in invalid_values:
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ICRHError, "canonical JSON"):
+                    canonical(value)
+        with self.assertRaisesRegex(ICRHError, "canonical JSON"):
+            event(payload={"score": 1.0})
+
     def test_package_integrity_and_scope(self):
         report = verify_package(seal_package([event()]))
         self.assertEqual(report["integrity"], "passed")
