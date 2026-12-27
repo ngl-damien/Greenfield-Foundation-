@@ -259,6 +259,12 @@ class ICRHTests(unittest.TestCase):
         second.ingest(package)
         self.assertEqual(second.events(), ledger.events())
 
+    def test_sqlite_ledger_rejects_memory_database_without_wal_durability(self):
+        # SQLite reports journal_mode=memory for :memory: databases even when
+        # asked for WAL. The durable ledger must not silently accept that mode.
+        with self.assertRaisesRegex(sqlite3.DatabaseError, "WAL"):
+            SQLiteEventLedger(":memory:")
+
     def test_sqlite_ledger_persists_idempotently_and_exports_database_rows(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "events.sqlite3")
