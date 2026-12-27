@@ -6,6 +6,16 @@
 
 namespace ngl::world {
 
+// Provenance is declared by the submitter. This enum does not authenticate
+// the actor or independently verify the asserted source class.
+enum class WorldHistoryProvenance {
+    founder_provided,
+    claimed_observation,
+    derived,
+    assistant_generated,
+    unknown
+};
+
 // These are attributed reports/submissions, not adjudicated canonical outcomes.
 // In particular, a rejection/failure/cancellation record does not itself prove
 // that the reported disposition occurred or authorize a consequential action.
@@ -27,6 +37,8 @@ struct WorldHistoryEvent {
     std::string summary;
     std::vector<std::string> related_event_ids;
     std::vector<std::string> evidence_refs; // References only; never verified here.
+    std::string declared_at; // Submitter-supplied time claim; not a trusted timestamp.
+    WorldHistoryProvenance declared_provenance = WorldHistoryProvenance::unknown;
 };
 
 enum class WorldHistoryStoreStatus {
