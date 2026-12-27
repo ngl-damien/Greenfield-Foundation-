@@ -10,7 +10,7 @@ This is a bounded C++17 domain core for the MMORPG lane. It is not a complete MM
 - Restoring a non-empty journal requires the host-supplied evidence verifier and re-runs its policy for every stored event before any projection is exposed. Missing verifiers or rejected evidence fail closed.
 - XP, inventory, objective completion, and quest completion are deterministic projections of accepted events.
 - `FileEventStore` adds a versioned append-only local journal. Accepted events and catalog-owned rewards are written before the in-memory projection changes; reopening the ledger rebuilds its indexes and projections from the journal.
-- Journal records have bounded lengths, a format version, and CRC32 checksums. A truncated or corrupt tail is detected. The ledger refuses to expose partial restored state or accept further writes when journal recovery fails.
+- Journal records have bounded lengths, a format version, and CRC32 checksums. A truncated or corrupt tail is detected. The ledger refuses to expose partial restored state or accept further writes when journal recovery fails. Journal reads and append-time duplicate checks stream one bounded frame at a time; append checks do not materialize the full historical record set.
 
 ## Journal format and recovery
 
