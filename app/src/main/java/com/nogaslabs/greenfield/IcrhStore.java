@@ -174,6 +174,9 @@ public final class IcrhStore implements Closeable {
 
     public synchronized int[] ingestPackage(String packageJson) {
         JSONObject packageObject = parseObject(packageJson);
+        if (!canonicalize(packageObject).equals(packageJson)) {
+            throw new IllegalArgumentException("Package JSON must use canonical ICRH encoding");
+        }
         List<String> incoming = verifyPackage(packageObject);
         SQLiteDatabase db = database();
         int added = 0;

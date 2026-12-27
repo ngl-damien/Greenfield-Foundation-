@@ -94,7 +94,7 @@ public final class IcrhStoreInstrumentedTest {
                 () -> IcrhStore.canonicalize("{\\"value\\":9007199254740992}"));
         assertThrows(IllegalArgumentException.class,
                 () -> IcrhStore.canonicalize("{\\"value\\":-9007199254740992}"));
-        String unpairedSurrogate = "{\\"value\\":\\"" + "uD800" + "\\"}";
+        String unpairedSurrogate = "{\\"value\\":\\"" + "\\\\" + "uD800\\"}";
         assertThrows(IllegalArgumentException.class,
                 () -> IcrhStore.canonicalize(unpairedSurrogate));
     }
@@ -122,12 +122,22 @@ public final class IcrhStoreInstrumentedTest {
     }
 
     @Test
+    public void packageIngestRejectsNonCanonicalJsonEnvelope() throws Exception {
+        String canonical = IcrhStore.canonicalize(fixture.getJSONObject("package").toString());
+        try (IcrhStore store = new IcrhStore(context, databaseName)) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> store.ingestPackage(" " + canonical));
+            assertEquals(0, store.events().size());
+        }
+    }
+
+    @Test
     public void packageChecksumFailureIsRejectedBeforeMutation() throws Exception {
         JSONObject corrupted = new JSONObject(fixture.getJSONObject("package").toString());
         corrupted.put("package_sha256", "0000000000000000000000000000000000000000000000000000000000000000");
         try (IcrhStore store = new IcrhStore(context, databaseName)) {
             assertThrows(IllegalArgumentException.class,
-                    () -> store.ingestPackage(corrupted.toString()));
+                    () -> store.ingestPackage(IcrhStore.canonicalize(corrupted.toString())));
             assertEquals(0, store.events().size());
         }
     }
@@ -147,7 +157,8 @@ public final class IcrhStoreInstrumentedTest {
 
     @Test
     public void goldenPackageIngestsAndReplaysWithoutDuplicates() throws Exception {
-        String packageJson = fixture.getJSONObject("package").toString();
+        String packageJson = IcrhStore.canonicalize(
+                fixture.getJSONObject("package").toString());
         try (IcrhStore store = new IcrhStore(context, databaseName)) {
             assertArrayEquals(new int[]{1, 0}, store.ingestPackage(packageJson));
             assertArrayEquals(new int[]{0, 1}, store.ingestPackage(packageJson));
