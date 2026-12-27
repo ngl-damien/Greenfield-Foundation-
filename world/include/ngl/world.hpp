@@ -117,10 +117,11 @@ public:
     virtual StoreStatus append(const JournalRecord& record) = 0;
 };
 
-// Portable append-only local journal. CRC32 detects accidental corruption;
-// it is not a cryptographic signature, authenticity proof, or tamper-proof seal.
-// A flush is requested, but this standard-library implementation does not
-// promise fsync-level power-loss durability.
+// Append-only local journal for Android/Linux. CRC32 detects accidental
+// corruption; it is not a cryptographic signature, authenticity proof, or
+// tamper-proof seal. A persistent sibling ".lock" file coordinates readers and
+// writers across processes. Successful appends fsync the journal; first creation
+// also fsyncs its parent directory. A failed/ambiguous append fails closed.
 class FileEventStore final : public EventStore {
 public:
     explicit FileEventStore(std::string path);
