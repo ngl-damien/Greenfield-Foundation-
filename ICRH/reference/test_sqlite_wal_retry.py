@@ -7,6 +7,14 @@ from unittest.mock import patch
 from icrh import _enable_wal_with_bounded_lock_retry
 
 
+class FakeCursor:
+    def __init__(self, row):
+        self.row = row
+
+    def fetchone(self):
+        return self.row
+
+
 class FakeConnection:
     def __init__(self, outcomes):
         self.outcomes = iter(outcomes)
@@ -17,7 +25,7 @@ class FakeConnection:
         outcome = next(self.outcomes)
         if isinstance(outcome, BaseException):
             raise outcome
-        return outcome
+        return FakeCursor(outcome)
 
 
 def sqlite_error(message, code=None):
@@ -32,7 +40,7 @@ class WalInitializationRetryTests(unittest.TestCase):
         connection = FakeConnection([
             sqlite_error("temporary contention", sqlite3.SQLITE_BUSY),
             sqlite_error("temporary table lock", sqlite3.SQLITE_LOCKED),
-            object(),
+            ("wal",),
         ])
 
         with patch("icrh.time.monotonic", return_value=0.0), patch(
@@ -74,6 +82,17 @@ class WalInitializationRetryTests(unittest.TestCase):
         self.assertEqual(
             [call.args[0] for call in sleep.call_args_list],
             [0.01, 0.02],
+        )
+
+    def test_rejects_journal_mode_when_wal_is_unavailable(self):
+        connection = FakeConnection([("memory",)])
+
+        with self.assertRaisesRegex(sqlite3.DatabaseError, "WAL"):
+            _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertEqual(
+            connection.statements,
+            ["PRAGMA journal_mode = WAL"],
         )
 
     def test_non_lock_operational_error_fails_without_retry(self):
