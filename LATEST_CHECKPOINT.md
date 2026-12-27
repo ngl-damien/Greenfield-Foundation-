@@ -157,3 +157,29 @@ This update supersedes the prior cross-worker snapshot above only where newer ex
 - **State ownership:** Worker A state branch is single-writer and currently held by run `NGL-WA-2026-12-27-MANUAL-02`; Worker B's separate state branch is present and read-only to Worker A. The Alpha-1 manifest's earlier branch/scheduler observations are stale; it is shared Founder-controlled and was not modified.
 
 No PR was merged. No release, deployment, spending, external publication, credential/permission change or task schedule/prompt mutation occurred. Additional cash cost: $0.
+
+## Dated update — 2026-12-27 — latest post-review exact heads
+
+This final addendum supersedes earlier status snapshots only where newer exact-head evidence is recorded.
+
+### Greenfield
+- **PR #2 Android shell/checkpoint:** head `73058cd5779b2aa7a18b6a2a3dab0e42a4ecccde`; exact-head hosted Android run [52117624536](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52117624536) **PASS**. Artifact `17978404538`, 509,136 bytes, archive SHA-256 `e20d752194827c5f731c2b77d9bdc2d871ec8a57dc2ed6cb8c6cbcc0bd6bdf5d`. No physical-device install/launch or acceptance.
+- **PR #3 ICRH reference:** head `d558d3af5b7c49a9e02d2152cfb2ecbfb2f9056e`; exact-head hosted run [52117953250](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52117953250) **PASS**, **28/28 tests**. SQLite persistence/export, atomic package ingest, reopen, concurrent-connection idempotency, schema rejection, closed-state behavior, and falsey factory validation are covered. The duplicate SQLite export definition was removed; the README now accurately describes optional Python-reference SQLite persistence. Not integrated into Android; no local Python run.
+- **PR #4 MMORPG reference:** head `76305524f9df480b6250254e938722f1d53dfc04`; exact-head hosted run [52117941386](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52117941386) **PASS**, CTest **1/1**. Restore now requires the host-supplied evidence verifier and re-runs its policy for each stored event; a CRC-valid forged source URI is rejected by the fixture policy. This remains a reference policy boundary, not production cryptographic verification. Worker A did not edit Worker B's branch.
+
+### Alpha-1 steering and acceptance
+- **PR #840:** current head `5ccb887cdaf2d40b1584b60e5c9d4c9f43f56c21`, open, draft, unmerged; changes remain test/relay-only.
+- Previous head `28cbb1f5f2343c08538ccd615268b5d0db88e319`: Founder Protocol Gate, Genesis, and Full Verify passed; Browser Acceptance failed after the local Clerk path reached Evidence Archive but the Guild Hall player board was not visible within Playwright's default 5-second assertion. All earlier journeys passed.
+- Current head adds a 30-second readiness wait for the Guild Hall sheet/player board plus failure diagnostics; the board must still actually become visible. No runtime source, gate, or assertion strength was changed.
+- New exact-head runs: Founder Protocol Gate [52118128132], Full Verify [52118128079], Android Alpha-1 [52118128102], Genesis [52118128077], Browser Acceptance [52118128062]. At this checkpoint, Founder Gate/Full Verify/Browser were **IN_PROGRESS**, Genesis **QUEUED**, Android **PENDING**. No terminal outcome inferred.
+
+### Worker state and scheduler
+- Worker A state branch: revision 5, active advisory lease for `NGL-WA-2026-12-27-MANUAL-02`; this run will append its immutable run record and release only its own lease at closeout.
+- Worker B state branch: revision 10, active lease `NGL-WB-2026-12-27-WAYFINDER-03`. Its recorded work_head was stale relative to PR #4's observed `76305524...`; Worker A leaves Worker B's state untouched.
+- Read-only Automation peek confirms both exact tasks are enabled with active hourly schedules. Worker A's scheduler last-run record is in progress with no chat reference/completion time; Worker B's next scheduled time is `2026-12-27T08:14:00-06:00`. Neither prompt nor schedule was changed.
+- Alpha-1 transition manifest still contains stale branch/scheduler observations. It is shared Founder-controlled state and was not modified.
+
+### Self-audit and limits
+The first repository operations in this run queried PR metadata before the prescribed sequential root-governance bootstrap. I then restarted the bootstrap sequence and re-read Alpha-1 `AGENTS.md`, scheduler protocol, charter, paradox, relay and Above-and-Beyond protocol, followed by Greenfield `AGENTS.md`, README, architecture and implementation plan, plus nested instructions before subsequent source edits. This correction does not erase the initial ordering deviation; record it as a process failure for the next run to avoid.
+
+No PR merge, release, deployment, spending, external publication, credential/permission change, protected action, or automation mutation occurred. Additional cash cost: $0.
