@@ -218,8 +218,9 @@ class EventLedger:
     def reconstruction_report(self, required_evidence: list[str] | None = None) -> dict[str, Any]:
         events = self.events()
         registered = {
-            e["payload"].get("evidence_id")
+            evidence_id
             for e in events if e["event_type"] == "evidence.registered"
+            if isinstance((evidence_id := e["payload"].get("evidence_id")), str) and evidence_id
         }
         required = set(required_evidence or [])
         missing = sorted(required - registered)
