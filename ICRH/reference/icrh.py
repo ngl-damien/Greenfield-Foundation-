@@ -70,11 +70,11 @@ def validate_event(event: dict[str, Any]) -> None:
         uuid.UUID(event["event_id"])
     except (ValueError, TypeError, AttributeError):
         raise ICRHError("event_id must be a UUID") from None
-    if event["event_type"] not in EVENT_TYPES:
+    if not isinstance(event["event_type"], str) or event["event_type"] not in EVENT_TYPES:
         raise ICRHError("Unsupported event_type")
     if event["schema_version"] != EVENT_SCHEMA_VERSION:
         raise ICRHError("Unsupported event schema version")
-    if event["provenance"] not in PROVENANCE:
+    if not isinstance(event["provenance"], str) or event["provenance"] not in PROVENANCE:
         raise ICRHError("Unknown provenance class")
     if not isinstance(event["actor"], dict) or not all(
         isinstance(event["actor"].get(k), str) and event["actor"][k]
@@ -92,11 +92,14 @@ def validate_event(event: dict[str, Any]) -> None:
     ):
         raise ICRHError("evidence_refs must be a list of strings")
     try:
+        if not isinstance(event["occurred_at"], str):
+            raise ValueError
         datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00"))
     except (ValueError, AttributeError):
         raise ICRHError("occurred_at must be an ISO-8601 timestamp") from None
     if event["event_type"] == "action.state_changed":
-        if event["payload"].get("state") not in ACTION_STATES:
+        state = event["payload"].get("state")
+        if not isinstance(state, str) or state not in ACTION_STATES:
             raise ICRHError("Invalid action state")
 
 
@@ -137,14 +140,20 @@ def verify_package(package: dict[str, Any]) -> dict[str, Any]:
     body = {k: v for k, v in package.items() if k != "package_sha256"}
     if digest(body) != package["package_sha256"]:
         raise ICRHError("Package checksum mismatch")
+    if not isinstance(package["created_at"], str):
+        raise ICRHError("created_at must be an ISO-8601 timestamp")
+    try:
+        datetime.fromisoformat(package["created_at"].replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        raise ICRHError("created_at must be an ISO-8601 timestamp") from None
     if not isinstance(package["events"], list):
         raise ICRHError("events must be a list")
-    if package["event_count"] != len(package["events"]):
+    if isinstance(package["event_count"], bool) or not isinstance(package["event_count"], int) or package["event_count"] != len(package["events"]):
         raise ICRHError("event_count mismatch")
     previous = "GENESIS"
     ids = set()
     for item in package["events"]:
-        if set(item) != {"event", "previous_hash", "event_hash"}:
+        if not isinstance(item, dict) or set(item) != {"event", "previous_hash", "event_hash"}:
             raise ICRHError("Malformed chained event")
         validate_event(item["event"])
         event_id = item["event"]["event_id"]
