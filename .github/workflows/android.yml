@@ -16,6 +16,9 @@ jobs:
   debug-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANDROID_USER_HOME: ${{ runner.temp }}/android-user
+      ANDROID_AVD_HOME: ${{ runner.temp }}/android-user/avd
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -37,7 +40,11 @@ jobs:
         run: sdkmanager "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
       - name: Create Android test emulator
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           echo "no" | avdmanager create avd --force --name ngl-ci --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          avdmanager list avd
+          "$ANDROID_HOME/emulator/emulator" -list-avds | tee /tmp/ngl-avds.txt
+          grep -Fx "ngl-ci" /tmp/ngl-avds.txt
       - name: Start Android test emulator
         run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd ngl-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > /tmp/ngl-emulator.log 2>&1 &
