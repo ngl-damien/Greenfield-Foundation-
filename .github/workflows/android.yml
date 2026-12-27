@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [main, "work/**", "feat/android-icrh-sqlite-bridge-20261227"]
+    branches: [main, "work/**"]
   pull_request:
   workflow_dispatch:
 
