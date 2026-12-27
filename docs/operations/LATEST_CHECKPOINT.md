@@ -48,7 +48,7 @@ Challenge: PR #5 and PR #4 changed while this run was active. Reinspection detec
 - Added `docs/operations/LATEST_CHECKPOINT.md` and `docs/operations/CONTINUITY_RELAY.md` on branch `docs/worker-a-continuity-relay-20261227-run004`.
 - Checkpoint commit: `39abef699d0203eaf7db1218003473cfec92c4c3`.
 - Initial relay commit: `ce6f8cf503e650ea918b8d64d5e0979fb7a4c527`.
-- Updated checkpoint reconciliation commit: `$(r.result.commit_sha)`.
+- Updated checkpoint reconciliation commit: `cf32ac5beed2e4ef81290076ec46415c920ac37d`.
 - No production source, tests, workflow, credential, permission, canonical game state, or Worker B files were changed.
 - No merge, release, deployment, spending, external publication, or scheduler mutation occurred.
 - Local tests were not run. This is a documentation-only proposal; read-back verified both files and PR #6 reports mergeable=true.
