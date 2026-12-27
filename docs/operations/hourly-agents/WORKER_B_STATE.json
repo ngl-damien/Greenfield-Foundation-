@@ -5,25 +5,31 @@
   "task_id": "6ac307e1e9bc8191ae21d22f94743802",
   "task_title": "Build NGL MMORPG",
   "role": "Primary MMORPG gameplay, world/runtime, player capability and completion ledger",
-  "state_revision": 1,
+  "state_revision": 2,
   "state_branch": "state/greenfield-transition-worker-b",
-  "transition_status": "ACTIVE_WITH_DRAFT_WORLD_RUNTIME_PR",
-  "phase": "VERIFYING",
+  "transition_status": "GREENFIELD_PR4_INSTITUTIONAL_QUEST_PACK_IMPLEMENTED; EXACT_HEAD_HOSTED_TESTS_PASS; HANDOFF",
+  "phase": "HANDOFF",
   "observed_on": "2026-12-27",
   "source_repository": {
     "full_name": "ngl-damien/No-Gas-Labs-Alpha-1",
-    "role": "BOOTSTRAP_AND_STEERING_ONLY"
+    "role": "BOOTSTRAP_AND_TRANSITION_CONTROL_PLANE_ONLY"
   },
   "target_repository": {
     "full_name": "ngl-damien/Greenfield-Foundation-",
     "default_branch": "main",
     "root_agents_path": "AGENTS.md",
-    "root_agents_status": "PRESENT_AND_READ_IN_FULL",
-    "target_protocol_status": "READ_IN_FULL",
-    "source_inspection": "PR4_RUNTIME_AND_TESTS_INSPECTED",
-    "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
+    "root_agents_status": "PRESENT_ON_MAIN; READ_IN_FULL",
+    "target_protocol_status": "README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_AND_REFERENCE_READ",
+    "source_inspection": "PR4_WORLD_RUNTIME_AND_TESTS",
+    "last_verified_head": "27bfb16272929e6ec7741ab6a30901f57eacc8fd",
     "work_branch": "feat/world-runtime-evidence-progression-20261227-wayfinder",
-    "work_pr": 4
+    "work_pr": 4,
+    "work_pr_status": "OPEN_DRAFT_UNMERGED",
+    "base_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
+    "latest_workflow_run": 52151959407,
+    "latest_workflow_result": "PASS; CMAKE_CONFIGURE_PASS; CPP17_BUILD_PASS; CTEST_2_OF_2_PASS",
+    "duplicate_exact_head_run": 52151954615,
+    "duplicate_exact_head_result": "PASS"
   },
   "scheduler_observation": {
     "recurrence": "HOURLY_LAST_RECORDED",
@@ -38,33 +44,54 @@
     "claimed_at": null,
     "expires_at": null
   },
-  "last_run": {
+  "previous_run": {
     "run_id": "NGL-WB-2026-12-27-AUTO-0913-05",
     "result": "STREAMING_JOURNAL_SCANS_IMPLEMENTED; EXACT_HEAD_HOSTED_CI_PASS",
     "head": "595662583a3eb7809d33a571e5cbed44951cd14f",
+    "workflow_run": 52128721933
+  },
+  "last_run": {
+    "run_id": "NGL-WB-2026-12-27-AUTO-1217-03",
+    "observed_on": "2026-12-27",
+    "status": "INSTITUTIONAL_QUEST_PACK_IMPLEMENTED; EXACT_HEAD_HOSTED_TESTS_PASS; PR_OPEN_DRAFT_UNMERGED",
+    "head": "27bfb16272929e6ec7741ab6a30901f57eacc8fd",
+    "pr": 4,
+    "branch": "feat/world-runtime-evidence-progression-20261227-wayfinder",
     "commits": [
-      "03427411b12bbabd4c95d46c6f55b1581ec7a6fb",
-      "c3628af549e50609eb1747444dea31bb177076a2",
-      "595662583a3eb7809d33a571e5cbed44951cd14f"
+      "714dd314328aa6382b180849253bac0eb79d3a73",
+      "608a0f274d2420009f62591ab0305acfbbf49a36",
+      "3840bb59664ad6bf988515b6d4837dee0ecd7ac3",
+      "27bfb16272929e6ec7741ab6a30901f57eacc8fd"
+    ],
+    "changed_paths": [
+      "world/include/ngl/world.hpp",
+      "world/src/institutional_world.cpp",
+      "world/tests/institutional_world_test.cpp",
+      "world/README.md"
     ],
     "verification": {
-      "workflow_run": 52128721933,
+      "workflow_run": 52151959407,
       "status": "SUCCESS",
       "cmake_configure": "PASS",
-      "cpp_build": "PASS",
-      "ctest": "1/1 world_runtime_tests PASS",
-      "local_tests": "NOT_RUN"
+      "cpp17_build": "PASS",
+      "ctest": "2/2 PASS: world_runtime_tests and institutional_world_tests",
+      "duplicate_exact_head_run": 52151954615,
+      "duplicate_exact_head_status": "SUCCESS",
+      "local_tests": "NOT_RUN",
+      "physical_android_device": "NOT_TESTED"
     }
   },
-  "last_run_record": "docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-0913-05.md",
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-1217-03.md",
   "last_checkpoint": "docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
-  "last_handoff": "Worker B continues PR #4. Exact-head CI run 52128721933 must be observed to terminal state; if successful, review the complete diff and preserve limits. Do not merge.",
+  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/4#issuecomment-8127351584",
   "blockers": [
-    "NO_PRODUCTION_EVIDENCE_VERIFIER_OR_ACTOR_AUTHENTICATION",
-    "NO_ANDROID_LIFECYCLE_INTEGRATION_OR_PHYSICAL_DEVICE_ACCEPTANCE",
-    "NO_WORLD_LOCATION_OR_NPC_UI_INTEGRATION",
-    "NO_MULTIPLAYER_OR_DISTRIBUTED_SYNC",
+    "NO_PRODUCTION_EVIDENCE_VERIFIER_OR_AUTHENTICATED_ACTOR_IDENTITY",
+    "NO_NATIVE_ANDROID_WORLD_RENDERING_OR_PHYSICAL_DEVICE_ACCEPTANCE",
+    "NO_OFFLINE_SYNC_OR_DISTRIBUTED_MULTIPLAYER",
+    "NO_LIVE_LLM_NPC_TRANSPORT_OR_EXECUTABLE_AGENT_INTERACTIONS",
+    "NON_PROGRESSION_WORLD_HISTORY_FOR_REJECTED_CLAIMS_DISSENT_CONTRADICTIONS_AND_FAILURES_NOT_IMPLEMENTED",
+    "GREENFIELD_MAIN_CHECKPOINT_AND_CONTINUITY_RELAY_REMAIN_UNMERGED_PR6_PROPOSAL",
     "NO_MERGE_AUTHORIZED"
   ],
-  "next_action": "Review the exact PR #4 diff and preserve the successful run. Next game capability should connect actual institutional world locations and bounded NPC interactions to quest objectives and evidence-gated projections."
+  "next_action": "Implement append-only, idempotent non-progression world-history records for proposals, dissent, contradictions, rejected claims, and failed/cancelled actions with evidence/authority context; prove they cannot grant XP, inventory, skills, approval, or canonical success. Keep PR #4 open/unmerged."
 }
