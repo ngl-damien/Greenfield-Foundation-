@@ -5,10 +5,10 @@
   "task_id": "6ac6c77de7ac81918e446a49ea330eb6",
   "task_title": "NGL Repository Stutter-Step Loop",
   "role": "Institutional continuity, repository reliability, governance and cross-cutting blockers",
-  "state_revision": 5,
+  "state_revision": 6,
   "state_branch": "state/greenfield-transition-worker-a",
-  "transition_status": "BOOTSTRAP_RECONCILED; PR5_ANDROID_KVM_BLOCKER_DIAGNOSED; CONTINUITY_UPDATED",
-  "phase": "HANDOFF",
+  "transition_status": "WORKING; ICRH_FIRST_OPEN_CONCURRENCY_REGRESSION",
+  "phase": "WORKING",
   "observed_on": "2026-12-27",
   "source_repository": {
     "full_name": "ngl-damien/No-Gas-Labs-Alpha-1",
@@ -18,58 +18,41 @@
     "full_name": "ngl-damien/Greenfield-Foundation-",
     "default_branch": "main",
     "root_agents_path": "AGENTS.md",
-    "root_agents_status": "PRESENT_ON_MAIN; FETCHED_AND_READ_IN_FULL",
-    "target_protocol_status": "README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_AND_REFERENCE_READ",
-    "source_inspection": "PR2_PR3_PR4_PR5_EXACT_HEAD_AND_CI_RECONCILED",
+    "root_agents_status": "PRESENT_ON_MAIN; READ_IN_FULL",
+    "target_protocol_status": "README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_AND_REFERENCE_READ; PR6_CHECKPOINT_RELAY_PROPOSAL_READ",
+    "source_inspection": "PR3_ICRH_REFERENCE_AND_PR2_PR4_PR5_PR6_PR7_PR8_RECONCILED",
     "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
-    "work_branch": "docs/worker-a-continuity-relay-20261227-run004",
-    "work_pr": 6,
-    "work_head": "b553bdd3a4002db93c06da903340b0f56ad5f209",
-    "work_pr_status": "OPEN_DRAFT_UNMERGED"
+    "work_branch": "test/icrh-concurrent-first-open-20261227-run03",
+    "work_pr": null,
+    "work_head": null,
+    "work_pr_status": "BRANCH_CREATED; TEST_PROPOSAL_NOT_YET_VERIFIED"
   },
   "scheduler_observation": {
     "recurrence": "HOURLY",
     "enabled": true,
     "status": "ACTIVE",
-    "worker_a_last_run": "09da84a5-0608-832c-92a1-7b3a4120408d",
-    "worker_a_correlation_to_this_run": "UNVERIFIED",
-    "worker_b_last_run": "75029956-9c28-8329-9443-03c3bb5fb875",
-    "worker_b_last_run_status": "COMPLETED",
+    "current_run_id": "530fc2ac-bc24-832e-baff-156bfb556548",
     "prompt_modified": false,
     "schedule_modified": false
   },
   "lease": {
-    "status": "NONE",
-    "run_id": null,
-    "claimed_at": null,
-    "expires_at": null
+    "status": "ACTIVE",
+    "run_id": "NGL-WA-2026-12-27-AUTO-530fc2ac",
+    "claimed_at": "2026-12-27T18:43:43Z",
+    "expires_at": "2026-12-27T19:38:43Z"
   },
   "last_run": {
     "run_id": "NGL-WA-2026-12-27-SCHED-09da84a5-01",
-    "result": "PR2_ANDROID_BUILD_PASS; PR3_ICRH_34_TESTS_PASS; PR4_WORLD_RUNTIME_CTEST_2_OF_2_PASS; PR5_ANDROID_KVM_PERMISSION_FAILURE_BEFORE_INSTRUMENTATION; PR5_DIAGNOSTIC_COMMENT_POSTED; WORKER_A_CONTINUITY_UPDATED",
-    "head": "b553bdd3a4002db93c06da903340b0f56ad5f209",
-    "commits": [
-      "6dbe172f169e1f6a9598022ceb594559047ddd01",
-      "b553bdd3a4002db93c06da903340b0f56ad5f209",
-      "119d1b418b8bcdef2f9038e71cfd6acff18351ed"
-    ],
-    "verification": {
-      "pr2_android": "52138786742 SUCCESS; APK SHA-256 e2c755c130c2f16e35ef0ab63a84d48c6e1abf94793b94b40ff1a4b66c9c4a86",
-      "pr3_reference": "52138632350 SUCCESS; 34/34; C++17 host conformance executed",
-      "pr4_world": "52137665469 SUCCESS; CTest 2/2; Worker B-owned",
-      "pr5_python": "52139214418 SUCCESS; 8/8",
-      "pr5_android": "52139214430 FAILURE at emulator startup due /dev/kvm permission; instrumentation and APK assembly skipped",
-      "local_tests": "NOT_RUN"
-    }
+    "status": "COMPLETED_WITH_KVM_BLOCKER",
+    "head": "b553bdd3a4002db93c06da903340b0f56ad5f209"
   },
   "last_run_record": "https://github.com/ngl-damien/No-Gas-Labs-Alpha-1/blob/state/greenfield-transition-worker-a/docs/operations/hourly-agents/run-records/worker-a/NGL-WA-2026-12-27-SCHED-09da84a5-01.json",
-  "last_checkpoint": "docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
-  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/5#issuecomment-8125379052",
+  "last_checkpoint": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/6",
+  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/5#issuecomment-8126656200",
   "blockers": [
-    "PR5_ANDROID_EMULATOR_STARTUP_FAILED_BEFORE_INSTRUMENTATION_DUE_TO_HOSTED_RUNNER_KVM_PERMISSION",
-    "PR5_BRANCH_OWNER_NOT_ESTABLISHED; DO_NOT_EDIT_ACTIVE_APP_OR_WORKFLOW_PATHS",
-    "GREENFIELD_MAIN_CHECKPOINT_AND_CONTINUITY_RELAY_ABSENT; PR2_AND_PR6_PROPOSALS_UNMERGED",
-    "NO_PHYSICAL_DEVICE_INSTALL_OR_FOUNDER_WORKFLOW_ACCEPTANCE"
+    "PR5 Android compilation defect on JSONObject.keySet(); owner unconfirmed.",
+    "Project-level checkpoint/relay exists only on open draft PR #6.",
+    "No physical-device acceptance."
   ],
-  "next_action": "Confirm PR5 ownership. If Worker A owns it, implement a guarded runner-local /dev/kvm permission/ACL step and rerun exact-head Android instrumentation; otherwise let the owner apply the posted diagnostic. Keep PR4 Worker B-owned and do not merge."
+  "next_action": "Complete first-open SQLite initialization regression and exact-head hosted verification; preserve all existing worker ownership boundaries."
 }
