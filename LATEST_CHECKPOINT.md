@@ -99,3 +99,16 @@ The next collaborator should rehydrate from Alpha-1's governing documents and th
 - The APK was copied to the Founder-facing artifact path `/mnt/data/Greenfield-debug.apk` in the current ChatGPT working session. This is a debug prototype artifact, not a release build.
 - **Acceptance scope:** hosted compilation, packaging, checksum, and artifact upload are PASSED for the exact code head. Physical-device installation, launch, touch behavior, visual usability, persistence, and full Founder journey remain NOT TESTED.
 - The current PR branch now needs one final exact-head workflow check after this documentation-only checkpoint update. No merge, release, or deployment occurred.
+
+
+## Final exact-head verification addendum — 2026-12-27
+
+- Documentation-only checkpoint head: `13143ba15370e12f3ad92a14a2daa7a630a38622`.
+- Exact-head Android workflow [52115537141](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52115537141) completed with **SUCCESS**. All nine job steps completed, including SDK setup, NDK/CMake installation, Gradle/C++ build, checksum, and artifact upload.
+- Exact-head artifact: `greenfield-debug-apk`, ID `17978851653`, archive SHA-256 `4a32f31cd22f1904af3fd782ce277b1dcaa66745918017282d9cd7d688a8e570`.
+- The artifact ZIP was downloaded and inspected. Its APK was copied to `/mnt/data/Greenfield-debug.apk`.
+- Final APK SHA-256: `1ee87135a8e6daa20ad8c1640ced585bf2e992fec97ed5064b42e4a49cb13ef4`. The included checksum was independently recomputed and matched.
+- The APK remains 1,454,504 bytes and contains native libraries for `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`.
+- Two successful CI builds of unchanged source produced different APK hashes. Bit-for-bit reproducibility is therefore **not established**; the debug-signing/build metadata is a likely cause but has not been isolated. The workflow is repeatable and each artifact is checksum-verifiable; do not claim deterministic binary reproduction.
+- Physical-device installation, launch, screen rendering, touch behavior, persistence, and actual Founder task completion remain untested.
+- The next branch update is documentation-only and will require a fresh exact-head CI run; after that, freeze this PR unless a real defect is found.
