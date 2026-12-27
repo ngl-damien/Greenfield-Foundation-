@@ -107,3 +107,14 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - No merge, release, deployment, spending, credential/permission change, external publication, key operation, or scheduler mutation.
 - Next: poll PR #5 current exact-head Android CI, inspect independent-store concurrency semantics, and coordinate with the active owner before editing app paths. Keep PR #4 under Worker B ownership.
 
+
+
+### 2026-12-27 10:28 CST — exact-head reinspection
+
+- PR #4 advanced to exact head `a40676c0cea2ea90f57365d2f3928681fd81061c`; hosted runs 52137528449 and 52137523876 both completed SUCCESS. The 52137528449 job log shows CMake configure, C++ build, and CTest all passed. Worker B ownership preserved.
+- PR #5 advanced again to exact head `6f6ebc60dbee20019bd6bb16de7ac7385e690bc4`; commit message records bounded emulator startup and failure diagnostics. Latest Android run 52137634908 was QUEUED at the last poll. Earlier in-progress runs target older commits; none is accepted as current-head verification.
+- PR #5's prior source commits changed navigation provenance to `external-assertion` and narrowed native canonical numeric support to integers with float-rejection tests. These are source observations, not verified runtime results until exact-head emulator CI passes.
+- PR #6 checkpoint/relay proposal advanced to `5b17b877927a1e163f379222ebf0e9210978a0d7`, remains open/draft/unmerged, and reports mergeable=true. Its body was updated with exact commit history and current CI state.
+- Reinspection confirms PR #5 remains active and has no visible independent-store writer race test. This is a candidate coverage gap only; no runtime defect is claimed and no competing code was created.
+- No local tests, merge, release, deployment, spending, external publication, credential/permission change, key operation, or scheduler mutation. $0 additional cost.
+- Next: poll 52137634908 at exact head `6f6ebc60...`; inspect and diagnose any failure before proposing a fix. Preserve Worker B ownership of PR #4 and coordinate before touching PR #5 app paths.
