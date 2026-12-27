@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "directive_id": "NGL-FOUNDER-REPOSITORY-TRANSITION-2026-12-24",
+  "worker": "A",
+  "task_id": "6ac6c77de7ac81918e446a49ea330eb6",
+  "task_title": "NGL Repository Stutter-Step Loop",
+  "role": "Institutional continuity, repository reliability, governance and cross-cutting blockers",
+  "state_revision": 1,
+  "state_branch": "state/greenfield-transition-worker-a",
+  "transition_status": "ACTIVE_WITH_OPEN_PR_AND_PENDING_EXACT_HEAD_CI",
+  "phase": "ICRH_DURABLE_EVENT_STORE",
+  "observed_on": "2026-12-27",
+  "source_repository": {
+    "full_name": "ngl-damien/No-Gas-Labs-Alpha-1",
+    "role": "BOOTSTRAP_AND_TRANSITION_CONTROL_PLANE_ONLY"
+  },
+  "target_repository": {
+    "full_name": "ngl-damien/Greenfield-Foundation-",
+    "default_branch": "main",
+    "root_agents_path": "AGENTS.md",
+    "root_agents_status": "PRESENT_AND_READ_IN_FULL",
+    "target_protocol_status": "READ_IN_FULL",
+    "source_inspection": "ICRH_REFERENCE_AND_PR2_PR3_PR4_REVIEWED",
+    "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
+    "work_branch": "fix/icrh-json-boundary-validation-20261227-run1",
+    "work_pr": 3
+  },
+  "scheduler_observation": {
+    "recurrence": "HOURLY",
+    "enabled": null,
+    "status": "UNKNOWN_NOT_REVERIFIED",
+    "prompt_modified": false,
+    "schedule_modified": false
+  },
+  "lease": {
+    "status": "ACTIVE",
+    "run_id": "NGL-WA-2026-12-27-AUTO-0739-01",
+    "claimed_at": "2026-12-27T13:39:04Z",
+    "expires_at": "2026-12-27T14:34:04Z"
+  },
+  "last_run": {
+    "run_id": "NGL-WA-2026-12-27-AUTO-0739-01",
+    "result": "IMPLEMENTED_SQLITE_LEDGER; INITIAL_CI_FAILURE_DIAGNOSED_AND_REPAIRED; FINAL_CI_PENDING",
+    "head": "0a866f192af0c0b41d4cf8c829a215670f02b9a9",
+    "commits": [
+      "c3790dce87705576a0bfbf294f5ce69d6816ccb5",
+      "6959987330d8afa62c8d2bd2ec742bbc8ad3cb3d",
+      "096c1523fed21bd06e03ef294d9e7aa0aa617f13",
+      "18a489a3c705ba68ecf4d4c8c9d63c588ed6a9b0",
+      "0a866f192af0c0b41d4cf8c829a215670f02b9a9"
+    ],
+    "verification": {
+      "prior_head_run": "52117328392",
+      "prior_head_result": "FAILURE",
+      "prior_head_tests": "25 passed; 1 error",
+      "failure": "Inherited EventLedger.export accessed the in-memory _events dictionary; SQLiteEventLedger stores events in SQLite.",
+      "repair_commit": "096c1523fed21bd06e03ef294d9e7aa0aa617f13",
+      "final_head_run": "52117501754",
+      "final_head_status": "QUEUED_AT_LAST_OBSERVATION",
+      "local_tests": "NOT_RUN"
+    },
+    "other_prs": {
+      "pr2": {
+        "head": "dee8ae8a4ce084da524400ebd97d5e35ee08f1aa",
+        "workflow_run": "52117292860",
+        "status": "IN_PROGRESS_AT_LAST_OBSERVATION"
+      },
+      "pr4": {
+        "head": "0ee47397c2718f6b319fcd548554ca4b8ad55107",
+        "workflow_run": "52116926440",
+        "status": "SUCCESS"
+      }
+    }
+  },
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-0739.md",
+  "last_checkpoint": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-0739.md",
+  "last_handoff": "PR #3 exact-head CI run 52117501754 pending; inspect result and logs before further changes",
+  "blockers": [
+    "FINAL_EXACT_HEAD_CI_PENDING_FOR_PR_3",
+    "ANDROID_NATIVE_APP_NOT_YET_INTEGRATED_WITH_SQLITE_LEDGER",
+    "NO_PHYSICAL_DEVICE_INSTALL_OR_LAUNCH_EVIDENCE",
+    "NO_PRODUCTION_ACTOR_AUTHENTICATION_OR_TRUST_ROOT",
+    "NO_MERGE_AUTHORIZED"
+  ],
+  "next_action": "Inspect exact-head run 52117501754 and all job logs. If it fails, fix the attributable defect on the same Worker A branch and rerun. If it passes, update PR #3 with the verified durable-ledger scope and continue a separate integration assessment without touching Worker B gameplay or merging."
+}
