@@ -23,9 +23,27 @@ The C++ core now defines a first-class institutional world catalog rather than t
 - Under the Alpha-1 World Projection Contract, any later canonical world consequence must be gated by admission=ACCEPTED, authority=AUTHORIZED, execution=EXECUTED, evidence=OBSERVED, outcome=SUCCEEDED, and a receipt reference. This reference core does not yet implement that complete gate. Browsing a location, reading an NPC profile, or receiving model text creates no evidence-linked activity.
 - The catalog is static domain data; it does not call an LLM, execute NPC actions, or itself persist player state. Native rendering, actual travel events, live bounded-agent transport, and multiplayer synchronization remain separate integration work.
 
+## Institutional quest pack
+
+`make_ngl_institutional_world_pack()` returns one coherent domain pack containing the nine locations, nine catalog quests, and their explicit bindings. Each quest has two concrete objectives tied to retained artifacts or demonstrations:
+
+| Location | Quest | Objective examples |
+|---|---|---|
+| Guild Hall | `guild_council` | Position brief; dissent record |
+| Evidence Archive | `evidence-archive` | Index artifact; cross-check source |
+| Decision Chamber | `decision_packet` | Decision basis; counterargument |
+| RAE Workbench | `rae_reproducibility` | Artifact manifest; reproduction receipt |
+| Research Observatory | `research_dossier` | Prior-work review; falsifiable hypothesis |
+| TownSquare | `publication_draft` | Publication draft artifact; claim-check record |
+| Moonshot Field | `moonshot_challenge` | Moonshot proposal; disconfirmation test |
+| Academy | `fundamentals_study` | Fundamentals explanation; demonstration artifact |
+| Armor Bearer Forge | `capability_handoff` | Capability-step record; handoff evidence |
+
+These definitions make objectives available to the runtime; they do not mark anything complete. In particular, Decision Chamber objectives prepare a decision packet and counterargument—they do not encode Founder approval. TownSquare records draft and claim-check artifacts, not external publication. A quest reward is projected only after the existing event ledger accepts matching evidence through its injected verifier. The current verifier remains a host policy interface; tests use a fixture and do not establish a production trust anchor.
+
 ## Journal format and recovery
 
-The file starts with the eight-byte `NGLWAL2\n` marker. Each record is length-prefixed and contains a versioned payload plus CRC32. The version-2 record payload contains event identity, player, quest/objective, evidence ID/digest/source URI, and the reward resolved from the quest catalog. Version 1 records are rejected rather than interpreted under the new evidence-source contract.
+The file starts with the eight-byte `NGLWAL2\\n` marker. Each record is length-prefixed and contains a versioned payload plus CRC32. The version-2 record payload contains event identity, player, quest/objective, evidence ID/digest/source URI, and the reward resolved from the quest catalog. Version 1 records are rejected rather than interpreted under the new evidence-source contract.
 
 Recovery validates the complete journal before publishing any projection. It rejects unknown quests/objectives, reward/catalog mismatches, duplicate event IDs, reused evidence IDs, duplicate player-objective completions, unsupported record versions, checksum failures, and incomplete trailing frames. It does not silently truncate or repair a damaged file; manual recovery/migration must preserve the original artifact and explicitly decide how to handle the damaged tail.
 
