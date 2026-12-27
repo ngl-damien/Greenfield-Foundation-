@@ -28,8 +28,12 @@ class ICRHError(ValueError):
 
 
 def canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False, allow_nan=False).encode("utf-8")
+    try:
+        encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                             ensure_ascii=False, allow_nan=False)
+        return encoded.encode("utf-8")
+    except (TypeError, ValueError, UnicodeEncodeError, OverflowError, RecursionError):
+        raise ICRHError("Value is not valid canonical JSON") from None
 
 
 def digest(value: Any) -> str:
