@@ -301,7 +301,10 @@ public final class IcrhStore implements Closeable {
         if (items == null) throw new IllegalArgumentException("events must be an array");
         Object count = packageObject.opt("event_count");
         if (!(count instanceof Number)
-                || ((Number) count).doubleValue() != items.length()) {
+                || count.toString().indexOf('.') >= 0
+                || count.toString().indexOf('e') >= 0
+                || count.toString().indexOf('E') >= 0
+                || ((Number) count).longValue() != items.length()) {
             throw new IllegalArgumentException("event_count mismatch");
         }
         JSONObject body = new JSONObject();
@@ -367,7 +370,7 @@ public final class IcrhStore implements Closeable {
     private static void validateEvent(JSONObject event) {
         requireKeys(event, "actor", "event_id", "event_type", "evidence_refs",
                 "links", "occurred_at", "payload", "provenance", "schema_version");
-        String id = event.optString("event_id", "");
+        String id = requireString(event.opt("event_id"), "event_id");
         try {
             if (!UUID.fromString(id).toString().equalsIgnoreCase(id)) {
                 throw new IllegalArgumentException("event_id must be a canonical UUID");
@@ -375,26 +378,42 @@ public final class IcrhStore implements Closeable {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("event_id must be a UUID", e);
         }
-        if (!EVENT_TYPES.contains(event.optString("event_type"))) {
+        if (!EVENT_TYPES.contains(requireString(event.opt("event_type"), "event_type"))) {
             throw new IllegalArgumentException("Unsupported event_type");
         }
-        if (!EVENT_SCHEMA_VERSION.equals(event.optString("schema_version"))) {
+        if (!EVENT_SCHEMA_VERSION.equals(
+                requireString(event.opt("schema_version"), "schema_version"))) {
             throw new IllegalArgumentException("Unsupported event schema version");
         }
-        if (!PROVENANCE.contains(event.optString("provenance"))) {
+        if (!PROVENANCE.contains(requireString(event.opt("provenance"), "provenance"))) {
             throw new IllegalArgumentException("Unknown provenance class");
         }
         JSONObject actor = event.optJSONObject("actor");
         if (actor == null) throw new IllegalArgumentException("actor must be an object");
         requireKeys(actor, "id", "kind");
-        requireNonBlank(actor.optString("id", ""), "actor.id");
-        requireNonBlank(actor.optString("kind", ""), "actor.kind");
+        requireNonBlank(requireString(actor.opt("id"), "actor.id"), "actor.id");
+        requireNonBlank(requireString(actor.opt("kind"), "actor.kind"), "actor.kind");
         if (event.optJSONObject("payload") == null) {
             throw new IllegalArgumentException("payload must be an object");
         }
         requireStringArray(event.optJSONArray("links"), "links");
         requireStringArray(event.optJSONArray("evidence_refs"), "evidence_refs");
-        requireTimestamp(event.optString("occurred_at", ""));
+        requireTimestamp(requireString(event.opt("occurred_at"), "occurred_at"));
+        if ("action.state_changed".equals(event.optString("event_type"))) {
+            JSONObject payload = event.optJSONObject("payload");
+            String state = requireString(payload.opt("state"), "payload.state");
+            if (!Arrays.asList("proposed", "authorized", "attempted", "observed",
+                    "verified", "failed", "cancelled", "ambiguous").contains(state)) {
+                throw new IllegalArgumentException("Invalid action state");
+            }
+        }
+    }
+
+    private static String requireString(Object value, String name) {
+        if (!(value instanceof String)) {
+            throw new IllegalArgumentException(name + " must be a string");
+        }
+        return (String) value;
     }
 
     private static void requireStringArray(JSONArray array, String name) {
@@ -551,7 +570,7 @@ public final class IcrhStore implements Closeable {
         return out.append('"').toString();
     }
 
-    private static String sha256(String value) {
+    static String sha256(String value) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
                     .digest(value.getBytes(StandardCharsets.UTF_8));
