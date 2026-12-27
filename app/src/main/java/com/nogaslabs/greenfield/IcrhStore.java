@@ -12,7 +12,6 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.io.Closeable;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -277,7 +276,7 @@ public final class IcrhStore implements Closeable {
             event.put("schema_version", EVENT_SCHEMA_VERSION);
             event.put("occurred_at", now());
             event.put("actor", actor);
-            event.put("provenance", "verified-by-artifact");
+            event.put("provenance", "external-assertion");
             event.put("payload", payload);
             event.put("links", new JSONArray());
             event.put("evidence_refs", new JSONArray());
@@ -399,7 +398,6 @@ public final class IcrhStore implements Closeable {
         }
         JSONObject actor = event.optJSONObject("actor");
         if (actor == null) throw new IllegalArgumentException("actor must be an object");
-        requireKeys(actor, "id", "kind");
         requireNonBlank(requireString(actor.opt("id"), "actor.id"), "actor.id");
         requireNonBlank(requireString(actor.opt("kind"), "actor.kind"), "actor.kind");
         if (event.optJSONObject("payload") == null) {
@@ -511,17 +509,19 @@ public final class IcrhStore implements Closeable {
         if (value instanceof Boolean) return value.toString();
         if (value instanceof Number) {
             String number = value.toString();
-            if (number.indexOf('e') >= 0 || number.indexOf('E') >= 0
-                    || "NaN".equals(number) || "Infinity".equals(number)
-                    || "-Infinity".equals(number)) {
+            if (number.indexOf('.') >= 0 || number.indexOf('e') >= 0
+                    || number.indexOf('E') >= 0 || "NaN".equals(number)
+                    || "Infinity".equals(number) || "-Infinity".equals(number)) {
                 throw new IllegalArgumentException(
-                        "Exponent and non-finite numbers are outside native ICRH v1 support");
+                        "Floating-point and non-finite numbers are outside native ICRH v1 support");
             }
             try {
-                // Preserve Python's integer and ordinary decimal spellings.
-                new BigDecimal(number);
+                Long.parseLong(number);
             } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Unsupported JSON number", e);
+                // Large integers are accepted only if their decimal spelling is valid.
+                if (!number.matches("-?(0|[1-9][0-9]*)")) {
+                    throw new IllegalArgumentException("Unsupported JSON integer", e);
+                }
             }
             return number;
         }
@@ -592,8 +592,8 @@ public final class IcrhStore implements Closeable {
     }
 
     private static String now() {
-        return DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
-                OffsetDateTime.now(ZoneOffset.UTC));
+        return DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX")
+                .format(OffsetDateTime.now(ZoneOffset.UTC));
     }
 
     public static final class IntegrityException extends IllegalStateException {
