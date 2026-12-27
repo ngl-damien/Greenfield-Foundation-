@@ -150,3 +150,15 @@ Inspect exact-head host C++ and Android build workflows for this branch. Repair 
 - Alpha-1 remains bootstrap/transition control plane; Greenfield is the substantive target under the merged routing directive. No Alpha-1 product code changed.
 - PR #12 remains draft/open/unmerged. No merge, release, deployment, external publication, spending, credential/permission change, scheduler change, key/trust operation, or protected decision occurred.
 - Next: inspect exact-head Android run 52180449366; if it passes, update PR #12's verification summary and close this run's Worker B lease. If it fails, preserve the failure and repair only the reproduced defect.
+
+
+### Run 7 verification closeout — 2026-12-27 16:23 CST
+
+This addendum supersedes the earlier pending status for Android run 52180449366.
+
+- Native UI code head `91c8e07475255235b74ea469d0fbe971eb11f04f`: Android workflow [52180449366](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52180449366) **SUCCESS**. Native C++ compile, Gradle debug APK assembly, checksum, and artifact upload all completed. APK SHA-256: `a42fa361884361de2650955f6dea2cbab949d411f06aa079f9920517e11946d3`; artifact ID `18004890621`; ZIP SHA-256 `e67e5202db8390249c3ce9740350f4d3caa99573dea6737ecb2a9379f036fc1b`.
+- The checkpoint-only PR head `d761ce3d0d6afa76deb570f1f2d09c3239437485` also passed Android workflow [52180574181](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52180574181). APK SHA-256: `c9853b7520f60c9ea4ba39ce9da17d2e2ac9f6f43eaec474031a39c126a1e5c6`; artifact ID `18003123503`; ZIP SHA-256 `47f40857eaafc31f22e8f994fdcbee2281f6c0cd2d97867996bcd33b9b7054f2`.
+- Host C++17 build and CTest remain **4/4 PASS** on world-source commit `c2c5b35ba6540c58f2b98c0aa76b3c786c5fbe08` — workflow [52180175887](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52180175887).
+- PR #12 was re-read as open/draft/mergeable. Its head at this closeout is `d761ce3d0d6afa76deb570f1f2d09c3239437485`; the latest PR body records the browser capability and exact verification. The checkpoint update itself is documentation-only; source code remains at `91c8e074...`.
+- These are hosted build/test results only. No physical Android installation, touch interaction, lifecycle persistence, or Founder acceptance was performed.
+- No merge, release, deployment, protected action, or canonical game-state mutation occurred.
