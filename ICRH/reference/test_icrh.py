@@ -294,6 +294,27 @@ class ICRHTests(unittest.TestCase):
             finally:
                 connection.close()
 
+    def test_sqlite_detects_tampering_after_trigger_bypass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "tampered.sqlite3")
+            original = event()
+            with SQLiteEventLedger(path) as ledger:
+                ledger.append(original)
+            connection = sqlite3.connect(path)
+            try:
+                # Simulate a database owner bypassing the ordinary mutation guard.
+                connection.execute("DROP TRIGGER events_no_update")
+                connection.execute(
+                    "UPDATE events SET event_json = replace(event_json, ?, ?)",
+                    ("Example claim", "Tampered claim"),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+            with SQLiteEventLedger(path) as reopened:
+                with self.assertRaisesRegex(ICRHError, "integrity"):
+                    reopened.events()
+
     def test_sqlite_concurrent_connections_deduplicate_the_same_event(self):
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "continuity.sqlite3")
