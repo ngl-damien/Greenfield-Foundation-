@@ -1,9 +1,15 @@
 #include "ngl/world.hpp"
 
+#include <cerrno>
 #include <cstdint>
 #include <fstream>
+#include <fcntl.h>
 #include <iterator>
 #include <limits>
+#include <string>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <utility>
 
 namespace ngl::world {
@@ -12,6 +18,61 @@ namespace {
 constexpr char kMagic[8] = {'N', 'G', 'L', 'W', 'A', 'L', '2', '\n'};
 constexpr std::uint32_t kRecordVersion = 2;
 constexpr std::uint32_t kMaxRecordBytes = 1024U * 1024U;
+
+class ScopedFileLock {
+public:
+    ScopedFileLock(const std::string& journal_path, int operation) {
+        const std::string lock_path = journal_path + ".lock";
+        fd_ = ::open(lock_path.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (fd_ < 0) return;
+        while (::flock(fd_, operation) != 0) {
+            if (errno == EINTR) continue;
+            ::close(fd_);
+            fd_ = -1;
+            return;
+        }
+    }
+
+    ~ScopedFileLock() {
+        if (fd_ >= 0) {
+            ::flock(fd_, LOCK_UN);
+            ::close(fd_);
+        }
+    }
+
+    bool acquired() const noexcept { return fd_ >= 0; }
+
+    ScopedFileLock(const ScopedFileLock&) = delete;
+    ScopedFileLock& operator=(const ScopedFileLock&) = delete;
+
+private:
+    int fd_ = -1;
+};
+
+bool write_all(int fd, const unsigned char* bytes, std::size_t size) {
+    std::size_t written = 0;
+    while (written < size) {
+        const auto count = ::write(fd, bytes + written, size - written);
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) return false;
+        written += static_cast<std::size_t>(count);
+    }
+    return true;
+}
+
+bool sync_parent_directory(const std::string& path) {
+    const auto slash = path.find_last_of('/');
+    const std::string directory = slash == std::string::npos
+        ? "." : (slash == 0 ? "/" : path.substr(0, slash));
+    const int fd = ::open(directory.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0) return false;
+    int result;
+    do {
+        result = ::fsync(fd);
+    } while (result != 0 && errno == EINTR);
+    const int close_result = ::close(fd);
+    return result == 0 && close_result == 0;
+}
 
 void put_u32(std::vector<unsigned char>& out, std::uint32_t value) {
     out.push_back(static_cast<unsigned char>(value & 0xffU));
@@ -117,15 +178,11 @@ StoreStatus decode(const std::vector<unsigned char>& payload, JournalRecord& rec
     return StoreStatus::ok;
 }
 
-} // namespace
-
-FileEventStore::FileEventStore(std::string path) : path_(std::move(path)) {}
-
-JournalReadResult FileEventStore::read_all() const {
+JournalReadResult read_all_unlocked(const std::string& path) {
     JournalReadResult result;
-    std::ifstream input(path_, std::ios::binary);
+    std::ifstream input(path, std::ios::binary);
     if (!input) {
-        std::ifstream probe(path_);
+        std::ifstream probe(path);
         result.status = probe.good() ? StoreStatus::io_error : StoreStatus::not_found;
         return result;
     }
@@ -190,8 +247,25 @@ JournalReadResult FileEventStore::read_all() const {
     return result;
 }
 
+} // namespace
+
+FileEventStore::FileEventStore(std::string path) : path_(std::move(path)) {}
+
+JournalReadResult FileEventStore::read_all() const {
+    ScopedFileLock lock(path_, LOCK_SH);
+    if (!lock.acquired()) {
+        JournalReadResult result;
+        result.status = StoreStatus::io_error;
+        return result;
+    }
+    return read_all_unlocked(path_);
+}
+
 StoreStatus FileEventStore::append(const JournalRecord& record) {
-    const auto existing = read_all();
+    ScopedFileLock lock(path_, LOCK_EX);
+    if (!lock.acquired()) return StoreStatus::io_error;
+
+    const auto existing = read_all_unlocked(path_);
     if (existing.status != StoreStatus::ok && existing.status != StoreStatus::not_found) {
         return existing.status;
     }
@@ -202,19 +276,34 @@ StoreStatus FileEventStore::append(const JournalRecord& record) {
     std::vector<unsigned char> payload;
     if (!encode(record, payload)) return StoreStatus::invalid_record;
 
-    std::ofstream output(path_, std::ios::binary | std::ios::app);
-    if (!output) return StoreStatus::io_error;
-    if (existing.status == StoreStatus::not_found) {
-        output.write(kMagic, static_cast<std::streamsize>(sizeof(kMagic)));
-    }
     std::vector<unsigned char> frame;
     put_u32(frame, static_cast<std::uint32_t>(payload.size()));
     frame.insert(frame.end(), payload.begin(), payload.end());
     put_u32(frame, crc32(payload));
-    output.write(reinterpret_cast<const char*>(frame.data()),
-                 static_cast<std::streamsize>(frame.size()));
-    output.flush();
-    return output ? StoreStatus::ok : StoreStatus::io_error;
+
+    const bool creating = existing.status == StoreStatus::not_found;
+    const int flags = O_WRONLY | O_APPEND | O_CLOEXEC |
+        (creating ? (O_CREAT | O_EXCL) : 0);
+    const int fd = ::open(path_.c_str(), flags, 0600);
+    if (fd < 0) return StoreStatus::io_error;
+
+    bool written = true;
+    if (creating) {
+        written = write_all(fd, reinterpret_cast<const unsigned char*>(kMagic),
+                            sizeof(kMagic));
+    }
+    if (written) written = write_all(fd, frame.data(), frame.size());
+
+    int sync_result = -1;
+    if (written) {
+        do {
+            sync_result = ::fsync(fd);
+        } while (sync_result != 0 && errno == EINTR);
+    }
+    const int close_result = ::close(fd);
+    if (!written || sync_result != 0 || close_result != 0) return StoreStatus::io_error;
+    if (creating && !sync_parent_directory(path_)) return StoreStatus::io_error;
+    return StoreStatus::ok;
 }
 
 } // namespace ngl::world
