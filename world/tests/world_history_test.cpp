@@ -16,9 +16,12 @@ static void require(bool condition, const char* message) {
 }
 
 static WorldHistoryEvent make_event(const std::string& id, WorldHistoryKind kind,
-                                    const std::string& summary) {
+                                    const std::string& summary,
+                                    WorldHistoryProvenance provenance =
+                                        WorldHistoryProvenance::claimed_observation) {
     return {id, "founder-session-1", "moonshot-001", kind, summary,
-            {"proposal-001"}, {"https://evidence.invalid/receipt-001"}};
+            {"proposal-001"}, {"https://evidence.invalid/receipt-001"},
+            "2026-12-27T19:20:00Z", provenance};
 }
 
 int main() {
@@ -32,19 +35,19 @@ int main() {
 
     const std::vector<WorldHistoryEvent> events = {
         make_event("history-001", WorldHistoryKind::proposal_submitted,
-                   "A moonshot proposal was submitted."),
+                   "A moonshot proposal was submitted.", WorldHistoryProvenance::founder_provided),
         make_event("history-002", WorldHistoryKind::dissent_submitted,
-                   "A collaborator submitted a dissenting view."),
+                   "A collaborator submitted a dissenting view.", WorldHistoryProvenance::assistant_generated),
         make_event("history-003", WorldHistoryKind::contradiction_reported,
-                   "Two retained claims appear incompatible."),
+                   "Two retained claims appear incompatible.", WorldHistoryProvenance::derived),
         make_event("history-004", WorldHistoryKind::claim_rejection_reported,
                    "A participant reports that a claim was rejected."),
         make_event("history-005", WorldHistoryKind::experiment_failure_reported,
                    "An experiment was reported as failed."),
         make_event("history-006", WorldHistoryKind::action_cancellation_reported,
-                   "An attempted action was reported as cancelled."),
+                   "An attempted action was reported as cancelled.", WorldHistoryProvenance::unknown),
         make_event("history-007", WorldHistoryKind::correction_submitted,
-                   "A correction was submitted against an earlier record.")
+                   "A correction was submitted against an earlier record.", WorldHistoryProvenance::founder_provided)
     };
 
     {
@@ -66,6 +69,9 @@ int main() {
                     "chronicle preserves event order and identity");
             require(chronicle.records()[i].kind == events[i].kind,
                     "chronicle preserves the reported event kind");
+            require(chronicle.records()[i].declared_at == events[i].declared_at &&
+                        chronicle.records()[i].declared_provenance == events[i].declared_provenance,
+                    "chronicle preserves declared time and provenance without adjudicating them");
         }
 
         require(chronicle.append(events.front()) == WorldChronicleAppendStatus::replayed,
@@ -79,6 +85,14 @@ int main() {
         invalid.summary.clear();
         require(chronicle.append(invalid) == WorldChronicleAppendStatus::invalid_event,
                 "empty report content is rejected");
+        invalid = events.front();
+        invalid.declared_at.clear();
+        require(chronicle.append(invalid) == WorldChronicleAppendStatus::invalid_event,
+                "missing declared time is rejected");
+        invalid = events.front();
+        invalid.declared_provenance = static_cast<WorldHistoryProvenance>(99);
+        require(chronicle.append(invalid) == WorldChronicleAppendStatus::invalid_event,
+                "unknown provenance enum values are rejected");
         invalid = events.front();
         invalid.related_event_ids.assign(33U, "related");
         require(chronicle.append(invalid) == WorldChronicleAppendStatus::invalid_event,
@@ -105,6 +119,10 @@ int main() {
         altered.actor_id = "different-actor";
         require(independent.append(altered) == WorldChronicleAppendStatus::event_id_conflict,
                 "cross-instance event-ID reuse with changed attribution is rejected");
+        altered = events.front();
+        altered.declared_provenance = WorldHistoryProvenance::assistant_generated;
+        require(independent.append(altered) == WorldChronicleAppendStatus::event_id_conflict,
+                "cross-instance event-ID reuse with changed provenance is rejected");
     }
 
 #if defined(__unix__) || defined(__APPLE__) || defined(__ANDROID__)
