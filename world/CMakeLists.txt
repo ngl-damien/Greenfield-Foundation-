@@ -11,6 +11,7 @@ add_library(ngl_world_runtime
     src/world.cpp
     src/event_store.cpp
     src/institutional_world.cpp
+    src/world_history.cpp
 )
 target_include_directories(ngl_world_runtime PUBLIC include)
 
@@ -34,4 +35,11 @@ if(NGL_WORLD_BUILD_TESTS)
         target_compile_options(ngl_institutional_world_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME institutional_world_tests COMMAND ngl_institutional_world_tests)
+
+    add_executable(ngl_world_history_tests tests/world_history_test.cpp)
+    target_link_libraries(ngl_world_history_tests PRIVATE ngl_world_runtime)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(ngl_world_history_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME world_history_tests COMMAND ngl_world_history_tests)
 endif()
