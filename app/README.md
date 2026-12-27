@@ -8,7 +8,7 @@
 - Append is transactional and idempotent by event ID. Reusing an ID with different content is rejected. Package import validates the entire chain and checksum before a transaction, preflights collisions, then inserts atomically.
 - Startup and reads verify canonical event bytes and per-row digests. SQLite triggers reject ordinary UPDATE/DELETE statements. Version-1 databases migrate by installing those triggers.
 - Package export produces the ICRH `icrh-package/1` envelope.
-- Android instrumentation tests exercise the shared canonicalization fixture, package hash, append/reopen, idempotent import, collision atomicity, SQL guards, v1 migration, trigger-bypass tamper detection, and navigation-event persistence.
+- Android instrumentation tests exercise the shared canonicalization fixture, package hash, append/reopen, idempotent import, collision atomicity, SQL guards, v1 migration, trigger-bypass tamper detection, navigation-event persistence, and a native workspace-card tap through the C++/JNI/Java/SQLite path.
 
 ## Canonical JSON compatibility boundary
 
