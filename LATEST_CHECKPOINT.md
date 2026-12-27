@@ -162,3 +162,55 @@ This addendum supersedes the earlier pending status for Android run 52180449366.
 - PR #12 was re-read as open/draft/mergeable. Its head at this closeout is `d761ce3d0d6afa76deb570f1f2d09c3239437485`; the latest PR body records the browser capability and exact verification. The checkpoint update itself is documentation-only; source code remains at `91c8e074...`.
 - These are hosted build/test results only. No physical Android installation, touch interaction, lifecycle persistence, or Founder acceptance was performed.
 - No merge, release, deployment, protected action, or canonical game-state mutation occurred.
+
+
+## Run 8 — the institutional world becomes walkable
+
+**Run:** NGL-WB-2026-12-27-WALKABLE-WORLD-08  
+**Automation run:** `729884ed-e448-8331-b9fe-deeb4b35ac68`  
+**Date:** 2026-12-27  
+**Code/PR head:** `9f152ea4f47d0aa97ce90f5417597631e91a1250`  
+**PR:** #12 — open, draft, unmerged  
+**Additional cash cost:** $0
+
+### Implemented
+
+- Added a deterministic C++17 `WorldNavigation` model to the shared world runtime.
+- Defined a fixed 3×3 institutional map covering all nine catalog locations with unique coordinates and orthogonal corridors.
+- The Founder spawns in Guild Hall. Tapping the current location enters its institutional view; tapping a connected location walks one edge; distant/unknown locations cannot be entered by a direct jump.
+- The native renderer now draws corridors, the current location, reachable destinations, and locations beyond the immediate path.
+- Back returns from a location to the map while preserving the current session-local position.
+- Movement is explicitly session-local UI state. It is not persisted as a trusted visit, does not append Chronicle records, and cannot award XP, inventory, skills, quest progress, evidence, or authority.
+
+### Regression coverage
+
+The new `world_navigation_tests` target covers:
+- all nine institutions have unique in-bounds coordinates;
+- deterministic Guild Hall spawn and three adjacent destinations;
+- adjacent movement and route retracing;
+- rejection of non-adjacent jumps and unknown destinations;
+- fail-closed behavior for an unknown spawn or incomplete world catalog;
+- no changes to XP, inventory, or completed objectives from walking.
+
+### Exact-head hosted verification
+
+- World Runtime workflow [52187030047](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52187030047): **SUCCESS**. CMake Release configure and C++17 build passed; CTest **5/5 PASS**: world runtime, institutional world, Chronicle, Chronicle view, and world navigation. The inspected log confirms the new navigation test executable ran and passed.
+- Android build workflow [52187030054](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52187030054): **SUCCESS**. Native C++ compiled for arm64-v8a, armeabi-v7a, x86, and x86_64; Gradle debug APK assembly, checksum, and artifact upload passed.
+- APK SHA-256: `f339286bc15ecf0c132042005e6fcdda7aa109430497d724e3031d5d35f35849`.
+- Artifact ID: `18005394908`.
+- Artifact ZIP SHA-256: `5a3afdf331f6261b2bc1a1a6e5c80e931fa020b328ccdefb4d41af41ddd7f803`.
+- Changed source files were fetched back from GitHub and their returned blob SHAs recorded during this run.
+- Local build/tests: **NOT RUN**. Physical Android installation, touch acceptance, lifecycle behavior, and Founder acceptance: **NOT TESTED**.
+
+### Recovered mechanisms and ownership
+
+- Reused the current Greenfield institutional catalog/quest/NPC model and the native shell rather than duplicating content.
+- Read the Alpha-1 Guild Hall donor PR #195: bounded collaborator packets and response validation are useful future patterns, but its older base is not transplanted wholesale.
+- Read the TownSquare Commons donor PR #349: its world-object and publication/draft patterns are relevant, but its stale, divergent branch is not transplanted wholesale.
+- Rechecked Alpha-1 Armor Bearer hostile-projection PR #830 read-only; its accessor/proxy-safe projection tests remain a useful hardening pattern.
+- Worker A's PR #13 ICRH WAL hardening remains Worker A-owned; no Worker A paths or state were edited.
+- Alpha-1 remains the bootstrap/steering control plane. PR #842 remains open/draft with the previously recorded Browser, Quest Board, and Android acceptance failures; no Alpha-1 product files were changed.
+
+### Limits and next action
+
+The world now supports deterministic movement, but it is not yet a full real-time MMORPG. Position is not persisted across process restarts; no map transition is evidence of a physical visit. The next gameplay step is to connect location interactions to authenticated, evidence-verified activity events only after the actor and verifier boundaries exist. Physical-device acceptance remains the immediate usability gate.
