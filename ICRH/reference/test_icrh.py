@@ -1,5 +1,7 @@
 import json
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 import tempfile
 import os
 import tempfile
@@ -265,19 +267,30 @@ class ICRHTests(unittest.TestCase):
                 with self.assertRaisesRegex(ICRHError, "integrity"):
                     reopened.events()
 
-    def test_sqlite_two_instances_deduplicate_the_same_event(self):
+    def test_sqlite_concurrent_connections_deduplicate_the_same_event(self):
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "continuity.sqlite3")
-            first = SQLiteEventLedger(path)
-            second = SQLiteEventLedger(path)
-            try:
-                item = event()
-                self.assertEqual(first.append(item), "appended")
-                self.assertEqual(second.append(item), "duplicate-no-op")
-                self.assertEqual(len(first.events()), 1)
-            finally:
-                first.close()
-                second.close()
+            # Initialize the schema before the two independent writer connections race.
+            with SQLiteEventLedger(path):
+                pass
+            item = event()
+            barrier = Barrier(2)
+
+            def append_from_independent_connection():
+                with SQLiteEventLedger(path) as ledger:
+                    barrier.wait(timeout=3)
+                    return ledger.append(item)
+
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [
+                    executor.submit(append_from_independent_connection)
+                    for _ in range(2)
+                ]
+                results = [future.result(timeout=10) for future in futures]
+
+            self.assertCountEqual(results, ["appended", "duplicate-no-op"])
+            with SQLiteEventLedger(path) as reopened:
+                self.assertEqual(reopened.events(), [item])
 
     def test_sqlite_rejects_newer_unknown_schema(self):
         with tempfile.TemporaryDirectory() as directory:
