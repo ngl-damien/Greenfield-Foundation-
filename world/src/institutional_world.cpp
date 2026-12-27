@@ -44,6 +44,23 @@ bool InstitutionalWorldCatalog::bind_quest(const QuestCatalog& quests,
     return true;
 }
 
+std::vector<const LocationDefinition*> InstitutionalWorldCatalog::locations() const {
+    std::vector<const LocationDefinition*> result;
+    result.reserve(locations_.size());
+    for (const auto& entry : locations_) result.push_back(&entry.second);
+    return result;
+}
+
+std::vector<std::string> InstitutionalWorldCatalog::quest_ids_at(
+    const std::string& location_id) const {
+    std::vector<std::string> result;
+    if (!locations_.count(location_id)) return result;
+    for (const auto& entry : quest_locations_) {
+        if (entry.second == location_id) result.push_back(entry.first);
+    }
+    return result;
+}
+
 const LocationDefinition* InstitutionalWorldCatalog::find_location(
     const std::string& location_id) const {
     const auto it = locations_.find(location_id);

@@ -11,6 +11,8 @@ static void require(bool condition, const char* message) {
 
 int main() {
     auto world = make_ngl_institutional_world();
+    require(world.locations().size() == 9,
+            "the primary world catalog exposes all nine institutional locations");
 
     const auto* archive = world.find_location("evidence_archive");
     require(archive != nullptr, "Evidence Archive exists as a world location");
@@ -42,6 +44,11 @@ int main() {
     }}), "test quest is accepted");
     require(world.bind_quest(quests, "evidence-archive", "evidence_archive"),
             "a real catalog quest binds to an institutional location");
+    const auto archive_quests = world.quest_ids_at("evidence_archive");
+    require(archive_quests.size() == 1 && archive_quests.front() == "evidence-archive",
+            "a location exposes its bound real quest IDs for native rendering");
+    require(world.quest_ids_at("guild_hall").empty(),
+            "a location exposes no quest until a real catalog quest is bound");
     require(!world.bind_quest(quests, "missing-quest", "evidence_archive"),
             "unknown quests cannot be installed as world objectives");
     require(!world.bind_quest(quests, "evidence-archive", "missing-location"),

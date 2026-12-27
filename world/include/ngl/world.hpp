@@ -201,6 +201,8 @@ public:
     bool add_npc(NpcDefinition npc);
     bool bind_quest(const QuestCatalog& quests, const std::string& quest_id,
                     const std::string& location_id);
+    std::vector<const LocationDefinition*> locations() const;
+    std::vector<std::string> quest_ids_at(const std::string& location_id) const;
     const LocationDefinition* find_location(const std::string& location_id) const;
     const NpcDefinition* find_npc(const std::string& npc_id) const;
     std::vector<const NpcDefinition*> npcs_at(const std::string& location_id) const;
