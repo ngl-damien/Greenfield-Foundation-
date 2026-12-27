@@ -115,3 +115,10 @@ The Founder-requested PR #16 priority was challenged against live Alpha-1 eviden
 - Current `src/authority/decision.js` blob `136a20739e9a619096443d89d3d8ff3b4053297b` contains host trust/nonce-ledger controls, but the runtime remains fail-closed until Founder trust enrollment and live route integration.
 - PR #441 remains open/non-draft/unmerged at `3bd6db92f69044e3d54932eaf261313d1e94d79b`, based on older Alpha-1 main `6f1a4aefb87334ddad359af12f754505965e29a5`; PR #444 remains open/draft/unmerged at `2c7fbde260a0ab568f9522a4cde498190e4eaa53`, based on #441. These are proposals, not integrated capability, and need ancestry reconciliation against current main before any acceptance.
 - Alpha-1 is the transition/steering control plane for these hourly lanes. No Alpha-1 product/source changes were made. The current security boundary is a Founder-controlled enrollment and live signed-route integration problem, not the obsolete PR #16 self-signing defect.
+
+
+## Final exact-head snapshot — 2026-12-27 10:30 CST
+
+- PR #5 advanced once more to `478bb1b7713b1f9147b12d29fde83e79a05d445d`. Exact-head Android run [52137803918](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52137803918) was QUEUED at the final poll. Runs 52137694339 (cancelled on intermediate head `e07ffaa...`) and 52137665469/52137658739 (queued on intermediate `d40da0...`) do not verify the current head.
+- PR #6 docs branch read-back passed: checkpoint blob `ea00fba980caed4f417fbcec021f8a508939f910`; relay blob `3e32c5a0b7a771434732ab97c36266fac3970ce9`. Both contain the active lease boundary and current Alpha-1 authorization status. PR #6 metadata reported open/draft/mergeable at head `e006b0332160a8bf2b6ac10fec07dab86a2c0e10` before this final addendum.
+- Alpha-1 Worker A lease `NGL-WA-2026-12-27-MANUAL-03` remained active at last read; no state-branch update was attempted. Stop app-path work until that run closes and its state is re-read.
