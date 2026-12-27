@@ -15,6 +15,9 @@ bool same_event(const ActivityEvent& a, const ActivityEvent& b) {
            a.quest_id == b.quest_id && a.objective_id == b.objective_id &&
            a.evidence_id == b.evidence_id && a.evidence_sha256 == b.evidence_sha256;
 }
+bool same_reward(const Reward& a, const Reward& b) {
+    return a.xp == b.xp && a.item_id == b.item_id && a.item_quantity == b.item_quantity;
+}
 } // namespace
 
 VerifiedEvidence::VerifiedEvidence(const EvidenceCandidate& candidate)
@@ -55,9 +58,62 @@ const QuestDefinition* QuestCatalog::find(const std::string& quest_id) const {
     return it == quests_.end() ? nullptr : &it->second;
 }
 
-EventLedger::EventLedger(const QuestCatalog& catalog) : catalog_(catalog) {}
+EventLedger::EventLedger(const QuestCatalog& catalog, EventStore* store)
+    : catalog_(catalog), store_(store) {
+    restore_status_ = restore();
+}
+
+StoreStatus EventLedger::restore() {
+    events_.clear();
+    by_event_id_.clear();
+    consumed_evidence_ids_.clear();
+    if (!store_) return StoreStatus::ok;
+
+    const auto loaded = store_->read_all();
+    if (loaded.status == StoreStatus::not_found) return StoreStatus::ok;
+    if (loaded.status != StoreStatus::ok) return loaded.status;
+
+    // Validate the entire journal into temporary indexes before exposing any
+    // projection. A corrupt tail must not yield a partial canonical state.
+    std::vector<JournalRecord> restored;
+    std::map<std::string, ActivityEvent> event_ids;
+    std::set<std::string> evidence_ids;
+    std::set<std::string> completed_objectives;
+
+    for (const auto& record : loaded.records) {
+        const auto& event = record.event;
+        if (!non_empty(event.event_id) || !non_empty(event.player_id) ||
+            !non_empty(event.quest_id) || !non_empty(event.objective_id) ||
+            !non_empty(event.evidence_id) || !non_empty(event.evidence_sha256)) {
+            return StoreStatus::invalid_record;
+        }
+        const auto* quest = catalog_.find(event.quest_id);
+        if (!quest) return StoreStatus::invalid_record;
+        const auto objective = std::find_if(quest->objectives.begin(), quest->objectives.end(),
+            [&](const ObjectiveDefinition& item) { return item.id == event.objective_id; });
+        if (objective == quest->objectives.end() || !same_reward(objective->reward, record.reward)) {
+            return StoreStatus::invalid_record;
+        }
+        const auto objective_id = event.player_id + ":" +
+            objective_key(event.quest_id, event.objective_id);
+        if (event_ids.count(event.event_id) || evidence_ids.count(event.evidence_id) ||
+            completed_objectives.count(objective_id)) {
+            return StoreStatus::invalid_record;
+        }
+        event_ids.emplace(event.event_id, event);
+        evidence_ids.insert(event.evidence_id);
+        completed_objectives.insert(objective_id);
+        restored.push_back(record);
+    }
+
+    events_ = std::move(restored);
+    by_event_id_ = std::move(event_ids);
+    consumed_evidence_ids_ = std::move(evidence_ids);
+    return StoreStatus::ok;
+}
 
 AppendStatus EventLedger::append(const ActivityEvent& event, const VerifiedEvidence& evidence) {
+    if (restore_status_ != StoreStatus::ok) return AppendStatus::storage_error;
     if (!non_empty(event.event_id) || !non_empty(event.player_id) ||
         !non_empty(event.quest_id) || !non_empty(event.objective_id)) {
         return AppendStatus::invalid_event;
@@ -87,7 +143,12 @@ AppendStatus EventLedger::append(const ActivityEvent& event, const VerifiedEvide
     }
     if (consumed_evidence_ids_.count(event.evidence_id)) return AppendStatus::evidence_mismatch;
 
-    events_.push_back({event, objective->reward});
+    const JournalRecord record{event, objective->reward};
+    if (store_ && store_->append(record) != StoreStatus::ok) {
+        restore_status_ = StoreStatus::io_error;
+        return AppendStatus::storage_error;
+    }
+    events_.push_back(record);
     by_event_id_.emplace(event.event_id, event);
     consumed_evidence_ids_.insert(event.evidence_id);
     return AppendStatus::accepted;
