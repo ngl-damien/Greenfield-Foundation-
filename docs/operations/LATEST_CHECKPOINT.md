@@ -80,3 +80,15 @@ Challenge: PR #5 and PR #4 changed while this run was active. Reinspection detec
 - Verification: exact PR #6 files fetched back; PR metadata reports mergeable=true; no code tests apply.
 - Leverage: records exact branch ownership, supersession, blockers, and next action.
 - Continuity: project relay and checkpoint are included; Alpha-1 state-branch run record/state update remain to be completed.
+
+
+## Dated reinspection addendum — 2026-12-27 10:28 CST
+
+This addendum supersedes only the earlier pending/queued snapshots above.
+
+- **PR #4 current exact head:** `a40676c0cea2ea90f57365d2f3928681fd81061c`. World runtime runs [52137528449](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52137528449) and 52137523876 completed SUCCESS on this exact head. The inspected job log confirms CMake configure, C++ build, and runtime test steps all succeeded. PR #4 remains Worker B-owned, draft/open/unmerged.
+- **PR #5 current exact head:** `6f6ebc60dbee20019bd6bb16de7ac7385e690bc4`. New latest commit `6f6ebc60...` bounds emulator startup and adds failure diagnostics. Android workflow [52137634908](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52137634908) was QUEUED at the latest poll. Previous Android runs are on older heads and do not verify this commit. PR #5 remains open/draft/unmerged and actively changing; no source edits by this run.
+- **PR #6 current head:** `5b17b877927a1e163f379222ebf0e9210978a0d7`; draft/open/unmerged, base main `a3af93c3...`, two documentation files. Both files were fetched back and inspected. PR body was reconciled to the current commit history. GitHub reports mergeable=true.
+- The current PR #5 instrumentation suite still lacks a visible simultaneous independent-store writer race test. This remains a proposed coverage gap, not a demonstrated defect. Do not touch PR #5's active feature paths without owner coordination.
+- No local tests were run. No merge, release, deployment, spending, external publication, credential/permission change, key operation, or scheduler mutation occurred. Additional cash cost remains $0.
+- Next: poll PR #5 exact head `6f6ebc60...` run 52137634908; if it fails, inspect the exact failed step/log before selecting a repair. Keep PR #4 under Worker B ownership.
