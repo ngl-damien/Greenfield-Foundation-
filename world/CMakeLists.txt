@@ -5,7 +5,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(ngl_world_runtime src/world.cpp)
+add_library(ngl_world_runtime
+    src/world.cpp
+    src/event_store.cpp
+)
 target_include_directories(ngl_world_runtime PUBLIC include)
 
 add_executable(ngl_world_runtime_tests tests/world_test.cpp)
