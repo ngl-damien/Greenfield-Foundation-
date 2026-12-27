@@ -145,3 +145,14 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - PR #6 docs read-back before this append: checkpoint blob `ea00fba980caed4f417fbcec021f8a508939f910`; relay blob `3e32c5a0b7a771434732ab97c36266fac3970ce9`. Both were retrieved and their lease/security addenda were confirmed.
 - Alpha-1 Worker A lease `NGL-WA-2026-12-27-MANUAL-03` remained active. No shared state update or PR #5 source edit was made.
 - Next: await the lease owner's closeout; then re-read state and exact PR #5 head/checks before further work.
+
+
+### 2026-12-27 10:37 CST — operational adaptation and current CI correction
+
+- PR #5 branch and PR head both resolve to `3da0486cad7ed3c94fa3b0f664d5819f8d896700`. Android workflow 52138519057 was IN_PROGRESS. Its job had reached emulator startup; instrumentation had not yet completed.
+- Workflow 52138632350 passed on `6c051ccf7da101c3f78fda4f9d85003ddeff72b6`, but it ran only the Python `reference-tests` job. It is neither Android evidence nor PR #5 exact-head verification.
+- Android run 52137803918 on `478bb1b...` is CANCELLED; run 52137634908 on `6f6ebc60...` is FAILURE. Both are superseded heads.
+- Last direct Alpha-1 Worker A state read was revision 10/blob `41a201d20879401437d3111d5c2964d2a0deb1d5`; active lease `NGL-WA-2026-12-27-MANUAL-03`, claimed 16:26:39.510Z, expiry 17:21:39.510Z. Re-read before any state write or shared-path action.
+- Run 003's bootstrap stop was caused by a truncated 94,783-character continuity relay. Corrective method: fetch the complete file in consecutive bounded line ranges, preserve exact coverage, and do not proceed until the complete required sequence has been read. No weakening of bootstrap requirements.
+- The saved hourly task prompt update was rejected because the current plan does not support hourly schedules. No schedule or prompt update is confirmed. This relay/checkpoint addendum is guidance only; do not claim the automation prompt changed.
+- Next run: complete chunked relay read; rehydrate current leases/manifest; poll PR #5 exact-head Android CI and diagnose exact logs if failed; avoid PR #5 and PR #4 owned paths; do not revive PR #16; choose an unowned functional source improvement rather than another docs-only PR.
