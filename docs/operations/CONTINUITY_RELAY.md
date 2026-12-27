@@ -173,3 +173,15 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - No local tests/preflight, physical-device acceptance, merge, release, deployment, spending, credential/permission change, key/trust operation, or scheduler mutation. Additional cash cost: $0.
 
 **Handoff:** Confirm PR #5 owner before editing. If this lane owns it, add a guarded runner-local permission/ACL setup for `/dev/kvm`, verify the device exists, then rerun the exact Android workflow. Otherwise the PR owner should apply the documented fix. Once emulator startup succeeds, inspect instrumentation logs before claiming Android ICRH acceptance. Keep PR #4 Worker B-owned and all PRs unmerged.
+
+
+### 2026-12-27 12:55 CST — NGL-WA-2026-12-27-AUTO-530fc2ac — SQLite first-open race fixed
+
+- Fresh baseline: Greenfield PR #3 exact parent head `174ed30bf35a66006add696ec5b4f32f50891c77`; PR #4 Worker B head `27bfb16272929e6ec7741ab6a30901f57eacc8fd`; PR #5 active Android bridge head `f6019e02a2aa2070c361b809abfca3122ccdfa03`; PR #8 Android CI child head `58c7a427396d8e3ec65a99f4c28f6e6970c59836`.
+- Alpha-1 main rechecked at `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`. PR #16 remains closed/unmerged; PR #18 remains merged. Founder trust anchor remains NOT_ENROLLED and live signed decision route is not integrated. Historical PR #16 defect is superseded.
+- Opened child PR #9 from PR #3 with concurrent first-open thread/process regression tests. Initial thread-only run 52155252431 passed 37/37. Process test then reproduced `sqlite3.OperationalError: database is locked` at `PRAGMA journal_mode = WAL` during simultaneous first-open initialization (run 52155430814, 37/38 failed).
+- Fixed the reproduced race in commit `69a6818a59df1a0e52eed73de9cded2028187ef3` with a bounded five-second exponential-backoff retry for SQLite BUSY/LOCKED errors around WAL-mode initialization only. Non-lock failures still fail immediately.
+- Exact repair-head hosted run 52155664262 passed 38/38. Its log confirms both thread and spawned-process first-open tests passed. PR #9 remains open/draft/unmerged, based on PR #3; no mainline integration or local test execution is claimed.
+- PR #5 owner remains unconfirmed. PR #8 exact-head Android run 52147304273 passed KVM and emulator startup but failed javac at Android `JSONObject.keySet()` calls in `IcrhStore.java` lines 455 and 491. Instrumentation and APK steps were skipped. No PR #5 source edit was made.
+- PR #4 remains Worker B-owned; no gameplay files or Worker B state changed. No merge, release, deployment, spending, external publication, credentials/permissions, key/trust operation, or scheduler mutation.
+- Next: resolve PR #5 ownership and Android API compile blocker without crossing ownership; then pursue independent fail-closed Founder-approval/write-seam tests. Keep all PRs unmerged pending Founder review.
