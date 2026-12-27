@@ -4,7 +4,7 @@
 **Run:** NGL-WB-2026-12-27-AUTO-0913-05  
 **State branch:** `state/greenfield-transition-worker-b`  
 **Mainline base observed:** `a3af93c3d77300e418a844014c61de9c30c3c58a`  
-**Status:** PR #4 STREAMING JOURNAL CHANGE IMPLEMENTED; EXACT-HEAD CI PENDING  
+**Status:** PR #4 STREAMING JOURNAL CHANGE IMPLEMENTED; EXACT-HEAD HOSTED CI PASSED  
 **Additional cash cost:** $0
 
 ## Current verified work
@@ -14,7 +14,7 @@
 - New exact head: `595662583a3eb7809d33a571e5cbed44951cd14f`, 24 commits ahead / 0 behind main.
 - Streaming journal scans now read one bounded record frame at a time. Append duplicate-ID checks validate the entire journal without materializing the full record set.
 - Regression tests cover multi-megabyte journal reads, append order, and store-level duplicate ID rejection.
-- Exact-head hosted run [52128721933](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52128721933) was still in progress at last observation; CMake configure had not yet completed. No pass is claimed.
+- Exact-head hosted run [52128721933](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52128721933) **SUCCESS**. CMake configure and C++17 build passed; CTest reports **1/1 world_runtime_tests passed**. The job log explicitly confirms the test executable ran and passed. Local tests were NOT RUN.
 - Local tests were NOT RUN.
 
 ## Other worker and ownership
