@@ -1,0 +1,349 @@
+#include "ngl/world.hpp"
+
+#include <android_native_app_glue.h>
+#include <android/log.h>
+#include <android/native_window.h>
+#include <android/input.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#define LOG_TAG "NGL-WORLD"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+
+namespace {
+using ngl::world::InstitutionalWorldPack;
+using ngl::world::LocationDefinition;
+
+constexpr uint32_t BG = 0xFF0C0D0B;
+constexpr uint32_t PANEL = 0xFF141512;
+constexpr uint32_t INK = 0xFFE8E6DC;
+constexpr uint32_t MUTED = 0xFF9AA39A;
+constexpr uint32_t LINE = 0xFF394039;
+constexpr uint32_t ACCENT = 0xFFC5CDD4;
+
+const uint8_t* glyph(char c) {
+    static const uint8_t blank[7] = {};
+    static const uint8_t letters[26][7] = {
+        {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},
+        {30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},
+        {14,17,16,23,17,17,15},{17,17,17,31,17,17,17},{14,4,4,4,4,4,14},
+        {7,2,2,2,18,18,12},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},
+        {17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},
+        {30,17,17,30,16,16,16},{14,17,17,17,21,18,13},{30,17,17,30,20,18,17},
+        {15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},
+        {17,17,17,17,17,10,4},{17,17,17,21,21,21,10},{17,17,10,4,10,17,17},
+        {17,17,10,4,4,4,4},{31,1,2,4,8,16,31}
+    };
+    if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    if (c >= 'A' && c <= 'Z') return letters[c - 'A'];
+    static const uint8_t dash[7] = {0,0,0,31,0,0,0};
+    static const uint8_t colon[7] = {0,4,4,0,4,4,0};
+    static const uint8_t dot[7] = {0,0,0,0,0,12,12};
+    static const uint8_t zero[7] = {14,17,19,21,25,17,14};
+    static const uint8_t one[7] = {4,12,4,4,4,4,14};
+    static const uint8_t two[7] = {14,17,1,2,4,8,31};
+    static const uint8_t three[7] = {30,1,1,14,1,1,30};
+    if (c == '-') return dash;
+    if (c == ':') return colon;
+    if (c == '.') return dot;
+    if (c == '0') return zero;
+    if (c == '1') return one;
+    if (c == '2') return two;
+    if (c == '3') return three;
+    return blank;
+}
+
+struct Surface {
+    uint32_t* pixels = nullptr;
+    int width = 0;
+    int height = 0;
+    int stride = 0;
+
+    void rect(int x, int y, int w, int h, uint32_t color) {
+        const int x0 = std::max(0, x);
+        const int y0 = std::max(0, y);
+        const int x1 = std::min(width, x + w);
+        const int y1 = std::min(height, y + h);
+        for (int py = y0; py < y1; ++py) {
+            std::fill(pixels + py * stride + x0, pixels + py * stride + x1, color);
+        }
+    }
+
+    void text(int x, int y, const std::string& value, int scale, uint32_t color) {
+        int cursor = x;
+        for (char c : value) {
+            const uint8_t* rows = glyph(c);
+            for (int gy = 0; gy < 7; ++gy) {
+                for (int gx = 0; gx < 5; ++gx) {
+                    if (rows[gy] & (1 << (4 - gx))) {
+                        rect(cursor + gx * scale, y + gy * scale, scale, scale, color);
+                    }
+                }
+            }
+            cursor += 6 * scale;
+        }
+    }
+};
+
+struct AppState {
+    InstitutionalWorldPack pack;
+    std::vector<const LocationDefinition*> locations;
+    int selected_location = -1;
+};
+
+int ui_scale(int width, int height) {
+    return std::max(1, std::min(width / 360, height / 640));
+}
+
+std::string clean_text(const std::string& input) {
+    std::string result;
+    result.reserve(input.size());
+    bool last_space = true;
+    for (unsigned char raw : input) {
+        const char c = static_cast<char>(raw);
+        if (std::isalnum(raw)) {
+            result.push_back(static_cast<char>(std::toupper(raw)));
+            last_space = false;
+        } else if (!last_space) {
+            result.push_back(' ');
+            last_space = true;
+        }
+    }
+    while (!result.empty() && result.back() == ' ') result.pop_back();
+    return result;
+}
+
+std::vector<std::string> wrap_text(const std::string& value, int max_chars, int max_lines) {
+    const std::string clean = clean_text(value);
+    std::vector<std::string> lines;
+    std::string line;
+    std::size_t start = 0;
+    while (start < clean.size() && static_cast<int>(lines.size()) < max_lines) {
+        const auto end = clean.find(' ', start);
+        const std::string word = clean.substr(start, end == std::string::npos
+            ? std::string::npos : end - start);
+        if (!line.empty() && static_cast<int>(line.size() + 1 + word.size()) > max_chars) {
+            lines.push_back(line);
+            line.clear();
+            if (static_cast<int>(lines.size()) >= max_lines) break;
+        }
+        if (!line.empty()) line += ' ';
+        if (static_cast<int>(word.size()) > max_chars) {
+            line += word.substr(0, static_cast<std::size_t>(max_chars));
+        } else {
+            line += word;
+        }
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    if (!line.empty() && static_cast<int>(lines.size()) < max_lines) lines.push_back(line);
+    return lines;
+}
+
+void draw_header(Surface& s, int unit, bool detail) {
+    const int pad = 10 * unit;
+    s.rect(0, 0, s.width, 62 * unit, PANEL);
+    s.text(pad, 10 * unit, detail ? "NGL WORLD / LOCATION" : "NO GAS LABS WORLD",
+           2 * unit, INK);
+    s.text(pad, 36 * unit, detail ? "TAP TOP BAR TO RETURN" : "INSTITUTIONAL MAP / NATIVE",
+           unit, MUTED);
+    s.rect(pad, 70 * unit, s.width - 2 * pad, unit, LINE);
+}
+
+void draw_footer(Surface& s, int unit) {
+    const int footer_y = s.height - 48 * unit;
+    s.rect(0, footer_y, s.width, 48 * unit, PANEL);
+    s.text(10 * unit, footer_y + 8 * unit, "INSPECTION ONLY / READ ONLY", unit, MUTED);
+    s.text(10 * unit, footer_y + 26 * unit, "NO XP OR AUTHORITY FROM BROWSING", unit, ACCENT);
+}
+
+void draw_world_map(Surface& s, const AppState& state, int unit) {
+    draw_header(s, unit, false);
+    const int pad = 8 * unit;
+    const int top = 84 * unit;
+    const int footer_y = s.height - 48 * unit;
+    const int available_h = footer_y - top - 8 * unit;
+    const int gap = 6 * unit;
+    const int card_w = (s.width - 2 * pad - 2 * gap) / 3;
+    const int card_h = (available_h - 2 * gap) / 3;
+    const int font = unit;
+    const int max_chars = std::max(8, card_w / (6 * font) - 2);
+
+    for (std::size_t i = 0; i < state.locations.size(); ++i) {
+        const int col = static_cast<int>(i % 3);
+        const int row = static_cast<int>(i / 3);
+        const int x = pad + col * (card_w + gap);
+        const int y = top + row * (card_h + gap);
+        const bool selected = state.selected_location == static_cast<int>(i);
+        s.rect(x, y, card_w, card_h, PANEL);
+        s.rect(x, y, 3 * unit, card_h, selected ? ACCENT : LINE);
+        const auto* location = state.locations[i];
+        const auto title_lines = wrap_text(location->display_name, max_chars, 3);
+        int text_y = y + 10 * unit;
+        for (const auto& line : title_lines) {
+            s.text(x + 8 * unit, text_y, line, font, selected ? INK : ACCENT);
+            text_y += 12 * unit;
+        }
+        const auto quest_ids = state.pack.world.quest_ids_at(location->id);
+        s.text(x + 8 * unit, y + card_h - 30 * unit,
+               quest_ids.empty() ? "NO QUEST" : "QUEST READY", font, MUTED);
+    }
+    draw_footer(s, unit);
+}
+
+void draw_location(Surface& s, const AppState& state, int unit) {
+    if (state.selected_location < 0 ||
+        state.selected_location >= static_cast<int>(state.locations.size())) return;
+    const auto* location = state.locations[static_cast<std::size_t>(state.selected_location)];
+    draw_header(s, unit, true);
+    const int pad = 12 * unit;
+    const int max_chars = std::max(12, (s.width - 2 * pad) / (6 * unit));
+    const int bottom = s.height - 54 * unit;
+    int y = 88 * unit;
+    s.text(pad, y, clean_text(location->display_name), 2 * unit, INK);
+    y += 28 * unit;
+
+    const auto write_section = [&](const std::string& label, const std::string& value,
+                                   uint32_t color, int max_lines) mutable {
+        if (y + 18 * unit >= bottom) return;
+        s.text(pad, y, label, unit, ACCENT);
+        y += 13 * unit;
+        for (const auto& line : wrap_text(value, max_chars, max_lines)) {
+            if (y + 9 * unit >= bottom) break;
+            s.text(pad, y, line, unit, color);
+            y += 11 * unit;
+        }
+        y += 5 * unit;
+    };
+
+    write_section("INSTITUTIONAL FUNCTION", location->institutional_function, INK, 3);
+    write_section("WHY THIS PLACE EXISTS", location->description, MUTED, 3);
+
+    const auto quest_ids = state.pack.world.quest_ids_at(location->id);
+    if (quest_ids.empty()) {
+        write_section("QUESTS", "NO CATALOG QUEST IS BOUND HERE", MUTED, 1);
+    } else {
+        for (const auto& quest_id : quest_ids) {
+            const auto* quest = state.pack.quests.find(quest_id);
+            if (!quest) continue;
+            write_section("QUEST", quest->id, ACCENT, 1);
+            for (const auto& objective : quest->objectives) {
+                if (y + 18 * unit >= bottom) break;
+                const std::string objective_text = objective.id + "  CATALOG REWARD " +
+                    std::to_string(objective.reward.xp) + " XP";
+                write_section("OBJECTIVE", objective_text, INK, 1);
+            }
+        }
+    }
+
+    const auto npcs = state.pack.world.npcs_at(location->id);
+    if (npcs.empty()) {
+        write_section("NPCS", "NO BOUND NPC", MUTED, 1);
+    } else {
+        for (const auto* npc : npcs) {
+            const std::string role = npc->disposition ==
+                ngl::world::NpcDisposition::collaborator ? "COLLABORATOR" : "ADVERSARY";
+            write_section("BOUNDED NPC", npc->display_name + " " + role, ACCENT, 1);
+        }
+    }
+    draw_footer(s, unit);
+}
+
+void draw(android_app* app, const AppState& state) {
+    if (!app->window) return;
+    ANativeWindow_Buffer buffer{};
+    if (ANativeWindow_lock(app->window, &buffer, nullptr) != 0) return;
+    Surface surface{static_cast<uint32_t*>(buffer.bits), buffer.width, buffer.height,
+                    buffer.stride};
+    surface.rect(0, 0, surface.width, surface.height, BG);
+    const int unit = ui_scale(surface.width, surface.height);
+    if (state.selected_location < 0) draw_world_map(surface, state, unit);
+    else draw_location(surface, state, unit);
+    ANativeWindow_unlockAndPost(app->window);
+}
+
+int32_t handle_input(android_app* app, AInputEvent* event) {
+    auto* state = static_cast<AppState*>(app->userData);
+    if (!state || !app->window) return 0;
+    if (AInputEvent_getType(event) == AINPUT_EVENT_TYPE_KEY &&
+        AKeyEvent_getKeyCode(event) == AKEYCODE_BACK &&
+        AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_UP) {
+        state->selected_location = -1;
+        draw(app, *state);
+        return 1;
+    }
+    if (AInputEvent_getType(event) != AINPUT_EVENT_TYPE_MOTION ||
+        AMotionEvent_getAction(event) != AMOTION_EVENT_ACTION_UP) return 0;
+
+    const int width = ANativeWindow_getWidth(app->window);
+    const int height = ANativeWindow_getHeight(app->window);
+    const int unit = ui_scale(width, height);
+    const int x = static_cast<int>(AMotionEvent_getX(event, 0));
+    const int y = static_cast<int>(AMotionEvent_getY(event, 0));
+
+    if (state->selected_location >= 0) {
+        if (y <= 76 * unit) {
+            state->selected_location = -1;
+            draw(app, *state);
+        }
+        return 1;
+    }
+
+    const int pad = 8 * unit;
+    const int top = 84 * unit;
+    const int footer_y = height - 48 * unit;
+    const int available_h = footer_y - top - 8 * unit;
+    const int gap = 6 * unit;
+    const int card_w = (width - 2 * pad - 2 * gap) / 3;
+    const int card_h = (available_h - 2 * gap) / 3;
+    if (x < pad || y < top || y >= footer_y) return 1;
+    const int col = (x - pad) / (card_w + gap);
+    const int row = (y - top) / (card_h + gap);
+    if (col < 0 || col >= 3 || row < 0 || row >= 3) return 1;
+    const int local_x = (x - pad) % (card_w + gap);
+    const int local_y = (y - top) % (card_h + gap);
+    if (local_x >= card_w || local_y >= card_h) return 1;
+    const int index = row * 3 + col;
+    if (index >= 0 && index < static_cast<int>(state->locations.size())) {
+        state->selected_location = index;
+        draw(app, *state);
+    }
+    return 1;
+}
+
+void handle_command(android_app* app, int32_t command) {
+    auto* state = static_cast<AppState*>(app->userData);
+    if (!state) return;
+    if (command == APP_CMD_INIT_WINDOW || command == APP_CMD_WINDOW_RESIZED) {
+        draw(app, *state);
+    }
+}
+} // namespace
+
+void android_main(android_app* app) {
+    auto pack = ngl::world::make_ngl_institutional_world_pack();
+    if (!pack.has_value()) {
+        LOGI("Institutional world pack failed closed");
+        return;
+    }
+    AppState state{std::move(*pack), {}, -1};
+    state.locations = state.pack.world.locations();
+    app->userData = &state;
+    app->onInputEvent = handle_input;
+    app->onAppCmd = handle_command;
+    LOGI("Native institutional world started with %zu locations", state.locations.size());
+
+    while (true) {
+        int events = 0;
+        android_poll_source* source = nullptr;
+        const int ident = ALooper_pollOnce(-1, nullptr, &events,
+                                           reinterpret_cast<void**>(&source));
+        if (ident >= 0 && source) source->process(app, source);
+        if (app->destroyRequested) break;
+    }
+    app->userData = nullptr;
+}
