@@ -67,7 +67,7 @@ class WalInitializationRetryTests(unittest.TestCase):
         connection = FakeConnection([
             sqlite_error("snapshot contention", extended_busy),
             sqlite_error("shared-cache contention", extended_locked),
-            object(),
+            ("wal",),
         ])
 
         with patch("icrh.time.monotonic", return_value=0.0), patch(
