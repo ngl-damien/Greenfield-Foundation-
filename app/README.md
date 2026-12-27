@@ -3,7 +3,7 @@
 ## What is implemented in this branch
 
 - `GreenfieldActivity` subclasses Android `NativeActivity` and owns an app-private `IcrhStore` for the activity lifetime.
-- The C++17 UI calls the Java bridge when a workspace card is selected. A successful tap appends a `note.recorded` event; the footer reports whether the local store is ready and whether the most recent event was saved.
+- The C++17 UI calls the Java bridge when a workspace card is selected. A successful tap appends a `note.recorded` event with the application as the asserting actor and `external-assertion` provenance; the footer reports whether the local store is ready and whether the most recent event was saved.
 - `IcrhStore` uses Android's platform SQLite API. The database is app-private (`icrh_events.db`), schema version 2, with the same `events` columns as the Python reference: sequence, event ID, canonical event JSON, and SHA-256 digest.
 - Append is transactional and idempotent by event ID. Reusing an ID with different content is rejected. Package import validates the entire chain and checksum before a transaction, preflights collisions, then inserts atomically.
 - Startup and reads verify canonical event bytes and per-row digests. SQLite triggers reject ordinary UPDATE/DELETE statements. Version-1 databases migrate by installing those triggers.
