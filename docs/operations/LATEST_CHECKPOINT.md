@@ -25,53 +25,58 @@ Advance a phone-first, evidence-governed native Android Founder workspace with d
 - Main: `a3af93c3d77300e418a844014c61de9c30c3c58a`.
 - PR #2 native shell: open/non-draft/unmerged; head `0315bc7c3f03b02900598141e726304476c9cbd6`.
 - PR #3 Python ICRH SQLite reference: open/non-draft/unmerged; head `c4ea6ec9df6ffcc4fa86d7a4d873f43ff0fcd375`; prior exact-head hosted run 52118977412 passed 31/31 tests.
-- PR #4 MMORPG runtime: open/draft/unmerged; head at latest observation `3cf13f365a6fd61591b3dda55238bab702a36f54`; Worker B owns it. Runs 52137156643 and 52137151166 were in progress at observation; previous exact-head run 52128721933 passed CMake configure, C++ build, CTest 1/1.
-- PR #5 native Android ICRH integration: open/draft/unmerged; head `55623e65fdf0d6ca299de49f341dbfac535b41e2`, based on PR #2 branch. Android runs 52137110263 and 52137104277 were in progress. PR #5 is active concurrent work; do not create a competing native-store implementation.
-- Open issue count is four, represented by PRs #2–#5; no separate non-PR issue was returned in the open-issues listing.
+- PR #4 MMORPG runtime: open/draft/unmerged; head changed during this run. At latest reinspection it was `a40676c0cea2ea90f57365d2f3928681fd81061c`; runs 52137528449 and 52137523876 were queued. Previous exact-head run 52137156643 passed on `3cf13f365a6fd61591b3dda55238bab702a36f54`; that pass does not transfer to the new head. Worker B owns PR #4.
+- PR #5 native Android ICRH integration: open/draft/unmerged; latest re-inspected head `fda9aa8d8520a79d607e518e2cdbaad9f42c083a`, based on PR #2 branch. Latest exact-head Android run 52137354608 was in progress. Earlier runs 52137110263/52137104277 were on superseded head `55623e65...`; intermediate heads also have runs in progress. No exact-head pass is claimed.
+- PR #5 source reinspection confirmed new commits: `65e3bd541a259f0c4fa9d210f7a2e84285b5f58d` changes navigation-event provenance from `verified-by-artifact` to `external-assertion`, narrows native numeric canonicalization to integers (rejects all floating-point values), and aligns timestamp precision; `958b93a2cf8e228affb5ed916b26e5048b0da13f` adds a decimal-number rejection test; `86833cf6b53af84d1b315660b6f102f526530b3b` clarifies compatibility limits; `fda9aa8d8520a79d607e518e2cdbaad9f42c083a` avoids duplicate push/PR emulator runs. This addresses the previously noted provenance/float-compatibility concerns at source level, pending exact-head CI.
+- PR #5 instrumentation currently covers golden-vector compatibility, float rejection, append/reopen, idempotent package import, collision atomicity, SQL guards, v1 migration, trigger-bypass digest detection, and navigation persistence. No simultaneous independent-store writer test was present in the inspected test file; treat this as a candidate follow-up, not a reproduced runtime defect.
+- PR #6 continuity proposal: open/draft/unmerged, base main `a3af93c3...`, head `ce6f8cf503e650ea918b8d64d5e0979fb7a4c527`; two documentation files. Both files were fetched back and inspected. GitHub reports mergeable=true; no merge performed.
+- Open issue count is four before PR #6; current PRs are #2–#6.
 - Worker A Greenfield state branch has state revision 4, lease NONE, last checkpoint on its state branch, last run AUTO-0843-02. Worker B state branch has revision 1, lease NONE, latest handoff AUTO-0913-05. Both were read-only in this run.
 - PR #5 source was inspected read-only: Android SQLite store, Java NativeActivity bridge, JNI navigation callback, emulator instrumentation tests and CI changes. No source edits made in this run.
 
 ## Ranked work and challenge
 
 1. **Continuity foundation (selected):** Greenfield main lacked a project-level current checkpoint and handoff. Worker A owns cross-cutting continuity. This branch adds them without touching Worker B gameplay or PR #5 source.
-2. **PR #5 semantic review:** the navigation-event factory labels app-generated navigation as `verified-by-artifact` while attaching no evidence refs. This appears stronger than the demonstrated provenance. Review finding requires confirmation against the ICRH reference semantics and test policy before changing code.
-3. **Native store concurrency/recovery:** PR #5 tests reopen/idempotency and package collision but do not visibly test simultaneous independent store instances/processes. SQLite locking behavior and idempotent retry under contention merit a separate test after PR #5's current CI reaches terminal state.
+2. **PR #5 exact-head verification:** active owner has added provenance and numeric-domain corrections. Poll latest head and inspect logs before relying on any pass.
+3. **Native-store concurrency:** no simultaneous independent-store writer test was visible. Propose this only after PR #5 owner confirms the active implementation is ready for a complementary test.
 4. **Founder authorization:** preserve fail-closed boundary; do not generate/enroll keys, enable live decisions, or change credentials. Historical #16 is not the current defect.
 
-Challenge: PR #5 was created during this invocation and already owns the native persistence integration. Its current exact-head CI is still in progress. Therefore no native adapter edits or duplicate test PR were started. PR #4 is Worker B-owned and was not edited.
+Challenge: PR #5 and PR #4 changed while this run was active. Reinspection detected new heads and invalidated prior pending/pass assumptions. No source edits were made to either worker-owned branch.
 
-## Work performed in this branch
+## Work performed
 
-- Added this checkpoint and `docs/operations/CONTINUITY_RELAY.md` as project-level durable handoff artifacts.
+- Added `docs/operations/LATEST_CHECKPOINT.md` and `docs/operations/CONTINUITY_RELAY.md` on branch `docs/worker-a-continuity-relay-20261227-run004`.
+- Checkpoint commit: `39abef699d0203eaf7db1218003473cfec92c4c3`.
+- Initial relay commit: `ce6f8cf503e650ea918b8d64d5e0979fb7a4c527`.
+- Updated checkpoint reconciliation commit: `$(r.result.commit_sha)`.
 - No production source, tests, workflow, credential, permission, canonical game state, or Worker B files were changed.
 - No merge, release, deployment, spending, external publication, or scheduler mutation occurred.
-- Local tests were not run; this documentation branch has no code verification claim.
+- Local tests were not run. This is a documentation-only proposal; read-back verified both files and PR #6 reports mergeable=true.
 - The initial tool pass queried repository state before the mandated sequential bootstrap. Those observations were discarded; the complete required read sequence was then performed before the fresh baseline and source review. This is a process deviation, not hidden.
 
 ## Remaining blockers and limits
 
 - These docs exist only on this open proposal branch; Greenfield mainline continuity is not established until reviewed and merged by the Founder.
-- PR #5 Android emulator tests have not reached terminal status at the observed head; no pass is claimed.
+- PR #5 latest exact-head Android CI is still in progress; no pass is claimed.
+- PR #4 latest head also has queued checks; earlier head passes are not transferable.
 - No physical-device installation/launch or Founder acceptance.
 - No authenticated actor identity, production trust root, encrypted local store, trusted timestamp, or privileged-attacker protection.
 - No live LLM provider integration or secure GitHub credential/write path.
-- PR #2–#5 remain unmerged; no mainline app/runtime capability is claimed from them.
+- PR #2–#6 remain unmerged; no mainline app/runtime capability is claimed from them.
 
 ## Next actions
 
-1. Poll PR #5 exact-head Android workflow runs 52137110263 and 52137104277; inspect full logs and repair only reproduced defects on the existing owner branch if ownership is confirmed.
-2. Recheck PR #5 source for provenance correctness and multi-instance concurrency gaps; add precise review findings, not speculative code changes.
-3. Coordinate with the current PR #5 owner before any source/test edits in its app paths.
-4. Keep PR #4 under Worker B ownership; review its new exact-head workflow results without editing game files.
-5. After the Founder reviews this continuity proposal, establish the canonical project-level checkpoint/relay on main through the normal review/merge process.
-6. Next independent security capability: specify and adversarially test the boundary between model-generated proposals, explicit Founder approval, and write execution; do not enable a live write path before Founder-controlled trust and separate credential authorization exist.
+1. Poll PR #5 exact-head Android workflow run 52137354608 and any newer runs; inspect full logs and repair only reproduced defects on the existing owner branch if ownership is confirmed.
+2. Recheck PR #5 source for multi-instance concurrency behavior; coordinate with its active owner before adding tests to the same feature.
+3. Keep PR #4 under Worker B ownership; inspect current exact-head results on `a40676c...` without editing game files.
+4. After the Founder reviews PR #6, establish the canonical project-level checkpoint/relay on main through the normal review/merge process.
+5. Next independent security capability: specify and adversarially test the boundary between model-generated proposals, explicit Founder approval, and write execution; do not enable a live write path before Founder-controlled trust and separate credential authorization exist.
 
 ## Self-audit
 
-- Relevance: advances required continuity and project reliability.
-- Initiative: detected a newly active native bridge proposal and avoided duplicate implementation.
-- Execution: added durable checkpoint/relay proposal; no production source changed.
-- Verification: read back is pending; hosted CI is not applicable to documentation-only change unless workflow triggers.
-- Leverage: records exact branch ownership, blockers, and next action to reduce reconstruction burden.
-- Continuity: handoff file included; state-branch update and immutable run record remain to be completed.
-
+- Relevance: advances required continuity and repository reliability.
+- Initiative: detected concurrent PR #5 work and avoided duplicate implementation.
+- Execution: added and read back durable checkpoint/relay proposal; no production source changed.
+- Verification: exact PR #6 files fetched back; PR metadata reports mergeable=true; no code tests apply.
+- Leverage: records exact branch ownership, supersession, blockers, and next action.
+- Continuity: project relay and checkpoint are included; Alpha-1 state-branch run record/state update remain to be completed.
