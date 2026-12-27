@@ -1,0 +1,83 @@
+#include "ngl/world.hpp"
+#include "ngl/world_navigation.hpp"
+
+#include <set>
+#include <stdexcept>
+#include <string>
+
+using namespace ngl::world;
+
+static void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+int main() {
+    auto pack = make_ngl_institutional_world_pack();
+    require(pack.has_value(), "the institutional world pack is valid");
+
+    auto navigation = WorldNavigation::create(pack->world);
+    require(navigation.has_value(), "the complete institutional catalog creates a walkable world");
+    require(navigation->current_location() == "guild_hall",
+            "the Founder starts in Guild Hall");
+    require(navigation->position_for("guild_hall")->column == 1 &&
+                navigation->position_for("guild_hall")->row == 0,
+            "the spawn location has a stable map coordinate");
+
+    std::set<std::pair<int, int>> occupied;
+    for (const auto* location : pack->world.locations()) {
+        const auto position = navigation->position_for(location->id);
+        require(position.has_value(), "every institutional location has a map position");
+        require(position->column >= 0 && position->column < 3 &&
+                    position->row >= 0 && position->row < 3,
+                "all map positions remain inside the 3-by-3 world");
+        require(occupied.emplace(position->column, position->row).second,
+                "two institutions cannot occupy the same map tile");
+    }
+    require(occupied.size() == 9U, "all nine institutions occupy unique world tiles");
+
+    const auto neighbors = navigation->adjacent_locations("guild_hall");
+    require(neighbors.size() == 3U,
+            "Guild Hall connects to Observatory, TownSquare, and Evidence Archive");
+    require(navigation->can_move_to("research_observatory") &&
+                navigation->can_move_to("town_square") &&
+                navigation->can_move_to("evidence_archive"),
+            "only orthogonally connected locations are immediately reachable");
+    require(!navigation->can_move_to("moonshot_field") &&
+                !navigation->can_move_to("unknown_location"),
+            "movement cannot jump across the map or enter an unknown location");
+
+    require(navigation->move_to("evidence_archive"),
+            "the player can walk from Guild Hall into the adjacent Archive");
+    require(navigation->current_location() == "evidence_archive",
+            "successful movement changes the current location");
+    require(!navigation->move_to("moonshot_field") &&
+                navigation->current_location() == "evidence_archive",
+            "a rejected jump leaves the current location unchanged");
+    require(navigation->move_to("armor_bearer_forge"),
+            "the player can walk from Archive to the adjacent Forge");
+    require(navigation->move_to("academy") == false,
+            "the player cannot move diagonally across the world");
+    require(navigation->move_to("evidence_archive") &&
+                navigation->move_to("guild_hall"),
+            "the player can retrace a valid route");
+
+    require(!WorldNavigation::create(pack->world, "missing_spawn").has_value(),
+            "an unknown spawn location fails closed");
+
+    InstitutionalWorldCatalog incomplete;
+    require(incomplete.add_location({"only", "Only", "Test", "Incomplete test world"}),
+            "the incomplete fixture is valid");
+    require(!WorldNavigation::create(incomplete).has_value(),
+            "a partial catalog cannot silently become the canonical nine-location map");
+
+    // Movement is deliberately independent of EventLedger and grants no reward.
+    EventLedger ledger(pack->quests);
+    const auto before = ledger.project("founder");
+    require(navigation->move_to("research_observatory"),
+            "a valid adjacent move remains available after returning to spawn");
+    const auto after = ledger.project("founder");
+    require(before.xp == after.xp && before.inventory == after.inventory &&
+                before.completed_objectives == after.completed_objectives,
+            "walking changes navigation only, never XP, inventory, or quest progress");
+    return 0;
+}
