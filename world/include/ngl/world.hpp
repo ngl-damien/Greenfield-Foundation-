@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <optional>
@@ -81,6 +82,49 @@ struct ActivityEvent {
     std::string evidence_sha256;
 };
 
+struct JournalRecord {
+    ActivityEvent event;
+    Reward reward;
+};
+
+enum class StoreStatus {
+    ok,
+    not_found,
+    invalid_header,
+    unsupported_record_version,
+    truncated_record,
+    checksum_mismatch,
+    invalid_record,
+    record_too_large,
+    io_error
+};
+
+struct JournalReadResult {
+    StoreStatus status = StoreStatus::ok;
+    std::vector<JournalRecord> records;
+    std::size_t valid_bytes = 0;
+};
+
+class EventStore {
+public:
+    virtual ~EventStore() = default;
+    virtual JournalReadResult read_all() const = 0;
+    virtual StoreStatus append(const JournalRecord& record) = 0;
+};
+
+// Portable append-only local journal. CRC32 detects accidental corruption;
+// it is not a cryptographic signature, authenticity proof, or tamper-proof seal.
+// A flush is requested, but this standard-library implementation does not
+// promise fsync-level power-loss durability.
+class FileEventStore final : public EventStore {
+public:
+    explicit FileEventStore(std::string path);
+    JournalReadResult read_all() const override;
+    StoreStatus append(const JournalRecord& record) override;
+private:
+    std::string path_;
+};
+
 enum class AppendStatus {
     accepted,
     replayed,
@@ -88,7 +132,8 @@ enum class AppendStatus {
     invalid_event,
     evidence_mismatch,
     unknown_objective,
-    event_id_conflict
+    event_id_conflict,
+    storage_error
 };
 
 struct PlayerProjection {
@@ -100,18 +145,18 @@ struct PlayerProjection {
 
 class EventLedger {
 public:
-    explicit EventLedger(const QuestCatalog& catalog);
+    explicit EventLedger(const QuestCatalog& catalog, EventStore* store = nullptr);
     AppendStatus append(const ActivityEvent& event, const VerifiedEvidence& evidence);
     PlayerProjection project(const std::string& player_id) const;
     std::size_t size() const noexcept { return events_.size(); }
+    StoreStatus restore_status() const noexcept { return restore_status_; }
 
 private:
-    struct StoredEvent {
-        ActivityEvent event;
-        Reward reward;
-    };
+    StoreStatus restore();
     const QuestCatalog& catalog_;
-    std::vector<StoredEvent> events_;
+    EventStore* store_;
+    StoreStatus restore_status_ = StoreStatus::ok;
+    std::vector<JournalRecord> events_;
     std::map<std::string, ActivityEvent> by_event_id_;
     std::set<std::string> consumed_evidence_ids_;
 };
