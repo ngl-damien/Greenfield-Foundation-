@@ -24,3 +24,18 @@
 ## Next action
 
 Inspect PR #2's exact current native source/build boundary and Android bridge; identify the actual JSON/database dependencies; then implement a native ICRH compatibility adapter and test it against the shared golden vector. Do not duplicate Worker B's gameplay work.
+
+## Dated Worker A update — 2026-12-27 — fresh bootstrap and PR #5 KVM diagnosis
+
+**Run:** `NGL-WA-2026-12-27-SCHED-09da84a5-01` (scheduler correlation to this chat is unverified).
+
+- Repeated the mandatory Alpha-1 bootstrap in exact order, including the complete 547-line continuity relay read in four consecutive ranges. Repeated Greenfield bootstrap and read root AGENTS, README, architecture, implementation plan, ICRH protocol, and reference README. `PROJECT_MANAGER.md` and root `LATEST_CHECKPOINT.md` are absent on Greenfield main; the main tree contains no continuity relay.
+- Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. Alpha-1 transition manifest observations are stale: both Worker A/B state branches now exist in both repositories, and read-only Automation peeks find both tasks active/enabled hourly. No task prompt or schedule changed.
+- PR #2 head `f99a3b5d4dc0178254c82b7500926fa5062c2070`: hosted Android build [52138786742](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52138786742) PASS; APK SHA-256 `e2c755c130c2f16e35ef0ab63a84d48c6e1abf94793b94b40ff1a4b66c9c4a86`, artifact `17986689294`. Hosted build only; physical device not tested.
+- PR #3 head `6c051ccf7da101c3f78fda4f9d85003ddeff72b6`: ICRH run [52138632350](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52138632350) PASS, 34/34 tests including C++17 host conformance. Not linked to Android.
+- PR #4 head `d40da0f31cf755950fc3ee19cafb8f2cdd67307e`: World Runtime run [52137665469](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52137665469) PASS, CTest 2/2. Worker B-owned; untouched.
+- PR #5 head `f6019e02a2aa2070c361b809abfca3122ccdfa03`: Python reference tests [52139214418](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139214418) PASS, 8/8. Android run [52139214430](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139214430) failed before instrumentation because the hosted Ubuntu runner user lacks access to `/dev/kvm`; the emulator explicitly reports x86_64 requires hardware acceleration. Instrumentation and APK assembly were skipped. PR #5 ownership is not established, so no source/workflow edits were made. Diagnostic comment: [8125379052](https://github.com/ngl-damien/Greenfield-Foundation-/pull/5#issuecomment-8125379052).
+- PR #6 continuity/checkpoint proposal advanced to head `b553bdd3a4002db93c06da903340b0f56ad5f209`; still open/draft/unmerged. This branch's checkpoint and relay remain proposals.
+- No local preflight/tests, physical-device acceptance, merge, release, deployment, spending, credential/permission change, key operation, or scheduler mutation. Additional cash cost: $0.
+
+**Next action:** Confirm PR #5 ownership. If Worker A owns the branch, add a guarded runner-local `/dev/kvm` ACL/permission step and rerun the exact Android workflow; otherwise leave that change to the active owner and review the new exact-head logs. Do not edit Worker B's PR #4.
