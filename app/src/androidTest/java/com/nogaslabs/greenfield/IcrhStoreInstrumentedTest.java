@@ -74,6 +74,8 @@ public final class IcrhStoreInstrumentedTest {
     public void canonicalizerRejectsExponentNumbersRatherThanChangingTheirHash() {
         assertThrows(IllegalArgumentException.class,
                 () -> IcrhStore.canonicalize("{\\"value\\":1e-6}"));
+        assertThrows(IllegalArgumentException.class,
+                () -> IcrhStore.canonicalize("{\\"value\\":1.25}"));
     }
 
     @Test
