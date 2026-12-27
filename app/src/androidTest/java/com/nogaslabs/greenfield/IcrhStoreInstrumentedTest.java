@@ -77,6 +77,31 @@ public final class IcrhStoreInstrumentedTest {
     }
 
     @Test
+    public void appendRejectsNonCanonicalAndTimezoneNaiveEvents() throws Exception {
+        try (IcrhStore store = new IcrhStore(context, databaseName)) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> store.append(eventJson + " "));
+            JSONObject naive = new JSONObject(eventJson);
+            naive.put("occurred_at", "2026-12-27T00:00:00");
+            String invalidTimestamp = IcrhStore.canonicalize(naive.toString());
+            assertThrows(IllegalArgumentException.class,
+                    () -> store.append(invalidTimestamp));
+            assertEquals(0, store.events().size());
+        }
+    }
+
+    @Test
+    public void packageChecksumFailureIsRejectedBeforeMutation() throws Exception {
+        JSONObject corrupted = new JSONObject(fixture.getJSONObject("package").toString());
+        corrupted.put("package_sha256", "0000000000000000000000000000000000000000000000000000000000000000");
+        try (IcrhStore store = new IcrhStore(context, databaseName)) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> store.ingestPackage(corrupted.toString()));
+            assertEquals(0, store.events().size());
+        }
+    }
+
+    @Test
     public void appendIsIdempotentAcrossCloseAndReopen() {
         try (IcrhStore store = new IcrhStore(context, databaseName)) {
             assertEquals("appended", store.append(eventJson));
