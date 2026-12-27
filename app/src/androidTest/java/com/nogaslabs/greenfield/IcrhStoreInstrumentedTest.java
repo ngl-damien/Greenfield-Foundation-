@@ -56,7 +56,7 @@ public final class IcrhStoreInstrumentedTest {
                 IcrhStore.canonicalize(event.toString()));
         assertEquals(expected.getString("event_sha256"),
                 IcrhStore.sha256(IcrhStore.canonicalize(
-                        new JSONObject(expected.getString("canonical_chain_body_utf8")))));
+                        new JSONObject(expected.getString("canonical_chain_body_utf8")).toString())));
 
         JSONObject chainBody = new JSONObject(
                 expected.getString("canonical_chain_body_utf8"));
@@ -68,6 +68,12 @@ public final class IcrhStoreInstrumentedTest {
                 new JSONObject(packageBody).toString()));
         assertEquals(expected.getString("package_sha256"),
                 IcrhStore.sha256(packageBody));
+    }
+
+    @Test
+    public void canonicalizerRejectsExponentNumbersRatherThanChangingTheirHash() {
+        assertThrows(IllegalArgumentException.class,
+                () -> IcrhStore.canonicalize("{\\"value\\":1e-6}"));
     }
 
     @Test
