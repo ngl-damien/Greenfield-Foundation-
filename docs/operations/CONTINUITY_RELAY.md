@@ -127,3 +127,13 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - PR #5 has continued to move; treat its native Android integration branch as concurrently owned until the active lease is released and a fresh read establishes the exact current owner/head.
 - PR #6 remains this invocation's separate documentation-only proposal branch; it does not touch PR #5 source or the Alpha-1 state branch.
 - Next: wait for/rehydrate from the lease-owning Worker A run's completion record, then inspect PR #5 current head and exact-head CI before any further app-path changes.
+
+
+### 2026-12-27 10:30 CST — Alpha-1 PR #16 / Founder authorization recheck
+
+- Alpha-1 main exact head: `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`.
+- PR #16 is closed/unmerged; PR #18 is closed/merged at `213f3b5c7771da24b36f9ce6ebdde871d22e4602`. The historical self-signing allegation is superseded.
+- Issue #17 remains open. Current trust-anchor file blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` states `NOT_ENROLLED`; no public JWK/fingerprint exists. It requires platform-backed, non-extractable Founder key custody, proof of possession, independent custody verification, and separate Founder authorization.
+- Current `game/server.mjs` blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` imports `openDecisions()` and `loadTrustAnchor()`; the disposition status remains unavailable with `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`. The signed helper is not shown wired into live mutation.
+- PR #441 remains open/non-draft/unmerged at `3bd6db92f69044e3d54932eaf261313d1e94d79b`, based on old main `6f1a4aef...`; child PR #444 remains open/draft/unmerged at `2c7fbde260a0ab568f9522a4cde498190e4eaa53`. Both are proposal work, not mainline capability; reconcile their base ancestry before any acceptance.
+- Disposition: do not revive PR #16. Preserve Founder custody boundary. Alpha-1 is steering-only for this lane; no source edits were made there.
