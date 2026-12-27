@@ -109,7 +109,6 @@ std::string clean_text(const std::string& input) {
     result.reserve(input.size());
     bool last_space = true;
     for (unsigned char raw : input) {
-        const char c = static_cast<char>(raw);
         if (std::isalnum(raw)) {
             result.push_back(static_cast<char>(std::toupper(raw)));
             last_space = false;
@@ -392,7 +391,7 @@ void android_main(android_app* app) {
         LOGI("Institutional world pack failed closed");
         return;
     }
-    AppState state{std::move(*pack), {}, -1};
+    AppState state{std::move(*pack), {}, -1, nullptr, nullptr};
     state.locations = state.pack.world.locations();
     if (app->activity && app->activity->internalDataPath) {
         const std::string history_path =
