@@ -102,3 +102,9 @@ when the journal is corrupt. The host regression suite covers append order, exac
 conflicting event-ID reuse, independent store reconstruction, concurrent writers,
 corrupt/torn-tail fail-closed recovery, and the invariant that Chronicle activity cannot
 change progression projections. The Android renderer only reads the store.
+
+
+The native renderer's current source also explicitly initializes its app-private Chronicle
+store handles and contains no unused character-conversion locals; the hosted Android
+build on the preceding source revision reported and this branch corrected those two
+compiler warnings. Re-run both host and Android checks on the final branch head.
