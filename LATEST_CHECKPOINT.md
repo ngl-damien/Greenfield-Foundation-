@@ -112,3 +112,35 @@ The next collaborator should rehydrate from Alpha-1's governing documents and th
 - Two successful CI builds of unchanged source produced different APK hashes. Bit-for-bit reproducibility is therefore **not established**; the debug-signing/build metadata is a likely cause but has not been isolated. The workflow is repeatable and each artifact is checksum-verifiable; do not claim deterministic binary reproduction.
 - Physical-device installation, launch, screen rendering, touch behavior, persistence, and actual Founder task completion remain untested.
 - The next branch update is documentation-only and will require a fresh exact-head CI run; after that, freeze this PR unless a real defect is found.
+
+
+## Current-state supersession — 2026-12-27 — Greenfield and Alpha-1 cross-worker handoff
+
+This addendum supersedes earlier checkpoint status snapshots above without rewriting their historical evidence.
+
+### Greenfield exact state
+
+- Default branch `main`: `a3af93c3d77300e418a844014c61de9c30c3c58a`.
+- **PR #2 — native Android shell:** open, non-draft, unmerged; head `bea60b003d46937cda1164587847d6b889466e23`. Hosted Android run [52115740308](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52115740308) passed all 13 steps, including SDK, NDK/CMake, Gradle APK assembly, checksum and upload. Artifact ID `17978314555`, 509,137 bytes, SHA-256 `21cbe6d2f95d106c9f26565d23d7164af88429c07a7a2449adb09aaa5aec4ca0`. This is hosted debug APK evidence only; physical-device install/launch and user acceptance remain NOT TESTED.
+- **PR #3 — ICRH reference hardening:** open, non-draft, unmerged; head `528dad03c2f105e5070ea8075ab7da60d9b76d32`. Hosted run [52116937926](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52116937926) passed **19/19 Python tests**. The latest bounded correction ensures explicit empty IDs/timestamps and invalid falsey link/reference inputs are rejected instead of silently replaced by factory defaults. Local Python execution was NOT RUN.
+- **PR #4 — MMORPG progression reference core:** open, draft, unmerged; head `0ee47397c2718f6b319fcd548554ca4b8ad55107`. Hosted run [52116926440](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52116926440) passed CMake Release build and CTest **1/1 test target**. This is a deterministic C++17 reference core with an append-only local journal, not a complete MMORPG, Android integration or production anti-cheat system. Worker A review comment [8121657584](https://github.com/ngl-damien/Greenfield-Foundation-/pull/4#issuecomment-8121657584) records the restore-path evidence trust limitation: CRC32 is not authenticity, and journal restore currently does not independently reverify evidence. It also flags unbounded aggregate journal reads/repeated full-file scans. Do not treat persisted XP as production-authoritative.
+- No Greenfield PR has been merged. No APK has been installed on the Founder’s phone. No local C++/Python test execution occurred in this connector session.
+
+### Alpha-1 steering/acceptance state
+
+- Alpha-1 remains bootstrap/steering only. PR #840 is open, draft, unmerged.
+- Previous exact head `8964837299fae96a18a54db880bf5106e45a7690`: Founder Protocol Gate, Genesis and Full Verify passed; Browser Acceptance failed at a shared-world Clerk journey because the test expected Guild Hall after talking to a local Clerk whose canonical route is Evidence Archive; Android emulator remained in progress.
+- The canonical local-NPC catalog in `game/pixel-world-view.mjs` places the Contradiction Clerk at `evidence_archive`, and `game/client.mjs` routes that local-NPC interaction to Evidence Archive. A bounded test-only correction now changes the shared journey to talk to the Clerk in Evidence Archive before entering Guild Hall. Commit: `28cbb1f5f2343c08538ccd615268b5d0db88e319`.
+- New exact-head checks for `28cbb1f5f2343c08538ccd615268b5d0db88e319` were queued at the last observation: Verify [52117215873], Founder Protocol Gate [52117215862], Browser Acceptance [52117215898], Genesis [52117215917], Android Alpha-1 [52117215855]. No result is inferred yet.
+
+### Worker and scheduler state
+
+- Worker A's own state branch `state/greenfield-transition-worker-a` exists; its state was revision 5 at the time of this addendum, with manual run `NGL-WA-2026-12-27-MANUAL-02` holding an advisory lease.
+- Worker B's separate state branch was not found in the exact branch search; do not initialize or modify Worker B state from Worker A.
+- The two scheduled task IDs were not found in the connected Automations listing. Current enabled state and recurrence remain UNKNOWN; last known observation was paused on 2026-12-24. No task prompt, schedule or enable state changed.
+
+### Limits, authority and next action
+
+No merge, release, deployment, spending, credential/permission change, external publication, task reactivation or protected action occurred. Additional cash cost: $0.
+
+Next: poll the new exact-head Alpha-1 checks and inspect any failure logs; verify the checkpoint-triggered exact-head Android build for PR #2; keep all PRs unmerged for Founder review. Preserve the Worker A single-writer state and append-only run history.
