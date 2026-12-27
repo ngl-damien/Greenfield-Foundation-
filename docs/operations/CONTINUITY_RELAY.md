@@ -43,15 +43,18 @@ A hash proves byte identity, not truth or authorship. A test proves only the exe
 - `PROJECT_MANAGER.md`, root `LATEST_CHECKPOINT.md`, and a mainline continuity relay were absent at the observation. Worker A's earlier checkpoint existed on the dedicated Worker A state branch; PR #2 carries a root checkpoint on its proposal branch.
 - PR #2 native shell: open/non-draft/unmerged, head `0315bc7c3f03b02900598141e726304476c9cbd6`; previous exact-head hosted build evidence exists, but no physical-device acceptance.
 - PR #3 Python ICRH SQLite reference: open/non-draft/unmerged, head `c4ea6ec9df6ffcc4fa86d7a4d873f43ff0fcd375`; hosted run 52118977412 passed 31/31 tests on that exact head. It is not native Android integration.
-- PR #4 MMORPG reference: open/draft/unmerged, Worker B-owned; latest observed head `3cf13f365a6fd61591b3dda55238bab702a36f54`. Do not edit its gameplay paths.
-- PR #5 native Android ICRH integration: open/draft/unmerged, branch `feat/android-icrh-sqlite-bridge-20261227`, head `55623e65fdf0d6ca299de49f341dbfac535b41e2`, stacked on PR #2. Android CI runs 52137110263 and 52137104277 were in progress at the last observation. Do not transfer previous-head passes.
-- Worker A state branch: `state/greenfield-transition-worker-a`, state revision 4 at the inspected blob. Lease NONE. Worker B state branch: `state/greenfield-transition-worker-b`, revision 1. Both state files were read; neither was modified by this run.
+- PR #4 MMORPG reference: open/draft/unmerged, latest re-inspected head `a40676c0cea2ea90f57365d2f3928681fd81061c`. Runs 52137528449 and 52137523876 were queued; earlier exact-head run 52137156643 passed on the superseded head `3cf13f365a6fd61591b3dda55238bab702a36f54`. Worker B owns this branch.
+- PR #5 native Android ICRH integration: open/draft/unmerged, branch `feat/android-icrh-sqlite-bridge-20261227`, latest re-inspected head `fda9aa8d8520a79d607e518e2cdbaad9f42c083a`, stacked on PR #2. Latest exact-head Android run 52137354608 was in progress at the last observation. Earlier runs are on superseded heads; no pass transfers.
+- PR #5 source update `65e3bd541a259f0c4fa9d210f7a2e84285b5f58d` changes navigation-event provenance from `verified-by-artifact` to `external-assertion`, narrows canonical numeric support to integers, and aligns timestamp precision. Commit `958b93a2cf8e228affb5ed916b26e5048b0da13f` adds decimal rejection coverage. Commit `86833cf6b53af84d1b315660b6f102f526530b3b` documents the compatibility limit; `fda9aa8d8520a79d607e518e2cdbaad9f42c083a` adjusts workflow triggers to avoid duplicate push/PR emulator runs. These source changes were inspected; exact-head CI remains pending.
+- PR #5 instrumentation currently covers golden-vector compatibility, floating-point rejection, append/reopen, idempotent package import, collision atomicity, SQL guards, v1 migration, trigger-bypass digest detection, and navigation persistence. No simultaneous independent-store writer test was visible. This is a candidate follow-up, not a reproduced runtime defect.
+- PR #6 continuity proposal: open/draft/unmerged, base main `a3af93c3...`, head `ce6f8cf503e650ea918b8d64d5e0979fb7a4c527`; two docs files. Both files were fetched back and inspected; GitHub reports mergeable=true. No merge performed.
+- Worker A Greenfield state branch: revision 4, lease NONE at last read. Worker B Greenfield state branch: revision 1, lease NONE at last read. Both state files and Worker B's latest run record were read; neither state was modified by this run.
 
 ## 5. Security and authority boundary
 
 Alpha-1's historical PR #16 self-signing concern was superseded by merged PR #18. Do not resurrect it. Founder production trust enrollment, secure key custody/proof of possession, and live signed-route integration remain separate prerequisites. Do not generate, export, rotate, provision, or enroll Founder keys.
 
-The native Android ICRH store currently described in PR #5 is local integrity-checked persistence, not authenticated identity, semantic truth, or privileged-attacker-proof storage. SHA-256 and SQLite triggers are not authentication. The current app records navigation notes, not Founder approvals or consequential decisions.
+The native Android ICRH store proposed in PR #5 is local integrity-checked persistence, not authenticated identity, semantic truth, or privileged-attacker-proof storage. SHA-256 and SQLite triggers are not authentication. The current app records navigation notes, not Founder approvals or consequential decisions.
 
 The architecture requires GitHub credentials to remain separate from model-provider credentials, model proposals to be untrusted, a distinct Founder approval for each write batch, non-default working branches, base-SHA revalidation, read-back, and durable operation evidence. No live write route is authorized by this relay.
 
@@ -59,7 +62,7 @@ The architecture requires GitHub credentials to remain separate from model-provi
 
 - Worker A owns cross-cutting governance, continuity, reliability, security/evidence boundaries, and integration coordination.
 - Worker B owns MMORPG runtime/gameplay and completion ledger. Worker A must not edit PR #4 gameplay paths.
-- PR #5 is active native ICRH integration work. The branch is already open and its exact-head Android CI was still running at the last observation. Reinspect its owner/head/status before editing; do not create a competing adapter.
+- PR #5 is active native ICRH integration work. Its owner must be confirmed before any shared app-path edits. Reinspect exact head and checks before resuming.
 - PR #2 is the native-shell foundation; PR #5 is stacked on its branch. If PR #2 changes or merges, PR #5 requires base reconciliation and fresh exact-head verification.
 - State branches are single-writer; Worker A updates only its own state and run records. Worker B state is read-only to Worker A.
 - Alpha-1 remains bootstrap/steering only for the two hourly lanes.
@@ -67,11 +70,10 @@ The architecture requires GitHub credentials to remain separate from model-provi
 ## 7. Open gaps ranked by value
 
 1. **Native ICRH integration verification:** complete exact-head Android instrumentation and inspect failure logs. Ensure canonical bytes, package integrity, persistence/reopen, atomic import, and fail-closed error handling all pass.
-2. **Provenance semantics:** inspect whether app-generated navigation notes are correctly labeled `verified-by-artifact`; a self-created event with no evidence refs may overstate its provenance.
-3. **Concurrency and retry semantics:** test independent store instances and simultaneous duplicate event IDs/package imports; verify no ambiguous duplicate or lost-write behavior.
-4. **Founder authority and GitHub write seam:** specify a fail-closed contract and negative tests; keep live writes disabled until separate Founder-controlled trust and credential enrollment.
-5. **Physical Android acceptance:** installation, launch, lifecycle, storage persistence, and Founder usability remain untested on the supported physical device.
-6. **Live LLM integration:** no actual provider invocation, secure key vault, or complete assistant continuity is evidenced.
+2. **Concurrency and retry semantics:** test independent store instances and simultaneous duplicate event IDs/package imports; verify no ambiguous duplicate or lost-write behavior.
+3. **Founder authority and GitHub write seam:** specify a fail-closed contract and negative tests; keep live writes disabled until separate Founder-controlled trust and credential enrollment.
+4. **Physical Android acceptance:** installation, launch, lifecycle, storage persistence, and Founder usability remain untested on the supported physical device.
+5. **Live LLM integration:** no actual provider invocation, secure key vault, or complete assistant continuity is evidenced.
 
 ## 8. Run protocol
 
@@ -97,9 +99,11 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - Detected PR #5 already implementing the native SQLite bridge. Avoided duplicate source changes.
 - Inspected PR #5 Java store, NativeActivity bridge, C++ JNI callback, instrumentation tests, and workflow diff read-only.
 - Added project-level checkpoint and this relay on branch `docs/worker-a-continuity-relay-20261227-run004`, based on main `a3af93c3...`.
-- Commit for checkpoint: `39abef699d0203eaf7db1218003473cfec92c4c3`.
-- No production source/tests changed in this run; local tests not run. Exact-head PR #5 Android workflows remained in progress at the last check.
+- Checkpoint commit: `39abef699d0203eaf7db1218003473cfec92c4c3`; initial relay commit: `ce6f8cf503e650ea918b8d64d5e0979fb7a4c527`.
+- PR #6 opened as draft: https://github.com/ngl-damien/Greenfield-Foundation-/pull/6. Its current head at last read-back was `ce6f8cf503e650ea918b8d64d5e0979fb7a4c527`; checkpoint reconciliation commit `cf32ac5beed2e4ef81290076ec46415c920ac37d` followed.
+- Reinspection found PR #5 moved from `55623e65...` to `fda9aa8d...`; source-level provenance/numeric-boundary changes were read. Latest Android run 52137354608 remained IN_PROGRESS. PR #4 moved to `a40676c...`; latest runs 52137528449 and 52137523876 were QUEUED. Earlier exact-head passes were not transferred.
+- No production source/tests changed in this run; local tests not run. Documentation files were fetched back and inspected; PR #6 metadata reports mergeable=true.
 - Process deviation: initial repository inventory was performed before the prescribed sequential bootstrap; those observations were discarded and the mandatory sequence was then repeated before the fresh baseline/source review.
 - No merge, release, deployment, spending, credential/permission change, external publication, key operation, or scheduler mutation.
-- Next: poll PR #5 exact-head Android CI, inspect provenance semantics and concurrent-write behavior, and coordinate with its active owner before editing shared app paths.
+- Next: poll PR #5 current exact-head Android CI, inspect independent-store concurrency semantics, and coordinate with the active owner before editing app paths. Keep PR #4 under Worker B ownership.
 
