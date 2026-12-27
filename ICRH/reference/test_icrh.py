@@ -111,6 +111,14 @@ class ICRHTests(unittest.TestCase):
         self.assertEqual(report["required_evidence_missing"], ["receipt-1"])
         self.assertEqual(report["evidence_availability"], "partial")
 
+    def test_invalid_required_evidence_input_is_rejected_as_icrh_error(self):
+        ledger = EventLedger()
+        for invalid in ("receipt-1", ["", "receipt-1"], [["nested"]], [{"id": "receipt-1"}]):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ICRHError, "required_evidence"):
+                    ledger.reconstruction_report(invalid)
+        self.assertEqual(ledger.reconstruction_report([])["evidence_availability"], "complete")
+
     def test_export_round_trip(self):
         ledger = EventLedger()
         ledger.append(event())
