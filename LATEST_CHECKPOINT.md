@@ -194,3 +194,32 @@ No PR merge, release, deployment, spending, external publication, credential/per
 - Worker A's immutable run record is `NGL-WA-2026-12-27-MANUAL-02.json`; state branch revision 7 at this observation, lease released. The initial bootstrap-order deviation remains recorded; all governing documents were reread before subsequent source edits.
 
 No merges, deployments, releases, spending, external publication, credential/permission changes, or scheduler changes. Additional cash cost: $0.
+
+## Dated update — 2026-12-27 — ICRH SQLite hardening and Android integration seam
+
+This addendum supersedes earlier PR #3 status snapshots only where newer exact source and verification evidence is stated.
+
+### ICRH PR #3 — current proposal
+- PR title: `feat(icrh): harden reference ledger with durable SQLite storage`.
+- Branch: `fix/icrh-json-boundary-validation-20261227-run1`.
+- Latest head: `3487d0faacdf8e7bb4a55c4d31a6ef97e71f3829`; open, ready for review, unmerged.
+- SQLite implementation commit: `8cd469ea8ea7f619b9683c8e59fdf888dedd3d7d`.
+- SQLite guard/migration tests: `8030118f4b9e523a457460e2160bca471964ecaf`.
+- Documentation: `42ea422509759ae3df8617b83e0fc601bf67483f`.
+- Additional trigger-bypass/tamper regression: `3487d0faacdf8e7bb4a55c4d31a6ef97e71f3829`.
+- The ledger now installs SQLite BEFORE UPDATE/DELETE triggers, advances schema version 1 → 2, and installs guards when opening a version-1 database.
+- Added tests cover ordinary SQL update/delete rejection, v1-to-v2 guard migration, and digest detection after a database owner bypasses a trigger.
+- Current test file contains 30 test methods. The preceding exact head `d558d3af5b7c49a9e02d2152cfb2ecbfb2f9056e` passed hosted ICRH workflow [52117953250](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52117953250), 28/28. **No exact-head hosted CI result has yet been observed for `3487d0f...`; do not transfer the earlier pass.** Local Python tests were NOT RUN.
+- PR #3 description was rewritten to remove stale contradictions and record current functionality, verification state, and limitations.
+
+### Android integration seam — source inspection
+- PR #2's native shell remains a minimal C++17 NativeActivity visual shell.
+- `app/src/main/cpp/CMakeLists.txt` currently compiles `main.cpp` plus NDK native_app_glue and links only `android` and `log`.
+- The inspected Android source has no SQLite adapter, ICRH package parser, JNI storage bridge, app-private database path, or persistence lifecycle integration.
+- Therefore the Python SQLite reference must NOT be treated as already integrated or directly callable by the native UI. Next design step is a language-neutral ICRH package/storage contract plus cross-language golden vectors; only then choose and test the Android persistence adapter.
+- Android PR #2's previous exact head `13cf0e4cec9b848a87bc0b15f46f517f78b21414` passed hosted APK workflow [52118212565](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52118212565). Artifact `17980130141` was uploaded. This is hosted debug APK evidence only; physical-device install/launch and user acceptance remain NOT TESTED.
+
+### Limits and authority
+- SQLite triggers are ordinary mutation guards, not privileged-attacker protection; a database owner can drop them or rewrite the database file.
+- The Python reference is not integrated into Android and does not establish identity, authorization, truth, trusted time, encryption, or external evidence availability.
+- No PR was merged. No release, deployment, spending, credential/permission change, key/trust operation, external publication, or scheduler mutation occurred. Additional cash cost: $0.
