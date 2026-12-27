@@ -57,6 +57,14 @@ Recovery validates the complete journal before publishing any projection. It rej
 - The journal is a single local file; distributed synchronization, encryption, anti-cheat, and Android lifecycle integration are not implemented.
 - Catalog reward changes can make an older journal incompatible. Schema migrations and explicit catalog versioning are required before production use.
 
+## Institutional World Chronicle
+
+`FileWorldHistoryStore` is a separate append-only journal for proposals, dissent, contradictions, rejected claims, experiment failures, and cancelled actions. Records retain actor/subject/summary, related event IDs, evidence references, an optional authority reference, and a submitter-reported time string.
+
+This history store is intentionally disconnected from `EventLedger`. Appending or replaying a Chronicle record cannot award XP, add inventory, complete quests, grant approval, establish authority, or declare canonical success. Evidence and authority fields are references only; the store does not authenticate actors, verify evidence, adjudicate claims, or establish trusted time.
+
+Record IDs are idempotent: identical retries return `replayed`, while reuse with different content returns `record_id_conflict`. The file uses bounded versioned frames, CRC32, a persistent sibling lock, append ordering, and `fsync`. Corrupt or truncated history fails closed; the store does not expose a valid prefix as the complete history. CRC32 detects accidental corruption, not malicious tampering or authenticity.
+
 ## Build and test
 
 ```sh
