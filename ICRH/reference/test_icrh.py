@@ -1,12 +1,14 @@
+import hashlib
 import json
-import sqlite3
-from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
-import tempfile
 import os
+import shutil
+import sqlite3
+import subprocess
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 from icrh import EventLedger, ICRHError, SQLiteEventLedger, canonical, digest, new_event, seal_package, validate_event, verify_package
 
 
@@ -71,6 +73,36 @@ class ICRHTests(unittest.TestCase):
                     canonical(value)
         with self.assertRaisesRegex(ICRHError, "canonical JSON"):
             event(payload={"score": 1.0})
+
+    def test_cpp17_canonical_v1_matches_shared_golden_vectors(self):
+        compiler = shutil.which("c++")
+        if compiler is None:
+            self.skipTest("C++17 compiler unavailable; native conformance not exercised")
+        fixture_path = Path(__file__).parent / "fixtures" / "canonical-v1.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        expected = fixture["canonicalization"]
+        source = Path(__file__).parent / "native" / "canonical_v1.cpp"
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "canonical-v1"
+            subprocess.run(
+                [compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                 str(source), "-o", str(executable)],
+                check=True, capture_output=True, text=True,
+            )
+            output = subprocess.run(
+                [str(executable), expected["event_sha256"]],
+                check=True, capture_output=True, text=True,
+            ).stdout.splitlines()
+        self.assertEqual(len(output), 5)
+        self.assertEqual(output[0], expected["canonical_event_utf8"])
+        self.assertEqual(output[1], expected["canonical_chain_body_utf8"])
+        self.assertEqual(output[2], expected["canonical_package_body_utf8"])
+        self.assertEqual(output[3], expected["safe_integer_bounds_utf8"])
+        self.assertEqual(output[4], expected["unicode_key_order_utf8"])
+        self.assertEqual(hashlib.sha256(output[1].encode("utf-8")).hexdigest(),
+                         expected["event_sha256"])
+        self.assertEqual(hashlib.sha256(output[2].encode("utf-8")).hexdigest(),
+                         expected["package_sha256"])
 
     def test_package_integrity_and_scope(self):
         report = verify_package(seal_package([event()]))
