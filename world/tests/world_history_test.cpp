@@ -58,9 +58,33 @@ int main() {
             "failed experiment is retained");
     require(history.append(rejected) == WorldHistoryStatus::ok,
             "rejected claim is retained");
+    const WorldHistoryRecord proposal{
+        "history-proposal-1", WorldHistoryKind::proposal, "prometheus",
+        "research-dossier-4", "Proposed a falsifiable follow-up experiment.",
+        "", {}, {}, ""
+    };
+    const WorldHistoryRecord contradiction{
+        "history-contradiction-1", WorldHistoryKind::contradiction, "bob",
+        "claim-10", "The new measurement contradicts the prior summary.",
+        "", {"claim-10", "experiment-4"}, {"https://evidence.invalid/measurement-4"}, ""
+    };
+    const WorldHistoryRecord cancelled{
+        "history-cancelled-1", WorldHistoryKind::action_cancelled, "carrier",
+        "handoff-5", "Transfer was cancelled before execution.",
+        "", {"offer-5"}, {}, "authorization-ref:not-issued"
+    };
+    require(history.append(proposal) == WorldHistoryStatus::ok,
+            "proposal is retained without implying approval");
+    require(history.append(contradiction) == WorldHistoryStatus::ok,
+            "contradiction is retained");
+    require(history.append(cancelled) == WorldHistoryStatus::ok,
+            "cancelled action is retained");
+
+    require(history.append({}) == WorldHistoryStatus::invalid_record,
+            "empty or malformed history records are rejected");
 
     const auto records = history.read_all();
-    require(records.status == WorldHistoryStatus::ok && records.records.size() == 3,
+    require(records.status == WorldHistoryStatus::ok && records.records.size() == 6,
             "chronicle returns all retained records in append order");
     require(records.records[0].kind == WorldHistoryKind::dissent &&
                 records.records[0].evidence_refs.size() == 1 &&
@@ -70,6 +94,10 @@ int main() {
             "negative experimental outcome remains in history");
     require(records.records[2].kind == WorldHistoryKind::rejected_claim,
             "rejected claims remain in history");
+    require(records.records[3].kind == WorldHistoryKind::proposal &&
+                records.records[4].kind == WorldHistoryKind::contradiction &&
+                records.records[5].kind == WorldHistoryKind::action_cancelled,
+            "proposals, contradictions, and cancellations remain distinct world events");
 
     // The Chronicle has no progression API. Recording any history leaves the
     // independent deterministic progression projection unchanged.
@@ -81,7 +109,7 @@ int main() {
     {
         FileWorldHistoryStore reopened(path);
         const auto recovered = reopened.read_all();
-        require(recovered.status == WorldHistoryStatus::ok && recovered.records.size() == 3,
+        require(recovered.status == WorldHistoryStatus::ok && recovered.records.size() == 6,
                 "history survives store destruction and reopening");
         require(reopened.append(dissent) == WorldHistoryStatus::replayed,
                 "idempotency survives reopening");
