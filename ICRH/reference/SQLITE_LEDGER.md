@@ -20,18 +20,18 @@ with SQLiteEventLedger("/private/app-data/icrh.sqlite3") as ledger:
 
 The API preserves the in-memory ledger's append, ingest, events, export, and reconstruction_report behavior. The SQLite implementation adds:
 
-- append-only rows with a unique event ID and monotonically assigned insertion sequence;
+- append-only rows with a unique event ID and monotonically assigned insertion sequence; database triggers reject ordinary SQL UPDATE and DELETE operations;
 - BEGIN IMMEDIATE write transactions so independent connections serialize writes;
 - whole-package validation and collision preflight before any package event is inserted;
 - atomic package ingestion and idempotent replay, including simultaneous writes from independent connections;
 - WAL journaling and synchronous=FULL for SQLite's durable-commit mode;
 - canonical JSON plus a per-row SHA-256 consistency check when reading retained events;
-- rejection of a database schema version newer than the implementation.
+- rejection of a database schema version newer than the implementation; automatic version-1-to-version-2 installation of append-only guards.
 
 ## Boundaries
 
 This is durable local persistence, **not** a production trust system. A database hash detects accidental or partial row changes relative to its stored digest; an attacker able to rewrite both the event and digest can defeat that check. SQLite does not establish event truth, actor identity, authorization, trusted time, or external evidence availability.
 
-The host application must place the database in protected app-private storage, define backup/export policy, and handle encryption and key custody separately. The reference class is intended for one thread per instance; SQLite serializes writers across separate connections, but this reference does not provide an application-level multi-process lifecycle manager. Schema version 1 is initialized automatically; unknown newer versions fail closed rather than being silently rewritten.
+The host application must place the database in protected app-private storage, define backup/export policy, and handle encryption and key custody separately. Database triggers block ordinary accidental UPDATE/DELETE operations, but a database owner can drop the triggers or rewrite the database file; they are an integrity guard, not a privileged-attacker security boundary. The reference class is intended for one thread per instance; SQLite serializes writers across separate connections, but this reference does not provide an application-level multi-process lifecycle manager. Schema version 2 is initialized automatically. Existing version-1 databases receive the append-only triggers during open; unknown newer versions fail closed rather than being silently rewritten.
 
 The Python reference is not yet wired into the native Android app. Android persistence still requires a separately designed and tested native integration. No production claim should be inferred from these reference tests.
