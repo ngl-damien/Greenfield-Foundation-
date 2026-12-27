@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <sys/wait.h>
 #include <unistd.h>
 
 using namespace ngl::world;
@@ -105,6 +106,111 @@ int main() {
         require(independent.append(altered) == WorldChronicleAppendStatus::event_id_conflict,
                 "cross-instance event-ID reuse with changed attribution is rejected");
     }
+
+#if defined(__unix__) || defined(__APPLE__) || defined(__ANDROID__)
+    // Multiple processes may create the chronicle together. The sidecar lock
+    // must serialize first-open and preserve every unique report.
+    {
+        const std::string concurrent_path = path + ".concurrent";
+        std::remove(concurrent_path.c_str());
+        std::remove((concurrent_path + ".lock").c_str());
+        constexpr int process_count = 8;
+        int gate[2];
+        require(::pipe(gate) == 0, "concurrent chronicle start gate is created");
+        std::vector<pid_t> children;
+        for (int i = 0; i < process_count; ++i) {
+            const pid_t child = ::fork();
+            require(child >= 0, "concurrent chronicle worker is forked");
+            if (child == 0) {
+                ::close(gate[1]);
+                char signal = 0;
+                if (::read(gate[0], &signal, 1) != 1) ::_exit(10);
+                ::close(gate[0]);
+                FileWorldHistoryStore child_store(concurrent_path);
+                WorldChronicle child_chronicle(&child_store);
+                const auto event = make_event("parallel-" + std::to_string(i),
+                    WorldHistoryKind::dissent_submitted, "Concurrent dissent record.");
+                ::_exit(child_chronicle.append(event) == WorldChronicleAppendStatus::accepted
+                    ? 0 : 11);
+            }
+            children.push_back(child);
+        }
+        ::close(gate[0]);
+        const std::string signals(static_cast<std::size_t>(process_count), 'G');
+        require(::write(gate[1], signals.data(), signals.size()) ==
+                    static_cast<ssize_t>(signals.size()),
+                "concurrent chronicle workers are released together");
+        ::close(gate[1]);
+        for (const auto child : children) {
+            int status = 0;
+            require(::waitpid(child, &status, 0) == child && WIFEXITED(status) &&
+                        WEXITSTATUS(status) == 0,
+                    "concurrent unique chronicle append succeeds");
+        }
+        FileWorldHistoryStore concurrent_store(concurrent_path);
+        const auto concurrent_read = concurrent_store.read_all();
+        require(concurrent_read.status == WorldHistoryStoreStatus::ok &&
+                    concurrent_read.records.size() == process_count,
+                "all concurrent first-open reports survive as complete records");
+        std::remove(concurrent_path.c_str());
+        std::remove((concurrent_path + ".lock").c_str());
+    }
+
+    // Racing delivery of one stable event ID must create exactly one logical
+    // record; all later processes receive an idempotent replay result.
+    {
+        const std::string duplicate_path = path + ".duplicate";
+        std::remove(duplicate_path.c_str());
+        std::remove((duplicate_path + ".lock").c_str());
+        constexpr int process_count = 8;
+        const auto shared_event = make_event("one-racing-event",
+            WorldHistoryKind::proposal_submitted, "One proposal delivered repeatedly.");
+        int gate[2];
+        require(::pipe(gate) == 0, "duplicate chronicle start gate is created");
+        std::vector<pid_t> children;
+        for (int i = 0; i < process_count; ++i) {
+            const pid_t child = ::fork();
+            require(child >= 0, "duplicate chronicle worker is forked");
+            if (child == 0) {
+                ::close(gate[1]);
+                char signal = 0;
+                if (::read(gate[0], &signal, 1) != 1) ::_exit(20);
+                ::close(gate[0]);
+                FileWorldHistoryStore child_store(duplicate_path);
+                WorldChronicle child_chronicle(&child_store);
+                const auto result = child_chronicle.append(shared_event);
+                ::_exit(result == WorldChronicleAppendStatus::accepted ? 0 :
+                        (result == WorldChronicleAppendStatus::replayed ? 2 : 21));
+            }
+            children.push_back(child);
+        }
+        ::close(gate[0]);
+        const std::string signals(static_cast<std::size_t>(process_count), 'R');
+        require(::write(gate[1], signals.data(), signals.size()) ==
+                    static_cast<ssize_t>(signals.size()),
+                "duplicate chronicle workers are released together");
+        ::close(gate[1]);
+        int accepted = 0;
+        int replayed = 0;
+        for (const auto child : children) {
+            int status = 0;
+            require(::waitpid(child, &status, 0) == child && WIFEXITED(status),
+                    "duplicate chronicle worker exits");
+            if (WEXITSTATUS(status) == 0) ++accepted;
+            else if (WEXITSTATUS(status) == 2) ++replayed;
+            else require(false, "duplicate chronicle worker reports no storage error");
+        }
+        FileWorldHistoryStore duplicate_store(duplicate_path);
+        const auto duplicate_read = duplicate_store.read_all();
+        require(accepted == 1 && replayed == process_count - 1,
+                "racing duplicate delivery is accepted once and replayed thereafter");
+        require(duplicate_read.status == WorldHistoryStoreStatus::ok &&
+                    duplicate_read.records.size() == 1,
+                "racing duplicate delivery leaves exactly one retained record");
+        std::remove(duplicate_path.c_str());
+        std::remove((duplicate_path + ".lock").c_str());
+    }
+#endif
 
     const auto after = progression.project("founder-session-1");
     require(before.xp == after.xp && before.inventory == after.inventory &&
