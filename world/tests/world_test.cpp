@@ -107,8 +107,8 @@ int main() {
     auto projection = ledger.project("player-1");
     require(projection.xp == 25, "catalog reward determines XP");
     require(projection.inventory.at("archive-token") == 1, "catalog reward determines inventory");
-    require(ledger.demonstrated_activity("player-1").quest_ids().count("evidence-archive") == 1,
-            "only an accepted ledger event creates demonstrated quest activity");
+    require(ledger.evidence_linked_activity("player-1").quest_ids().count("evidence-archive") == 1,
+            "only an accepted ledger event creates evidence-linked quest activity");
     require(projection.completed_quests.empty(), "quest remains incomplete until all objectives");
 
     // Reusing an event ID with different content is a conflict, not an update.

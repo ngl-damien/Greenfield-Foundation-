@@ -173,12 +173,12 @@ AppendStatus EventLedger::append(const ActivityEvent& event, const VerifiedEvide
     return AppendStatus::accepted;
 }
 
-DemonstratedActivity EventLedger::demonstrated_activity(const std::string& player_id) const {
+EvidenceLinkedActivity EventLedger::evidence_linked_activity(const std::string& player_id) const {
     std::set<std::string> demonstrated;
     for (const auto& stored : events_) {
         if (stored.event.player_id == player_id) demonstrated.insert(stored.event.quest_id);
     }
-    return DemonstratedActivity(demonstrated);
+    return EvidenceLinkedActivity(demonstrated);
 }
 
 PlayerProjection EventLedger::project(const std::string& player_id) const {

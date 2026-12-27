@@ -54,9 +54,9 @@ int main() {
                candidate.scope_id == scope;
     });
     EventLedger ledger(quests);
-    const auto empty_activity = ledger.demonstrated_activity("player-1");
-    require(world.project(empty_activity).visited_locations.empty(),
-            "opening the world does not manufacture a visited location");
+    const auto empty_activity = ledger.evidence_linked_activity("player-1");
+    require(world.project(empty_activity).evidence_linked_locations.empty(),
+            "opening the world does not manufacture a evidence-linked location context");
 
     const auto evidence = verifier.verify(
         {"archive-proof", "player-1", "evidence-archive/index-artifact",
@@ -68,11 +68,11 @@ int main() {
     require(ledger.append(event, *evidence) == AppendStatus::accepted,
             "an independently admitted activity event is accepted");
     const auto before_world_projection = ledger.project("player-1");
-    const auto demonstrated_world = world.project(ledger.demonstrated_activity("player-1"));
+    const auto evidence_world = world.project(ledger.evidence_linked_activity("player-1"));
     const auto after_world_projection = ledger.project("player-1");
-    require(demonstrated_world.visited_locations.count("evidence_archive") == 1,
+    require(evidence_world.evidence_linked_locations.count("evidence_archive") == 1,
             "accepted quest activity projects its bound location as visited");
-    require(demonstrated_world.visited_locations.count("guild_hall") == 0,
+    require(evidence_world.evidence_linked_locations.count("guild_hall") == 0,
             "unrelated locations do not become visited");
     require(before_world_projection.xp == after_world_projection.xp &&
                 before_world_projection.inventory == after_world_projection.inventory,

@@ -152,12 +152,12 @@ struct PlayerProjection {
 // This receipt is created only by EventLedger and represents quest IDs with
 // at least one accepted retained event.
 class EventLedger;
-class DemonstratedActivity {
+class EvidenceLinkedActivity {
 public:
     const std::set<std::string>& quest_ids() const noexcept { return quest_ids_; }
 
 private:
-    explicit DemonstratedActivity(const std::set<std::string>& quest_ids)
+    explicit EvidenceLinkedActivity(const std::set<std::string>& quest_ids)
         : quest_ids_(quest_ids) {}
     std::set<std::string> quest_ids_;
     friend class EventLedger;
@@ -192,7 +192,7 @@ struct NpcDefinition {
 
 struct WorldProjection {
     // A location is visited only when a mapped quest has an accepted ledger event.
-    std::set<std::string> visited_locations;
+    std::set<std::string> evidence_linked_locations;
 };
 
 class InstitutionalWorldCatalog {
@@ -204,7 +204,7 @@ public:
     const LocationDefinition* find_location(const std::string& location_id) const;
     const NpcDefinition* find_npc(const std::string& npc_id) const;
     std::vector<const NpcDefinition*> npcs_at(const std::string& location_id) const;
-    WorldProjection project(const DemonstratedActivity& activity) const;
+    WorldProjection project(const EvidenceLinkedActivity& activity) const;
 
 private:
     std::map<std::string, LocationDefinition> locations_;
@@ -222,7 +222,7 @@ public:
                          const EvidenceVerifier* evidence_verifier = nullptr);
     AppendStatus append(const ActivityEvent& event, const VerifiedEvidence& evidence);
     PlayerProjection project(const std::string& player_id) const;
-    DemonstratedActivity demonstrated_activity(const std::string& player_id) const;
+    EvidenceLinkedActivity evidence_linked_activity(const std::string& player_id) const;
     std::size_t size() const noexcept { return events_.size(); }
     StoreStatus restore_status() const noexcept { return restore_status_; }
 
