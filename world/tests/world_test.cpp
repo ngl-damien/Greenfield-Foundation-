@@ -1,7 +1,10 @@
 #include "ngl/world.hpp"
 
+#include <cstdio>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 
 using namespace ngl::world;
 
@@ -85,6 +88,58 @@ int main() {
     require(projection.inventory.at("verified-seal") == 1, "second item reward is projected");
     require(projection.completed_quests.count("evidence-archive") == 1, "all objectives complete the quest");
     require(ledger.project("another-player").xp == 0, "player projection is scoped to player");
+
+    // Durable journal: accepted events and their catalog rewards survive process restart.
+    const std::string journal_path = "ngl-world-runtime-test.wal";
+    std::remove(journal_path.c_str());
+    {
+        FileEventStore store(journal_path);
+        EventLedger persistent(catalog, &store);
+        require(persistent.restore_status() == StoreStatus::ok, "new journal starts empty");
+        require(persistent.append(first, *proof1) == AppendStatus::accepted,
+                "first journal event is accepted");
+        require(persistent.append(second, *proof2) == AppendStatus::accepted,
+                "second journal event is accepted");
+        require(persistent.project("player-1").xp == 65, "journal-backed projection is correct");
+    }
+    {
+        FileEventStore reopened_store(journal_path);
+        EventLedger recovered(catalog, &reopened_store);
+        require(recovered.restore_status() == StoreStatus::ok, "journal reopens cleanly");
+        require(recovered.size() == 2, "both accepted events recover");
+        const auto recovered_projection = recovered.project("player-1");
+        require(recovered_projection.xp == 65, "XP survives restart");
+        require(recovered_projection.inventory.at("archive-token") == 1,
+                "inventory survives restart");
+        require(recovered_projection.completed_quests.count("evidence-archive") == 1,
+                "quest completion survives restart");
+        require(recovered.append(first, *proof1) == AppendStatus::replayed,
+                "recovered event ID remains idempotent");
+        require(recovered.size() == 2, "replay after restart adds no event");
+    }
+
+    // A torn trailing frame is detected; no partial projection is exposed or appended to.
+    {
+        std::ofstream damaged(journal_path, std::ios::binary | std::ios::app);
+        damaged.put('\x01');
+        damaged.flush();
+        require(static_cast<bool>(damaged), "test corruption marker written");
+    }
+    {
+        FileEventStore damaged_store(journal_path);
+        const auto read = damaged_store.read_all();
+        require(read.status == StoreStatus::truncated_record, "torn journal tail is detected");
+        require(read.records.size() == 2, "valid prefix is identified for diagnosis");
+        EventLedger fail_closed(catalog, &damaged_store);
+        require(fail_closed.restore_status() == StoreStatus::truncated_record,
+                "ledger refuses a journal with a torn tail");
+        require(fail_closed.size() == 0, "corrupt journal exposes no partial canonical state");
+        require(fail_closed.project("player-1").xp == 0,
+                "corrupt journal cannot award recovered XP");
+        require(fail_closed.append(first, *proof1) == AppendStatus::storage_error,
+                "writes fail closed while journal is damaged");
+    }
+    std::remove(journal_path.c_str());
 
     std::cout << "world runtime tests passed\n";
     return 0;
