@@ -82,6 +82,7 @@ class ICRHTests(unittest.TestCase):
         fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
         expected = fixture["canonicalization"]
         source = Path(__file__).parent / "native" / "canonical_v1.cpp"
+        escaped = {"escaped": 'quote" slash\\ line\n tab\t control\u0001'}
         with tempfile.TemporaryDirectory() as directory:
             executable = Path(directory) / "canonical-v1"
             subprocess.run(
@@ -93,16 +94,19 @@ class ICRHTests(unittest.TestCase):
                 [str(executable), expected["event_sha256"]],
                 check=True, capture_output=True, text=True,
             ).stdout.splitlines()
-        self.assertEqual(len(output), 5)
+        self.assertEqual(len(output), 6)
         self.assertEqual(output[0], expected["canonical_event_utf8"])
         self.assertEqual(output[1], expected["canonical_chain_body_utf8"])
         self.assertEqual(output[2], expected["canonical_package_body_utf8"])
         self.assertEqual(output[3], expected["safe_integer_bounds_utf8"])
         self.assertEqual(output[4], expected["unicode_key_order_utf8"])
+        self.assertEqual(output[5], expected["escaped_string_utf8"])
         self.assertEqual(hashlib.sha256(output[1].encode("utf-8")).hexdigest(),
                          expected["event_sha256"])
         self.assertEqual(hashlib.sha256(output[2].encode("utf-8")).hexdigest(),
                          expected["package_sha256"])
+        self.assertEqual(canonical(escaped).decode("utf-8"),
+                         expected["escaped_string_utf8"])
 
     def test_package_integrity_and_scope(self):
         report = verify_package(seal_package([event()]))

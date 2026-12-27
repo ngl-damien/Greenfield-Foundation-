@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -88,20 +89,20 @@ static_assert(!std::is_constructible<JsonValue, double>::value,
 
 void append_escaped_string(const std::string& value, std::string& output) {
     (void)decode_utf8(value);
-    output.push_back('\"');
+    output.push_back('"');
     constexpr char hex[] = "0123456789abcdef";
     for (unsigned char byte : value) {
         switch (byte) {
-            case '\"': output += "\\\\\""; break;
-            case '\\\\': output += "\\\\\\\\"; break;
-            case '\\b': output += "\\\\b"; break;
-            case '\\f': output += "\\\\f"; break;
-            case '\\n': output += "\\\\n"; break;
-            case '\\r': output += "\\\\r"; break;
-            case '\\t': output += "\\\\t"; break;
+            case '"': output += "\\\""; break;
+            case '\\': output += "\\\\"; break;
+            case '\b': output += "\\b"; break;
+            case '\f': output += "\\f"; break;
+            case '\n': output += "\\n"; break;
+            case '\r': output += "\\r"; break;
+            case '\t': output += "\\t"; break;
             default:
                 if (byte < 0x20) {
-                    output += "\\\\u00";
+                    output += "\\u00";
                     output.push_back(hex[(byte >> 4) & 0x0F]);
                     output.push_back(hex[byte & 0x0F]);
                 } else {
@@ -109,7 +110,7 @@ void append_escaped_string(const std::string& value, std::string& output) {
                 }
         }
     }
-    output.push_back('\"');
+    output.push_back('"');
 }
 
 void append_json(const JsonValue& item, std::string& output) {
@@ -161,7 +162,7 @@ int main(int argc, char** argv) {
     try {
         const std::string event_hash(argv[1]);
         const JsonValue::Object nested{
-            {"alpha", JsonValue(std::string("\\\\xCE\\\\xA9"))},
+            {"alpha", JsonValue(std::string("\xCE\xA9"))},
             {"z", JsonValue("last")},
         };
         const JsonValue::Object payload{
@@ -206,23 +207,35 @@ int main(int argc, char** argv) {
             {"min", JsonValue(std::int64_t{-9007199254740991LL})},
         });
         const JsonValue unicode_keys(JsonValue::Object{
-            {"\\\\xF0\\\\x90\\\\x80\\\\x80", JsonValue(std::int64_t{2})},
-            {"\\\\xEE\\\\x80\\\\x80", JsonValue(std::int64_t{1})},
+            {"\xF0\x90\x80\x80", JsonValue(std::int64_t{2})},
+            {"\xEE\x80\x80", JsonValue(std::int64_t{1})},
         });
+        const JsonValue escaped_string(JsonValue::Object{
+            {"escaped", JsonValue(std::string("quote\" slash\\ line\n tab\t control\x01"))},
+        });
+
         bool rejected_large_integer = false;
         try {
             (void)canonical(JsonValue(std::int64_t{9007199254740992LL}));
         } catch (const std::invalid_argument&) {
             rejected_large_integer = true;
         }
-        if (!rejected_large_integer) return 3;
-        std::cout << canonical(event) << '\\n'
-                  << canonical(chain_body) << '\\n'
-                  << canonical(package_body) << '\\n'
-                  << canonical(bounds) << '\\n'
-                  << canonical(unicode_keys) << '\\n';
+        bool rejected_invalid_utf8 = false;
+        try {
+            (void)canonical(JsonValue(std::string("\xED\xA0\x80", 3)));
+        } catch (const std::invalid_argument&) {
+            rejected_invalid_utf8 = true;
+        }
+        if (!rejected_large_integer || !rejected_invalid_utf8) return 3;
+
+        std::cout << canonical(event) << '\n'
+                  << canonical(chain_body) << '\n'
+                  << canonical(package_body) << '\n'
+                  << canonical(bounds) << '\n'
+                  << canonical(unicode_keys) << '\n'
+                  << canonical(escaped_string) << '\n';
     } catch (const std::exception& error) {
-        std::cerr << error.what() << '\\n';
+        std::cerr << error.what() << '\n';
         return 1;
     }
     return 0;
