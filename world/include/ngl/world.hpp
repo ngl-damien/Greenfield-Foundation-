@@ -249,4 +249,69 @@ private:
     std::set<std::string> consumed_evidence_ids_;
 };
 
+// Append-only institutional history is deliberately separate from the progression
+// ledger. These records preserve proposals, dissent, contradictions, rejected claims,
+// experiment failures, and cancellations without creating XP, inventory, approval,
+// authority, or canonical success.
+enum class WorldHistoryKind : std::uint32_t {
+    proposal = 1,
+    dissent = 2,
+    contradiction = 3,
+    rejected_claim = 4,
+    experiment_failure = 5,
+    action_cancelled = 6
+};
+
+enum class WorldHistoryStatus {
+    ok,
+    not_found,
+    invalid_header,
+    truncated_record,
+    checksum_mismatch,
+    invalid_record,
+    record_too_large,
+    record_id_conflict,
+    replayed,
+    io_error
+};
+
+struct WorldHistoryRecord {
+    std::string record_id;
+    WorldHistoryKind kind = WorldHistoryKind::proposal;
+    std::string actor_id;
+    std::string subject;
+    std::string summary;
+    // A submitter-provided time claim, not a trusted timestamp.
+    std::string reported_at;
+    std::vector<std::string> related_event_ids;
+    // References only: this store does not authenticate or verify these artifacts.
+    std::vector<std::string> evidence_refs;
+    // Reference only: presence does not establish authorization or approval.
+    std::string authority_ref;
+};
+
+struct WorldHistoryReadResult {
+    WorldHistoryStatus status = WorldHistoryStatus::ok;
+    std::vector<WorldHistoryRecord> records;
+};
+
+class WorldHistoryStore {
+public:
+    virtual ~WorldHistoryStore() = default;
+    virtual WorldHistoryReadResult read_all() const = 0;
+    virtual WorldHistoryStatus append(const WorldHistoryRecord& record) = 0;
+};
+
+// Separate local append-only history file. CRC32 detects accidental corruption,
+// not authenticity or tampering. Replayed IDs are idempotent; conflicting reuse
+// fails. No interface connects these records to EventLedger progression.
+class FileWorldHistoryStore final : public WorldHistoryStore {
+public:
+    explicit FileWorldHistoryStore(std::string path);
+    WorldHistoryReadResult read_all() const override;
+    WorldHistoryStatus append(const WorldHistoryRecord& record) override;
+private:
+    std::string path_;
+};
+
 } // namespace ngl::world
