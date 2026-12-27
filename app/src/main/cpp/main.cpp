@@ -1,6 +1,7 @@
 #include "ngl/world.hpp"
 #include "ngl/world_history.hpp"
 #include "ngl/world_history_view.hpp"
+#include "ngl/world_navigation.hpp"
 
 #include <android_native_app_glue.h>
 #include <android/log.h>
@@ -22,6 +23,7 @@
 namespace {
 using ngl::world::InstitutionalWorldPack;
 using ngl::world::LocationDefinition;
+using ngl::world::WorldNavigation;
 
 constexpr uint32_t BG = 0xFF0C0D0B;
 constexpr uint32_t PANEL = 0xFF141512;
@@ -99,6 +101,7 @@ constexpr std::size_t kNoHistoryRecord = static_cast<std::size_t>(-1);
 struct AppState {
     InstitutionalWorldPack pack;
     std::vector<const LocationDefinition*> locations;
+    std::unique_ptr<WorldNavigation> navigation;
     int selected_location = -1;
     std::size_t history_page = 0;
     std::size_t selected_history_record = kNoHistoryRecord;
@@ -159,7 +162,7 @@ void draw_header(Surface& s, int unit, bool detail) {
     s.rect(0, 0, s.width, 62 * unit, PANEL);
     s.text(pad, 10 * unit, detail ? "NGL WORLD / LOCATION" : "NO GAS LABS WORLD",
            2 * unit, INK);
-    s.text(pad, 36 * unit, detail ? "TAP TOP BAR TO RETURN" : "INSTITUTIONAL MAP / NATIVE",
+    s.text(pad, 36 * unit, detail ? "TAP TOP BAR TO RETURN" : "WALKABLE INSTITUTIONAL WORLD / NATIVE",
            unit, MUTED);
     s.rect(pad, 70 * unit, s.width - 2 * pad, unit, LINE);
 }
@@ -167,14 +170,15 @@ void draw_header(Surface& s, int unit, bool detail) {
 void draw_footer(Surface& s, int unit) {
     const int footer_y = s.height - 48 * unit;
     s.rect(0, footer_y, s.width, 48 * unit, PANEL);
-    s.text(10 * unit, footer_y + 8 * unit, "INSPECTION ONLY / READ ONLY", unit, MUTED);
-    s.text(10 * unit, footer_y + 26 * unit, "NO XP OR AUTHORITY FROM BROWSING", unit, ACCENT);
+    s.text(10 * unit, footer_y + 8 * unit, "MOVEMENT IS SESSION LOCAL", unit, MUTED);
+    s.text(10 * unit, footer_y + 26 * unit, "NO XP OR AUTHORITY FROM WALKING", unit, ACCENT);
 }
 
 void draw_world_map(Surface& s, const AppState& state, int unit) {
     draw_header(s, unit, false);
+    if (!state.navigation) return;
     const int pad = 8 * unit;
-    const int top = 84 * unit;
+    const int top = 98 * unit;
     const int footer_y = s.height - 48 * unit;
     const int available_h = footer_y - top - 8 * unit;
     const int gap = 6 * unit;
@@ -182,25 +186,64 @@ void draw_world_map(Surface& s, const AppState& state, int unit) {
     const int card_h = (available_h - 2 * gap) / 3;
     const int font = unit;
     const int max_chars = std::max(8, card_w / (6 * font) - 2);
+    const auto center_x = [&](int column) {
+        return pad + column * (card_w + gap) + card_w / 2;
+    };
+    const auto center_y = [&](int row) {
+        return top + row * (card_h + gap) + card_h / 2;
+    };
 
-    for (std::size_t i = 0; i < state.locations.size(); ++i) {
-        const int col = static_cast<int>(i % 3);
-        const int row = static_cast<int>(i / 3);
-        const int x = pad + col * (card_w + gap);
-        const int y = top + row * (card_h + gap);
-        const bool selected = state.selected_location == static_cast<int>(i);
+    s.text(pad, 78 * unit,
+           "YOU ARE AT " + clean_text(state.navigation->current_location()),
+           unit, ACCENT);
+
+    // Draw only the corridors that exist in the deterministic world graph.
+    for (const auto* location : state.locations) {
+        const auto position = state.navigation->position_for(location->id);
+        if (!position) continue;
+        for (const auto& neighbor_id : state.navigation->adjacent_locations(location->id)) {
+            const auto neighbor = state.navigation->position_for(neighbor_id);
+            if (!neighbor) continue;
+            if (neighbor->row < position->row ||
+                (neighbor->row == position->row &&
+                 neighbor->column < position->column)) continue;
+            if (neighbor->row == position->row) {
+                const int left = std::min(center_x(position->column),
+                                          center_x(neighbor->column));
+                const int width = std::abs(center_x(position->column) -
+                                           center_x(neighbor->column));
+                s.rect(left, center_y(position->row) - unit,
+                       width, 2 * unit, LINE);
+            } else {
+                const int top_y = std::min(center_y(position->row),
+                                           center_y(neighbor->row));
+                const int height = std::abs(center_y(position->row) -
+                                            center_y(neighbor->row));
+                s.rect(center_x(position->column) - unit, top_y,
+                       2 * unit, height, LINE);
+            }
+        }
+    }
+
+    for (const auto* location : state.locations) {
+        const auto position = state.navigation->position_for(location->id);
+        if (!position) continue;
+        const int x = pad + position->column * (card_w + gap);
+        const int y = top + position->row * (card_h + gap);
+        const bool current = location->id == state.navigation->current_location();
+        const bool reachable = state.navigation->can_move_to(location->id);
         s.rect(x, y, card_w, card_h, PANEL);
-        s.rect(x, y, 3 * unit, card_h, selected ? ACCENT : LINE);
-        const auto* location = state.locations[i];
+        s.rect(x, y, 3 * unit, card_h, current ? ACCENT : (reachable ? MUTED : LINE));
         const auto title_lines = wrap_text(location->display_name, max_chars, 3);
         int text_y = y + 10 * unit;
         for (const auto& line : title_lines) {
-            s.text(x + 8 * unit, text_y, line, font, selected ? INK : ACCENT);
+            s.text(x + 8 * unit, text_y, line, font, current ? INK : ACCENT);
             text_y += 12 * unit;
         }
         const auto quest_ids = state.pack.world.quest_ids_at(location->id);
-        s.text(x + 8 * unit, y + card_h - 30 * unit,
-               quest_ids.empty() ? "NO QUEST" : "QUEST READY", font, MUTED);
+        const std::string status = current ? "YOU ARE HERE" :
+            (reachable ? "WALK HERE" : (quest_ids.empty() ? "NO QUEST" : "BEYOND PATH"));
+        s.text(x + 8 * unit, y + card_h - 30 * unit, status, font, MUTED);
     }
     draw_footer(s, unit);
 }
@@ -565,8 +608,9 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
         return 1;
     }
 
+    if (!state->navigation) return 1;
     const int pad = 8 * unit;
-    const int top = 84 * unit;
+    const int top = 98 * unit;
     const int footer_y = height - 48 * unit;
     const int available_h = footer_y - top - 8 * unit;
     const int gap = 6 * unit;
@@ -579,12 +623,22 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
     const int local_x = (x - pad) % (card_w + gap);
     const int local_y = (y - top) % (card_h + gap);
     if (local_x >= card_w || local_y >= card_h) return 1;
-    const int index = row * 3 + col;
-    if (index >= 0 && index < static_cast<int>(state->locations.size())) {
-        state->selected_location = index;
-        state->history_page = 0;
-        state->selected_history_record = kNoHistoryRecord;
+
+    for (std::size_t index = 0; index < state->locations.size(); ++index) {
+        const auto* location = state->locations[index];
+        const auto position = state->navigation->position_for(location->id);
+        if (!position || position->column != col || position->row != row) continue;
+        if (location->id == state->navigation->current_location()) {
+            state->selected_location = static_cast<int>(index);
+            state->history_page = 0;
+            state->selected_history_record = kNoHistoryRecord;
+        } else {
+            // A tap on a distant node does nothing; the player must traverse
+            // connected corridors one institutional location at a time.
+            state->navigation->move_to(location->id);
+        }
         draw(app, *state);
+        return 1;
     }
     return 1;
 }
@@ -604,8 +658,15 @@ void android_main(android_app* app) {
         LOGI("Institutional world pack failed closed");
         return;
     }
-    AppState state{std::move(*pack), {}, -1, 0U, kNoHistoryRecord, nullptr, nullptr};
+    AppState state;
+    state.pack = std::move(*pack);
     state.locations = state.pack.world.locations();
+    auto navigation = WorldNavigation::create(state.pack.world);
+    if (!navigation) {
+        LOGI("Institutional world navigation failed closed");
+        return;
+    }
+    state.navigation = std::make_unique<WorldNavigation>(std::move(*navigation));
     if (app->activity && app->activity->internalDataPath) {
         const std::string history_path =
             std::string(app->activity->internalDataPath) + "/ngl-world-chronicle.dat";
