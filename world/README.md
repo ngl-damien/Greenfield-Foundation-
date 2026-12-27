@@ -66,3 +66,20 @@ ctest --test-dir build/world --output-on-failure
 ```
 
 The runtime is deliberately independent of Android UI code so it can later be linked into the native application without giving the UI or an LLM authority to mint progress.
+
+
+## Native Android world renderer
+
+The native Android shell links this same `ngl_world_runtime` library and constructs the
+`make_ngl_institutional_world_pack()` catalog at launch. The first native screen is a
+3-by-3 institutional map. Tapping a location opens its institutional function,
+description, catalog-bound quest objectives, and any NPCs assigned to that location.
+Android Back or the top bar returns to the map.
+
+The Android CMake build sets `NGL_WORLD_BUILD_TESTS=OFF` so host test executables
+are not built for the device ABI; the standalone host workflow keeps the default
+`ON` and continues to run the world and institutional regression suites.
+
+This is a read-only exploration slice. It does not record travel, complete objectives,
+award catalog rewards, persist character/world state, or establish evidence. The UI
+reads the domain catalog directly; it does not duplicate location/quest definitions.
