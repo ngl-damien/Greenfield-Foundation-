@@ -30,7 +30,9 @@ public final class GreenfieldActivity extends NativeActivity {
 
     /** Called by the native UI after a user selects one of its workspace cards. */
     public boolean recordNavigation(String screen) {
-        return store != null && store.recordNavigation(screen);
+        boolean saved = store != null && store.recordNavigation(screen);
+        if (!saved) nativeSetStoreReady(false);
+        return saved;
     }
 
     @Override
