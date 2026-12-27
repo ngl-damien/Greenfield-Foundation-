@@ -12,6 +12,7 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.io.Closeable;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -36,6 +37,7 @@ public final class IcrhStore implements Closeable {
     public static final String DEFAULT_DATABASE = "icrh_events.db";
     public static final int DATABASE_VERSION = 2;
 
+    private static final BigInteger MAX_SAFE_INTEGER = new BigInteger("9007199254740991");
     private static final String FORMAT_VERSION = "icrh-package/1";
     private static final String EVENT_SCHEMA_VERSION = "1";
     private static final Set<String> EVENT_TYPES = Collections.unmodifiableSet(
@@ -513,14 +515,15 @@ public final class IcrhStore implements Closeable {
                         "Floating-point and non-finite numbers are outside native ICRH v1 support");
             }
             try {
-                Long.parseLong(number);
-            } catch (NumberFormatException e) {
-                // Large integers are accepted only if their decimal spelling is valid.
-                if (!number.matches("-?(0|[1-9][0-9]*)")) {
-                    throw new IllegalArgumentException("Unsupported JSON integer", e);
+                BigInteger integer = new BigInteger(number);
+                if (integer.abs().compareTo(MAX_SAFE_INTEGER) > 0) {
+                    throw new IllegalArgumentException(
+                            "Integer is outside the portable ICRH v1 safe range");
                 }
+                return integer.toString();
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Unsupported JSON integer", e);
             }
-            return number;
         }
         throw new IllegalArgumentException("Unsupported JSON value type");
     }

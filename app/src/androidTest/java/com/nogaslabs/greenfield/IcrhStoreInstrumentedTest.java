@@ -78,6 +78,28 @@ public final class IcrhStoreInstrumentedTest {
     }
 
     @Test
+    public void canonicalizerMatchesPortableSafeIntegerUnicodeAndEscapeVectors() throws Exception {
+        JSONObject expected = fixture.getJSONObject("canonicalization");
+        String bounds = expected.getString("safe_integer_bounds_utf8");
+        String unicodeKeys = expected.getString("unicode_key_order_utf8");
+        String escaped = expected.getString("escaped_string_utf8");
+        assertEquals(bounds, IcrhStore.canonicalize(bounds));
+        assertEquals(unicodeKeys, IcrhStore.canonicalize(unicodeKeys));
+        assertEquals(escaped, IcrhStore.canonicalize(escaped));
+    }
+
+    @Test
+    public void canonicalizerRejectsIntegersOutsidePortableSafeRangeAndUnpairedSurrogates() {
+        assertThrows(IllegalArgumentException.class,
+                () -> IcrhStore.canonicalize("{\\"value\\":9007199254740992}"));
+        assertThrows(IllegalArgumentException.class,
+                () -> IcrhStore.canonicalize("{\\"value\\":-9007199254740992}"));
+        String unpairedSurrogate = "{\\"value\\":\\"" + "uD800" + "\\"}";
+        assertThrows(IllegalArgumentException.class,
+                () -> IcrhStore.canonicalize(unpairedSurrogate));
+    }
+
+    @Test
     public void canonicalizerRejectsExponentNumbersRatherThanChangingTheirHash() {
         assertThrows(IllegalArgumentException.class,
                 () -> IcrhStore.canonicalize("{\\"value\\":1e-6}"));
