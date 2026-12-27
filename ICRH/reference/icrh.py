@@ -217,6 +217,11 @@ class EventLedger:
 
     def reconstruction_report(self, required_evidence: list[str] | None = None) -> dict[str, Any]:
         events = self.events()
+        if required_evidence is not None and (
+            not isinstance(required_evidence, list)
+            or any(not isinstance(item, str) or not item for item in required_evidence)
+        ):
+            raise ICRHError("required_evidence must be a list of non-empty strings")
         registered = {
             evidence_id
             for e in events if e["event_type"] == "evidence.registered"
