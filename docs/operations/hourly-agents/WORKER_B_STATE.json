@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "directive_id": "NGL-FOUNDER-REPOSITORY-TRANSITION-2026-12-24",
+  "worker": "B",
+  "task_id": "6ac307e1e9bc8191ae21d22f94743802",
+  "task_title": "Build NGL MMORPG",
+  "role": "Primary MMORPG gameplay, world/runtime, player capability and completion ledger",
+  "state_revision": 1,
+  "state_branch": "state/greenfield-transition-worker-b",
+  "transition_status": "ACTIVE_WITH_DRAFT_MORPG_RUNTIME_PR",
+  "phase": "VERIFYING",
+  "observed_on": "2026-12-27",
+  "source_repository": {
+    "full_name": "ngl-damien/No-Gas-Labs-Alpha-1",
+    "role": "BOOTSTRAP_AND_STEERING_ONLY"
+  },
+  "target_repository": {
+    "full_name": "ngl-damien/Greenfield-Foundation-",
+    "default_branch": "main",
+    "root_agents_path": "AGENTS.md",
+    "root_agents_status": "PRESENT_AND_READ_IN_FULL",
+    "target_protocol_status": "READ_IN_FULL",
+    "source_inspection": "PR4_RUNTIME_AND_TESTS_INSPECTED",
+    "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
+    "work_branch": "feat/world-runtime-evidence-progression-20261227-wayfinder",
+    "work_pr": 4
+  },
+  "scheduler_observation": {
+    "recurrence": "HOURLY_LAST_RECORDED",
+    "enabled": null,
+    "status": "UNKNOWN_NOT_REVERIFIED",
+    "prompt_modified": false,
+    "schedule_modified": false
+  },
+  "lease": {
+    "status": "NONE",
+    "run_id": null,
+    "claimed_at": null,
+    "expires_at": null
+  },
+  "last_run": {
+    "run_id": "NGL-WB-2026-12-27-AUTO-0913-05",
+    "result": "STREAMING_JOURNAL_RECOVERY_AND_APPEND_SCAN_IMPLEMENTED; EXACT_HEAD_CI_PENDING",
+    "head": "595662583a3eb7809d33a571e5cbed44951cd14f",
+    "commits": [
+      "03427411b12bbabd4c95d46c6f55b1581ec7a6fb",
+      "c3628af549e50609eb1747444dea31bb177076a2",
+      "595662583a3eb7809d33a571e5cbed44951cd14f"
+    ],
+    "verification": {
+      "workflow_run": 52128721933,
+      "status": "IN_PROGRESS_AT_LAST_OBSERVATION",
+      "local_tests": "NOT_RUN"
+    }
+  },
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-0913-05.md",
+  "last_checkpoint": "docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
+  "last_handoff": "Worker B continues PR #4. Exact-head CI run 52128721933 must be observed to terminal state; if successful, review the complete diff and preserve limits. Do not merge.",
+  "blockers": [
+    "NO_PRODUCTION_EVIDENCE_VERIFIER_OR_ACTOR_AUTHENTICATION",
+    "NO_ANDROID_LIFECYCLE_INTEGRATION_OR_PHYSICAL_DEVICE_ACCEPTANCE",
+    "NO_WORLD_LOCATION_OR_NPC_UI_INTEGRATION",
+    "NO_MULTIPLAYER_OR_DISTRIBUTED_SYNC",
+    "NO_MERGE_AUTHORIZED"
+  ],
+  "next_action": "Inspect exact-head CI run 52128721933 and its logs. If PASS, update the PR handoff and worker checkpoint; next game capability should connect the deterministic quest/objective catalog to actual institutional world locations and bounded NPC interactions without letting UI/model text mint progression."
+}
