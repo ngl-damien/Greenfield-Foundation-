@@ -86,7 +86,13 @@ public final class IcrhStore implements Closeable {
             }
         };
         helper.setWriteAheadLoggingEnabled(true);
-        verifyAll();
+        try {
+            verifyAll();
+        } catch (RuntimeException failure) {
+            helper.close();
+            closed = true;
+            throw failure;
+        }
     }
 
     private static void createAppendOnlyGuards(SQLiteDatabase db) {
@@ -293,10 +299,11 @@ public final class IcrhStore implements Closeable {
     private static List<String> verifyPackage(JSONObject packageObject) {
         requireKeys(packageObject, "created_at", "event_count", "events",
                 "format_version", "head_hash", "package_sha256");
-        if (!FORMAT_VERSION.equals(packageObject.optString("format_version"))) {
+        if (!FORMAT_VERSION.equals(
+                requireString(packageObject.opt("format_version"), "format_version"))) {
             throw new IllegalArgumentException("Unsupported ICRH package format");
         }
-        requireTimestamp(packageObject.optString("created_at", ""));
+        requireTimestamp(requireString(packageObject.opt("created_at"), "created_at"));
         JSONArray items = packageObject.optJSONArray("events");
         if (items == null) throw new IllegalArgumentException("events must be an array");
         Object count = packageObject.opt("event_count");
@@ -316,7 +323,8 @@ public final class IcrhStore implements Closeable {
         } catch (JSONException e) {
             throw new IllegalArgumentException("Malformed ICRH package", e);
         }
-        String expectedPackageHash = packageObject.optString("package_sha256", "");
+        String expectedPackageHash = requireString(
+                packageObject.opt("package_sha256"), "package_sha256");
         if (!sha256(canonicalize(body)).equals(expectedPackageHash)) {
             throw new IllegalArgumentException("Package checksum mismatch");
         }
@@ -334,7 +342,8 @@ public final class IcrhStore implements Closeable {
             String eventJson = canonicalize(event);
             String eventId = event.optString("event_id", "");
             if (!ids.add(eventId)) throw new IllegalArgumentException("Duplicate event_id");
-            if (!previous.equals(item.optString("previous_hash"))) {
+            if (!previous.equals(requireString(
+                    item.opt("previous_hash"), "previous_hash"))) {
                 throw new IllegalArgumentException("Broken event chain");
             }
             JSONObject chainBody = new JSONObject();
@@ -345,13 +354,13 @@ public final class IcrhStore implements Closeable {
                 throw new IllegalArgumentException("Malformed chained event", e);
             }
             String calculated = sha256(canonicalize(chainBody));
-            if (!calculated.equals(item.optString("event_hash"))) {
+            if (!calculated.equals(requireString(item.opt("event_hash"), "event_hash"))) {
                 throw new IllegalArgumentException("Event hash mismatch");
             }
             previous = calculated;
             result.add(eventJson);
         }
-        if (!previous.equals(packageObject.optString("head_hash"))) {
+        if (!previous.equals(requireString(packageObject.opt("head_hash"), "head_hash"))) {
             throw new IllegalArgumentException("head_hash mismatch");
         }
         return result;
