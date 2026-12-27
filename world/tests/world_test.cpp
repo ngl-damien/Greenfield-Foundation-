@@ -7,6 +7,10 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#if defined(__unix__) || defined(__APPLE__) || defined(__ANDROID__)
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 using namespace ngl::world;
 
@@ -231,7 +235,120 @@ int main() {
                 "writes fail closed while journal is damaged");
     }
     std::remove(journal_path.c_str());
+    std::remove((journal_path + ".lock").c_str());
 
-    std::cout << "world runtime tests passed\n";
+#if defined(__unix__) || defined(__APPLE__) || defined(__ANDROID__)
+    // Independent processes append to one journal simultaneously. A stable
+    // sidecar lock must serialize complete frames so no record is lost/corrupted.
+    {
+        const std::string concurrent_path = "ngl-world-runtime-concurrent-test.wal";
+        std::remove(concurrent_path.c_str());
+        std::remove((concurrent_path + ".lock").c_str());
+        constexpr int process_count = 8;
+        int gate[2];
+        require(::pipe(gate) == 0, "concurrent append start gate created");
+        std::vector<pid_t> children;
+        for (int i = 0; i < process_count; ++i) {
+            const pid_t child = ::fork();
+            require(child >= 0, "concurrent append worker forked");
+            if (child == 0) {
+                ::close(gate[1]);
+                char signal = 0;
+                if (::read(gate[0], &signal, 1) != 1) ::_exit(10);
+                ::close(gate[0]);
+                FileEventStore child_store(concurrent_path);
+                const std::string suffix = std::to_string(i);
+                const JournalRecord record{
+                    {"concurrent-event-" + suffix, "player-" + suffix,
+                     "evidence-archive", "index-artifact", "concurrent-evidence-" + suffix,
+                     "sha256:concurrent-" + suffix, "https://evidence.invalid/concurrent-" + suffix},
+                    {25, "archive-token", 1}
+                };
+                ::_exit(child_store.append(record) == StoreStatus::ok ? 0 : 11);
+            }
+            children.push_back(child);
+        }
+        ::close(gate[0]);
+        const std::string signals(static_cast<std::size_t>(process_count), 'G');
+        require(::write(gate[1], signals.data(), signals.size()) ==
+                    static_cast<ssize_t>(signals.size()),
+                "concurrent append workers released together");
+        ::close(gate[1]);
+        for (const auto child : children) {
+            int status = 0;
+            require(::waitpid(child, &status, 0) == child && WIFEXITED(status) &&
+                        WEXITSTATUS(status) == 0,
+                    "concurrent unique append completed successfully");
+        }
+        FileEventStore concurrent_store(concurrent_path);
+        const auto concurrent_read = concurrent_store.read_all();
+        require(concurrent_read.status == StoreStatus::ok &&
+                    concurrent_read.records.size() == process_count,
+                "all concurrent appends are present as complete journal records");
+        std::remove(concurrent_path.c_str());
+        std::remove((concurrent_path + ".lock").c_str());
+    }
+
+    // The same event ID raced by independent processes may be accepted only
+    // once; later writers must observe the retained ID under the exclusive lock.
+    {
+        const std::string duplicate_path = "ngl-world-runtime-concurrent-duplicate-test.wal";
+        std::remove(duplicate_path.c_str());
+        std::remove((duplicate_path + ".lock").c_str());
+        constexpr int process_count = 8;
+        int gate[2];
+        require(::pipe(gate) == 0, "duplicate append start gate created");
+        std::vector<pid_t> children;
+        for (int i = 0; i < process_count; ++i) {
+            const pid_t child = ::fork();
+            require(child >= 0, "duplicate append worker forked");
+            if (child == 0) {
+                ::close(gate[1]);
+                char signal = 0;
+                if (::read(gate[0], &signal, 1) != 1) ::_exit(20);
+                ::close(gate[0]);
+                FileEventStore child_store(duplicate_path);
+                const std::string suffix = std::to_string(i);
+                const JournalRecord record{
+                    {"one-shared-event-id", "player-1", "evidence-archive", "index-artifact",
+                     "racing-evidence-" + suffix, "sha256:racing-" + suffix,
+                     "https://evidence.invalid/racing-" + suffix},
+                    {25, "archive-token", 1}
+                };
+                const auto result = child_store.append(record);
+                ::_exit(result == StoreStatus::ok ? 0 :
+                        (result == StoreStatus::invalid_record ? 2 : 21));
+            }
+            children.push_back(child);
+        }
+        ::close(gate[0]);
+        const std::string signals(static_cast<std::size_t>(process_count), 'R');
+        require(::write(gate[1], signals.data(), signals.size()) ==
+                    static_cast<ssize_t>(signals.size()),
+                "duplicate append workers released together");
+        ::close(gate[1]);
+        int accepted = 0;
+        int rejected = 0;
+        for (const auto child : children) {
+            int status = 0;
+            require(::waitpid(child, &status, 0) == child && WIFEXITED(status),
+                    "duplicate append worker exited");
+            if (WEXITSTATUS(status) == 0) ++accepted;
+            else if (WEXITSTATUS(status) == 2) ++rejected;
+            else require(false, "duplicate append worker returned a storage error");
+        }
+        FileEventStore duplicate_store(duplicate_path);
+        const auto duplicate_read = duplicate_store.read_all();
+        require(accepted == 1 && rejected == process_count - 1,
+                "concurrent duplicate event ID is accepted exactly once");
+        require(duplicate_read.status == StoreStatus::ok &&
+                    duplicate_read.records.size() == 1,
+                "duplicate race leaves exactly one complete journal record");
+        std::remove(duplicate_path.c_str());
+        std::remove((duplicate_path + ".lock").c_str());
+    }
+#endif
+
+    std::cout << "world runtime tests passed\n"; << "world runtime tests passed\n";
     return 0;
 }
