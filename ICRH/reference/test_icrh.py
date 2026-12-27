@@ -70,6 +70,21 @@ class ICRHTests(unittest.TestCase):
         with self.assertRaises(ICRHError):
             event("action.state_changed", {"state": "completed"})
 
+    def test_explicit_empty_or_falsey_factory_arguments_are_not_silently_defaulted(self):
+        args = ("claim.recorded", "founder-1", "human", "founder-provided", {"claim": "x"})
+        with self.subTest(field="event_id"):
+            with self.assertRaises(ICRHError):
+                new_event(*args, event_id="")
+        with self.subTest(field="occurred_at"):
+            with self.assertRaises(ICRHError):
+                new_event(*args, occurred_at="")
+        with self.subTest(field="links"):
+            with self.assertRaises(ICRHError):
+                new_event(*args, links=())
+        with self.subTest(field="evidence_refs"):
+            with self.assertRaises(ICRHError):
+                new_event(*args, evidence_refs="")
+
     def test_unhashable_event_type_and_provenance_are_rejected_as_icrh_errors(self):
         malformed = event()
         malformed["event_type"] = ["claim.recorded"]
