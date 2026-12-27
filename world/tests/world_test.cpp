@@ -158,6 +158,8 @@ int main() {
                 "first journal event is accepted");
         require(persistent.append(second, *proof2) == AppendStatus::accepted,
                 "second journal event is accepted");
+        require(store.append({first, {25, "archive-token", 1}}) == StoreStatus::invalid_record,
+                "store-level streaming scan rejects an event ID already in the journal");
         require(persistent.project("player-1").xp == 65, "journal-backed projection is correct");
     }
     {
@@ -211,6 +213,37 @@ int main() {
         require(overflow_store.read_all().status == StoreStatus::invalid_record,
                 "out-of-range reward integer is rejected");
         std::remove(overflow_path.c_str());
+    }
+
+    // Streaming scans handle journals larger than the per-record bound while
+    // retaining every decoded event in append order.
+    {
+        const std::string large_path = "ngl-world-runtime-large-test.wal";
+        std::remove(large_path.c_str());
+        std::remove((large_path + ".lock").c_str());
+        FileEventStore large_store(large_path);
+        const std::string large_uri = "https://evidence.invalid/" + std::string(64U * 1024U, 'x');
+        constexpr int record_count = 24;
+        for (int i = 0; i < record_count; ++i) {
+            const std::string suffix = std::to_string(i);
+            const JournalRecord record{
+                {"large-event-" + suffix, "large-player-" + suffix,
+                 "evidence-archive", "index-artifact", "large-evidence-" + suffix,
+                 "sha256:large-" + suffix, large_uri},
+                {25, "archive-token", 1}
+            };
+            require(large_store.append(record) == StoreStatus::ok,
+                    "large multi-frame journal append succeeds");
+        }
+        const auto large_read = large_store.read_all();
+        require(large_read.status == StoreStatus::ok &&
+                    large_read.records.size() == record_count,
+                "streaming recovery reads every record from a multi-megabyte journal");
+        require(large_read.records.front().event.event_id == "large-event-0" &&
+                    large_read.records.back().event.event_id == "large-event-23",
+                "streaming recovery preserves append order");
+        std::remove(large_path.c_str());
+        std::remove((large_path + ".lock").c_str());
     }
 
     // A torn trailing frame is detected; no partial projection is exposed or appended to.
