@@ -83,3 +83,11 @@ are not built for the device ABI; the standalone host workflow keeps the default
 This is a read-only exploration slice. It does not record travel, complete objectives,
 award catalog rewards, persist character/world state, or establish evidence. The UI
 reads the domain catalog directly; it does not duplicate location/quest definitions.
+
+
+The native Evidence Archive also opens the local `WorldChronicle` from the Android
+app-private data directory and renders the latest retained reports in append order.
+The view labels records as reports/submissions and provenance as submitter-declared;
+it does not authenticate actors, verify referenced artifacts, adjudicate outcomes,
+or turn a report into quest progress. A corrupt history is shown as unavailable with
+no partial prefix exposed. The Android view does not create Chronicle events.
