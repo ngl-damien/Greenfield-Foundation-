@@ -1,0 +1,37 @@
+# SQLite event ledger
+
+SQLiteEventLedger is the durable local-storage implementation of the ICRH reference ledger. EventLedger remains the in-memory demonstrator.
+
+## Minimal use
+
+\`\`\`python
+from icrh import SQLiteEventLedger, new_event
+
+with SQLiteEventLedger("/private/app-data/icrh.sqlite3") as ledger:
+    ledger.append(new_event(
+        "claim.recorded",
+        "founder-session-1",
+        "human",
+        "founder-provided",
+        {"claim": "Example", "status": "asserted"},
+    ))
+    package = ledger.export()
+\`\`\`
+
+The API preserves the in-memory ledger's append, ingest, events, export, and reconstruction_report behavior. The SQLite implementation adds:
+
+- append-only rows with a unique event ID and monotonically assigned insertion sequence;
+- BEGIN IMMEDIATE write transactions so independent connections serialize writes;
+- whole-package validation and collision preflight before any package event is inserted;
+- atomic package ingestion and idempotent replay;
+- WAL journaling and synchronous=FULL for SQLite's durable-commit mode;
+- canonical JSON plus a per-row SHA-256 consistency check when reading retained events;
+- rejection of a database schema version newer than the implementation.
+
+## Boundaries
+
+This is durable local persistence, **not** a production trust system. A database hash detects accidental or partial row changes relative to its stored digest; an attacker able to rewrite both the event and digest can defeat that check. SQLite does not establish event truth, actor identity, authorization, trusted time, or external evidence availability.
+
+The host application must place the database in protected app-private storage, define backup/export policy, and handle encryption and key custody separately. The reference class is intended for one thread per instance; SQLite serializes writers across separate connections, but this reference does not provide an application-level multi-process lifecycle manager. Schema version 1 is initialized automatically; unknown newer versions fail closed rather than being silently rewritten.
+
+The Python reference is not yet wired into the native Android app. Android persistence still requires a separately designed and tested native integration. No production claim should be inferred from these reference tests.
