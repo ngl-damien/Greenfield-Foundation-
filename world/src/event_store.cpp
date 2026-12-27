@@ -178,57 +178,77 @@ StoreStatus decode(const std::vector<unsigned char>& payload, JournalRecord& rec
     return StoreStatus::ok;
 }
 
-JournalReadResult read_all_unlocked(const std::string& path) {
+JournalReadResult scan_journal_unlocked(
+    const std::string& path,
+    const std::string* event_id_to_find,
+    bool collect_records,
+    bool* duplicate_event_id) {
     JournalReadResult result;
+    if (duplicate_event_id) *duplicate_event_id = false;
+
     std::ifstream input(path, std::ios::binary);
     if (!input) {
-        std::ifstream probe(path);
-        result.status = probe.good() ? StoreStatus::io_error : StoreStatus::not_found;
+        struct stat info {};
+        result.status = (::stat(path.c_str(), &info) == 0 || errno != ENOENT)
+            ? StoreStatus::io_error : StoreStatus::not_found;
         return result;
     }
 
-    const std::vector<unsigned char> bytes(
-        (std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-    if (input.bad()) {
-        result.status = StoreStatus::io_error;
-        return result;
-    }
-    if (bytes.size() < sizeof(kMagic)) {
-        result.status = StoreStatus::invalid_header;
+    unsigned char magic[sizeof(kMagic)]{};
+    input.read(reinterpret_cast<char*>(magic), static_cast<std::streamsize>(sizeof(magic)));
+    if (input.gcount() != static_cast<std::streamsize>(sizeof(magic))) {
+        result.status = input.bad() ? StoreStatus::io_error : StoreStatus::invalid_header;
         return result;
     }
     for (std::size_t i = 0; i < sizeof(kMagic); ++i) {
-        if (bytes[i] != static_cast<unsigned char>(kMagic[i])) {
+        if (magic[i] != static_cast<unsigned char>(kMagic[i])) {
             result.status = StoreStatus::invalid_header;
             return result;
         }
     }
 
-    std::size_t offset = sizeof(kMagic);
-    result.valid_bytes = offset;
-    while (offset < bytes.size()) {
-        std::uint32_t payload_size = 0;
-        if (!get_u32(bytes, offset, payload_size)) {
-            result.status = StoreStatus::truncated_record;
+    result.valid_bytes = sizeof(kMagic);
+    for (;;) {
+        unsigned char length_bytes[4]{};
+        input.read(reinterpret_cast<char*>(length_bytes), sizeof(length_bytes));
+        const auto length_read = input.gcount();
+        if (length_read == 0 && input.eof() && !input.bad()) break;
+        if (length_read != static_cast<std::streamsize>(sizeof(length_bytes))) {
+            result.status = input.bad() ? StoreStatus::io_error : StoreStatus::truncated_record;
             return result;
         }
+
+        const std::uint32_t payload_size =
+            static_cast<std::uint32_t>(length_bytes[0]) |
+            (static_cast<std::uint32_t>(length_bytes[1]) << 8U) |
+            (static_cast<std::uint32_t>(length_bytes[2]) << 16U) |
+            (static_cast<std::uint32_t>(length_bytes[3]) << 24U);
         if (payload_size == 0 || payload_size > kMaxRecordBytes) {
             result.status = StoreStatus::record_too_large;
             return result;
         }
-        if (offset > bytes.size() || bytes.size() - offset < payload_size + 4ULL) {
-            result.status = StoreStatus::truncated_record;
+
+        // Keep recovery memory bounded by one validated frame rather than the
+        // complete journal. The public read_all result still owns its records.
+        std::vector<unsigned char> payload(payload_size);
+        input.read(reinterpret_cast<char*>(payload.data()),
+                   static_cast<std::streamsize>(payload.size()));
+        if (input.gcount() != static_cast<std::streamsize>(payload.size())) {
+            result.status = input.bad() ? StoreStatus::io_error : StoreStatus::truncated_record;
             return result;
         }
 
-        std::vector<unsigned char> payload(bytes.begin() + static_cast<std::ptrdiff_t>(offset),
-            bytes.begin() + static_cast<std::ptrdiff_t>(offset + payload_size));
-        offset += payload_size;
-        std::uint32_t stored_crc = 0;
-        if (!get_u32(bytes, offset, stored_crc)) {
-            result.status = StoreStatus::truncated_record;
+        unsigned char checksum_bytes[4]{};
+        input.read(reinterpret_cast<char*>(checksum_bytes), sizeof(checksum_bytes));
+        if (input.gcount() != static_cast<std::streamsize>(sizeof(checksum_bytes))) {
+            result.status = input.bad() ? StoreStatus::io_error : StoreStatus::truncated_record;
             return result;
         }
+        const std::uint32_t stored_crc =
+            static_cast<std::uint32_t>(checksum_bytes[0]) |
+            (static_cast<std::uint32_t>(checksum_bytes[1]) << 8U) |
+            (static_cast<std::uint32_t>(checksum_bytes[2]) << 16U) |
+            (static_cast<std::uint32_t>(checksum_bytes[3]) << 24U);
         if (stored_crc != crc32(payload)) {
             result.status = StoreStatus::checksum_mismatch;
             return result;
@@ -240,11 +260,20 @@ JournalReadResult read_all_unlocked(const std::string& path) {
             result.status = decoded;
             return result;
         }
-        result.records.push_back(std::move(record));
-        result.valid_bytes = offset;
+        if (event_id_to_find && record.event.event_id == *event_id_to_find &&
+            duplicate_event_id) {
+            *duplicate_event_id = true;
+        }
+        if (collect_records) result.records.push_back(std::move(record));
+        result.valid_bytes += sizeof(length_bytes) + payload.size() + sizeof(checksum_bytes);
     }
-    result.status = StoreStatus::ok;
+
+    result.status = input.bad() ? StoreStatus::io_error : StoreStatus::ok;
     return result;
+}
+
+JournalReadResult read_all_unlocked(const std::string& path) {
+    return scan_journal_unlocked(path, nullptr, true, nullptr);
 }
 
 } // namespace
@@ -265,13 +294,13 @@ StoreStatus FileEventStore::append(const JournalRecord& record) {
     ScopedFileLock lock(path_, LOCK_EX);
     if (!lock.acquired()) return StoreStatus::io_error;
 
-    const auto existing = read_all_unlocked(path_);
+    bool duplicate_event_id = false;
+    const auto existing = scan_journal_unlocked(
+        path_, &record.event.event_id, false, &duplicate_event_id);
     if (existing.status != StoreStatus::ok && existing.status != StoreStatus::not_found) {
         return existing.status;
     }
-    for (const auto& prior : existing.records) {
-        if (prior.event.event_id == record.event.event_id) return StoreStatus::invalid_record;
-    }
+    if (duplicate_event_id) return StoreStatus::invalid_record;
 
     std::vector<unsigned char> payload;
     if (!encode(record, payload)) return StoreStatus::invalid_record;
