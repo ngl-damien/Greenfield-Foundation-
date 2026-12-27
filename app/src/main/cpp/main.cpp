@@ -1,4 +1,5 @@
 #include "ngl/world.hpp"
+#include "ngl/world_history.hpp"
 
 #include <android_native_app_glue.h>
 #include <android/log.h>
@@ -8,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -94,6 +96,8 @@ struct AppState {
     InstitutionalWorldPack pack;
     std::vector<const LocationDefinition*> locations;
     int selected_location = -1;
+    std::unique_ptr<ngl::world::FileWorldHistoryStore> history_store;
+    std::unique_ptr<ngl::world::WorldChronicle> chronicle;
 };
 
 int ui_scale(int width, int height) {
@@ -251,7 +255,61 @@ void draw_location(Surface& s, const AppState& state, int unit) {
             write_section("BOUNDED NPC", npc->display_name + " " + role, ACCENT, 1);
         }
     }
+    if (location->id == "evidence_archive") {
+        write_section("WORLD CHRONICLE", "APPEND ORDER / REPORTS NOT ADJUDICATED", ACCENT, 1);
+        if (!state.chronicle) {
+            write_section("CHRONICLE STATUS", "LOCAL HISTORY STORE UNAVAILABLE", MUTED, 1);
+        } else if (state.chronicle->restore_status() !=
+                   ngl::world::WorldHistoryStoreStatus::ok) {
+            write_section("CHRONICLE STATUS",
+                          "INTEGRITY ERROR / NO PARTIAL HISTORY EXPOSED", MUTED, 2);
+        } else if (state.chronicle->records().empty()) {
+            write_section("CHRONICLE STATUS", "NO RETAINED REPORTS", MUTED, 1);
+        } else {
+            const auto& records = state.chronicle->records();
+            const std::size_t first = records.size() > 2U ? records.size() - 2U : 0U;
+            write_section("APPEND ORDER",
+                          std::to_string(records.size()) + " RETAINED REPORTS", MUTED, 1);
+            for (std::size_t i = first; i < records.size(); ++i) {
+                const auto& record = records[i];
+                write_section("RETAINED REPORT",
+                              record.event_id + " " + history_kind_label(record.kind),
+                              ACCENT, 1);
+                write_section("REPORTED SUMMARY", record.summary, INK, 2);
+                write_section("DECLARED PROVENANCE",
+                              std::string(provenance_label(record.declared_provenance)) +
+                                  " / NOT AUTHENTICATED",
+                              MUTED, 1);
+            }
+        }
+    }
     draw_footer(s, unit);
+}
+
+const char* history_kind_label(ngl::world::WorldHistoryKind kind) {
+    using ngl::world::WorldHistoryKind;
+    switch (kind) {
+        case WorldHistoryKind::proposal_submitted: return "PROPOSAL";
+        case WorldHistoryKind::dissent_submitted: return "DISSENT";
+        case WorldHistoryKind::contradiction_reported: return "CONTRADICTION";
+        case WorldHistoryKind::claim_rejection_reported: return "REJECTION REPORTED";
+        case WorldHistoryKind::experiment_failure_reported: return "EXPERIMENT FAILURE";
+        case WorldHistoryKind::action_cancellation_reported: return "CANCELLATION";
+        case WorldHistoryKind::correction_submitted: return "CORRECTION";
+    }
+    return "UNKNOWN REPORT";
+}
+
+const char* provenance_label(ngl::world::WorldHistoryProvenance provenance) {
+    using ngl::world::WorldHistoryProvenance;
+    switch (provenance) {
+        case WorldHistoryProvenance::founder_provided: return "FOUNDER PROVIDED";
+        case WorldHistoryProvenance::claimed_observation: return "CLAIMED OBSERVATION";
+        case WorldHistoryProvenance::derived: return "DERIVED";
+        case WorldHistoryProvenance::assistant_generated: return "ASSISTANT GENERATED";
+        case WorldHistoryProvenance::unknown: return "UNKNOWN";
+    }
+    return "UNKNOWN";
 }
 
 void draw(android_app* app, const AppState& state) {
@@ -333,6 +391,14 @@ void android_main(android_app* app) {
     }
     AppState state{std::move(*pack), {}, -1};
     state.locations = state.pack.world.locations();
+    if (app->activity && app->activity->internalDataPath) {
+        const std::string history_path =
+            std::string(app->activity->internalDataPath) + "/ngl-world-chronicle.dat";
+        state.history_store =
+            std::make_unique<ngl::world::FileWorldHistoryStore>(history_path);
+        state.chronicle =
+            std::make_unique<ngl::world::WorldChronicle>(state.history_store.get());
+    }
     app->userData = &state;
     app->onInputEvent = handle_input;
     app->onAppCmd = handle_command;
