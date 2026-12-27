@@ -50,7 +50,7 @@ class ICRHTests(unittest.TestCase):
         fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
         expected = fixture["canonicalization"]
         bounds = {"max": (2 ** 53) - 1, "min": -((2 ** 53) - 1)}
-        unicode_keys = {"\\U00010000": 2, "\\uE000": 1}
+        unicode_keys = {"\U00010000": 2, "\uE000": 1}
         self.assertEqual(
             canonical(bounds).decode("utf-8"),
             expected["safe_integer_bounds_utf8"],
