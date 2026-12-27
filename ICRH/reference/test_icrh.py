@@ -25,6 +25,26 @@ def refresh_package_checksum(package):
 
 
 class ICRHTests(unittest.TestCase):
+    def test_canonical_package_golden_vector(self):
+        fixture_path = Path(__file__).parent / "fixtures" / "canonical-v1.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        item = fixture["event"]
+        package = fixture["package"]
+        chain_body = {"event": item, "previous_hash": "GENESIS"}
+        package_body = {key: value for key, value in package.items()
+                        if key != "package_sha256"}
+        expected = fixture["canonicalization"]
+
+        self.assertEqual(canonical(item).decode("utf-8"),
+                         expected["canonical_event_utf8"])
+        self.assertEqual(canonical(chain_body).decode("utf-8"),
+                         expected["canonical_chain_body_utf8"])
+        self.assertEqual(digest(chain_body), expected["event_sha256"])
+        self.assertEqual(canonical(package_body).decode("utf-8"),
+                         expected["canonical_package_body_utf8"])
+        self.assertEqual(digest(package_body), expected["package_sha256"])
+        self.assertEqual(verify_package(package)["integrity"], "passed")
+
     def test_package_integrity_and_scope(self):
         report = verify_package(seal_package([event()]))
         self.assertEqual(report["integrity"], "passed")
