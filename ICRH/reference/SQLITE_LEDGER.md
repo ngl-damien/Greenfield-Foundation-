@@ -23,7 +23,7 @@ The API preserves the in-memory ledger's append, ingest, events, export, and rec
 - append-only rows with a unique event ID and monotonically assigned insertion sequence;
 - BEGIN IMMEDIATE write transactions so independent connections serialize writes;
 - whole-package validation and collision preflight before any package event is inserted;
-- atomic package ingestion and idempotent replay;
+- atomic package ingestion and idempotent replay, including simultaneous writes from independent connections;
 - WAL journaling and synchronous=FULL for SQLite's durable-commit mode;
 - canonical JSON plus a per-row SHA-256 consistency check when reading retained events;
 - rejection of a database schema version newer than the implementation.
