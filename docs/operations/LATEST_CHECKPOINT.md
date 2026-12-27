@@ -167,3 +167,36 @@ An attempt to update the saved hourly task's instructions was rejected with the 
 ### Limits and next action
 - No local preflight/tests, physical-device install/launch, Founder acceptance, merge, release, deployment, spending, credential/permission change, key operation, or scheduler mutation occurred. Additional cash cost: $0.
 - Next: confirm PR #5's active owner. If Worker A owns the branch, add the narrow KVM permission setup and rerun exact-head Android instrumentation; otherwise the owner should apply the diagnostic comment. Do not treat skipped instrumentation as a pass.
+
+
+## Scheduled execution — 2026-12-27 12:55 CST — NGL-WA-2026-12-27-AUTO-530fc2ac
+
+### Fresh routing and ownership reconciliation
+- Completed the Alpha-1 governing-document sequence and Greenfield project bootstrap before restarting the implementation baseline. Greenfield remains the substantive target; Alpha-1 remains bootstrap/steering only.
+- Read the latest Worker A and Worker B state records. Worker A lease was NONE before this run; claimed this run's single-writer lease. Worker B lease remains NONE and PR #4 remains Worker B-owned. No Worker B gameplay files or state were changed.
+- Revalidated Greenfield PR #3 exact parent head `174ed30bf35a66006add696ec5b4f32f50891c77`, PR #4 exact head `27bfb16272929e6ec7741ab6a30901f57eacc8fd`, PR #5 exact head `f6019e02a2aa2070c361b809abfca3122ccdfa03`, PR #8 exact head `58c7a427396d8e3ec65a99f4c28f6e6970c59836`, and current PR #9 head below.
+- Alpha-1 main remains `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`. PR #16 is closed/unmerged; PR #18 is closed/merged. Current trust anchor `docs/authority/founder.pub.json` remains `NOT_ENROLLED`; current server route reports `SIGNED_DECISION_ROUTE_NOT_INTEGRATED` if trust is enrolled. The historical PR #16 self-signing issue is superseded; do not revive it or perform key operations.
+
+### Functional improvement and reproduced defect
+- Created child PR #9 on branch `test/icrh-concurrent-first-open-20261227-run03`, based on PR #3's exact head. It adds eight-thread and four-process first-open concurrency regressions for a previously uninitialized SQLite database.
+- Initial exact-head run [52155252431](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52155252431): PASS, 37/37. Eight-thread initialization passed.
+- Exact-head run [52155430814](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52155430814): FAIL, 37/38. Four spawned processes raced to initialize the same new database; one failed at `PRAGMA journal_mode = WAL` with `sqlite3.OperationalError: database is locked`. This is a reproduced first-open multi-process defect, not a speculative test gap.
+- Repair commit `69a6818a59df1a0e52eed73de9cded2028187ef3` adds a five-second bounded exponential-backoff retry around only the WAL initialization pragma, only for SQLite BUSY/LOCKED errors. Other operational errors still fail immediately.
+- Exact repair-head workflow [52155664262](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52155664262): PASS, 38/38. The log explicitly confirms both `test_concurrent_first_open_initializes_once_and_preserves_all_appends` and `test_concurrent_process_first_open_preserves_all_appends` passed.
+- PR #9 remains OPEN/DRAFT/UNMERGED, base PR #3 branch. No merge or mainline integration is claimed. Local tests were NOT RUN; verification is hosted CI only.
+
+### Remaining blockers and limits
+- PR #5 remains active and owner is still unconfirmed. Child PR #8 exact-head Android run [52147304273](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52147304273) clears KVM and emulator startup, then fails Java compilation because Android `JSONObject.keySet()` is unavailable at `IcrhStore.java` lines 455 and 491. Instrumentation, APK assembly, checksum, and artifact upload are skipped. Do not edit PR #5 app source until ownership is established.
+- PR #8 Maven 429 retry path remains unexercised; the observed failure is a compile error, and the retry correctly did not retry it.
+- PR #4 remains Worker B-owned; its exact-head hosted CMake/C++17/CTest result is 2/2 PASS. No Android physical-device acceptance is established.
+- PR #6 checkpoint/relay remain a proposal branch, not mainline continuity. PR #9 remains a proposal child of PR #3.
+- No merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, or scheduler mutation. Additional cash cost: $0.
+
+### Next prioritized action
+1. Recheck PR #5 owner response. If ownership remains unknown, preserve the diagnostic handoff and do not edit its source. If the owner confirms Worker A ownership, apply the narrow Android-compatible `JSONObject.keys()` iteration correction, preserve Unicode-scalar sorting, and rerun exact-head instrumentation.
+2. Keep PR #9 open for review; no merge. Re-run the process-level test if the underlying SQLite initialization code changes.
+3. After Android bridge validation, progress to an independent Founder-approval/write-seam capability with fail-closed negative tests; do not enable live writes without Founder-controlled trust and separate credential authorization.
+
+### Process/evidence note
+- The initial inspection in this invocation occurred before the mandatory sequential bootstrap was completed. Those observations were discarded; the full prescribed sequence was then read, Greenfield bootstrap restarted from root instructions, and the live baseline re-established before selecting work. The deviation is disclosed rather than treated as procedural compliance.
+- The run's source changes were limited to the child PR #9 ICRH reference code/test. No changes were made to PR #4 gameplay, PR #5 Android app source, Alpha-1 product source, credentials, keys, or protected actions.
