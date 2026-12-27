@@ -5,9 +5,9 @@
   "task_id": "6ac307e1e9bc8191ae21d22f94743802",
   "task_title": "Build NGL MMORPG",
   "role": "Primary MMORPG gameplay, world/runtime, player capability and completion ledger",
-  "state_revision": 2,
+  "state_revision": 3,
   "state_branch": "state/greenfield-transition-worker-b",
-  "transition_status": "GREENFIELD_PR4_INSTITUTIONAL_QUEST_PACK_IMPLEMENTED; EXACT_HEAD_HOSTED_TESTS_PASS; HANDOFF",
+  "transition_status": "PR4_INSTITUTIONAL_QUEST_PACK_RETAINED; PR10_CHRONICLE_HARDENED; EXACT_HEAD_HOSTED_TESTS_PASS; HANDOFF",
   "phase": "HANDOFF",
   "observed_on": "2026-12-27",
   "source_repository": {
@@ -21,15 +21,26 @@
     "root_agents_status": "PRESENT_ON_MAIN; READ_IN_FULL",
     "target_protocol_status": "README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_AND_REFERENCE_READ",
     "source_inspection": "PR4_WORLD_RUNTIME_AND_TESTS",
-    "last_verified_head": "27bfb16272929e6ec7741ab6a30901f57eacc8fd",
+    "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
     "work_branch": "feat/world-runtime-evidence-progression-20261227-wayfinder",
     "work_pr": 4,
-    "work_pr_status": "OPEN_DRAFT_UNMERGED",
+    "work_pr_status": "OPEN_DRAFT_UNMERGED; PARENT_RESTORED_TO_GAMEPLAY_SCOPE",
     "base_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
-    "latest_workflow_run": 52151959407,
+    "latest_workflow_run": 52166852730,
     "latest_workflow_result": "PASS; CMAKE_CONFIGURE_PASS; CPP17_BUILD_PASS; CTEST_2_OF_2_PASS",
     "duplicate_exact_head_run": 52151954615,
-    "duplicate_exact_head_result": "PASS"
+    "duplicate_exact_head_result": "PASS",
+    "last_working_head": "bfff8eb4dc75471aeed7d4b1e82ab55283e1c423",
+    "chronicle_pr": {
+      "pr": 10,
+      "branch": "feat/world-chronicle-nonprogression-20261227-run04",
+      "base": "27bfb16272929e6ec7741ab6a30901f57eacc8fd",
+      "head": "12ad063f03906bdc79d657254ad999662d27adc6",
+      "status": "OPEN_DRAFT_UNMERGED",
+      "latest_workflow_run": 52166762232,
+      "workflow_result": "PASS; CMAKE_CONFIGURE_PASS; CPP17_BUILD_PASS; CTEST_3_OF_3_PASS",
+      "scope": "APPEND_ONLY_NON_PROGRESSION_CHRONICLE_WITH_DECLARED_PROVENANCE_AND_SEVEN_EVENT_KINDS"
+    }
   },
   "scheduler_observation": {
     "recurrence": "HOURLY_LAST_RECORDED",
@@ -45,12 +56,6 @@
     "expires_at": null
   },
   "previous_run": {
-    "run_id": "NGL-WB-2026-12-27-AUTO-0913-05",
-    "result": "STREAMING_JOURNAL_SCANS_IMPLEMENTED; EXACT_HEAD_HOSTED_CI_PASS",
-    "head": "595662583a3eb7809d33a571e5cbed44951cd14f",
-    "workflow_run": 52128721933
-  },
-  "last_run": {
     "run_id": "NGL-WB-2026-12-27-AUTO-1217-03",
     "observed_on": "2026-12-27",
     "status": "INSTITUTIONAL_QUEST_PACK_IMPLEMENTED; EXACT_HEAD_HOSTED_TESTS_PASS; PR_OPEN_DRAFT_UNMERGED",
@@ -81,17 +86,47 @@
       "physical_android_device": "NOT_TESTED"
     }
   },
-  "last_run_record": "docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-1217-03.md",
+  "last_run": {
+    "run_id": "NGL-WB-2026-12-27-AUTO-1417-05",
+    "observed_on": "2026-12-27",
+    "status": "PR10_CHRONICLE_STORE_LEVEL_FAIL_CLOSED_READ_HARDENED; PR4_DUPLICATE_REVERTED; BOTH_EXACT_HEAD_HOSTED_TESTS_PASS; PR4_AND_PR10_OPEN_DRAFT_UNMERGED",
+    "head": "12ad063f03906bdc79d657254ad999662d27adc6",
+    "parent_head": "bfff8eb4dc75471aeed7d4b1e82ab55283e1c423",
+    "pr": 10,
+    "parent_pr": 4,
+    "branch": "feat/world-chronicle-nonprogression-20261227-run04",
+    "parent_branch": "feat/world-runtime-evidence-progression-20261227-wayfinder",
+    "commits": [
+      "a729f9b3d89f41bc75c43dabf3dfd4a1515d1622",
+      "12ad063f03906bdc79d657254ad999662d27adc6"
+    ],
+    "changed_paths": [
+      "world/src/world_history.cpp",
+      "world/tests/world_history_test.cpp"
+    ],
+    "verification": {
+      "chronicle_workflow_run": 52166762232,
+      "chronicle_status": "SUCCESS",
+      "chronicle_ctest": "3/3 PASS: world_runtime_tests, institutional_world_tests, world_history_tests",
+      "parent_workflow_run": 52166852730,
+      "parent_status": "SUCCESS",
+      "parent_ctest": "2/2 PASS: world_runtime_tests, institutional_world_tests",
+      "local_tests": "NOT_RUN",
+      "physical_android_device": "NOT_TESTED"
+    }
+  },
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-1417-05.md",
   "last_checkpoint": "docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
-  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/4#issuecomment-8127351584",
+  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/10",
   "blockers": [
     "NO_PRODUCTION_EVIDENCE_VERIFIER_OR_AUTHENTICATED_ACTOR_IDENTITY",
-    "NO_NATIVE_ANDROID_WORLD_RENDERING_OR_PHYSICAL_DEVICE_ACCEPTANCE",
-    "NO_OFFLINE_SYNC_OR_DISTRIBUTED_MULTIPLAYER",
+    "NO_TRUSTED_TIMESTAMP_OR_SIGNED_AUTHORITY_RECEIPTS",
+    "NO_NATIVE_ANDROID_CHRONICLE_RENDERING_OR_PHYSICAL_DEVICE_ACCEPTANCE",
+    "NO_OFFLINE_MULTI_DEVICE_SYNC_OR_DISTRIBUTED_MULTIPLAYER",
     "NO_LIVE_LLM_NPC_TRANSPORT_OR_EXECUTABLE_AGENT_INTERACTIONS",
-    "NON_PROGRESSION_WORLD_HISTORY_FOR_REJECTED_CLAIMS_DISSENT_CONTRADICTIONS_AND_FAILURES_NOT_IMPLEMENTED",
     "GREENFIELD_MAIN_CHECKPOINT_AND_CONTINUITY_RELAY_REMAIN_UNMERGED_PR6_PROPOSAL",
+    "PR5_ANDROID_BRIDGE_HOSTED_EMULATOR_BLOCKED_BY_MISSING_KVM_PERMISSION; SOURCE_OWNER_UNRESOLVED",
     "NO_MERGE_AUTHORIZED"
   ],
-  "next_action": "Implement append-only, idempotent non-progression world-history records for proposals, dissent, contradictions, rejected claims, and failed/cancelled actions with evidence/authority context; prove they cannot grant XP, inventory, skills, approval, or canonical success. Keep PR #4 open/unmerged."
+  "next_action": "Coordinate with Worker A on a read-only native Android Archive/world renderer integration for PR10's Chronicle and PR4's institutional catalog. Keep the renderer unable to promote declared provenance/evidence references to verified claims, grant progression, or adjudicate Founder-reserved decisions. Do not edit Worker A-owned app paths."
 }
