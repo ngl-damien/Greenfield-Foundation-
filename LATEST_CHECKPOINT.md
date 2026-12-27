@@ -95,3 +95,12 @@ Inspect exact-head host C++ and Android build workflows for this branch. Repair 
 - The Chronicle integration added three source/test files and linked the app-private journal reader to the Evidence Archive. The new exact-head host suite must pass 3/3 and the new Android build must compile the Chronicle-backed renderer before these capabilities are called hosted-verified.
 - The separate PR #10 remains open/draft and diverges from the current PR #4 head (12 commits on the Chronicle branch and 13 on current PR #4 from the merge base). This integration branch contains the selected Chronicle files on the current main-based candidate; PR #10 itself is not treated as merged.
 - The earlier PR #7 Android instrumentation failure was caused by repeated Maven Central HTTP 429 responses after the KVM permission repair succeeded. A failed-job retry was requested; its new result is pending.
+
+
+## Exact-head acceptance and warning cleanup — 2026-12-27
+
+- Previous integrated head 89b82c41af38b4266d2df9e1e3b79ce429d77eef passed hosted World Runtime workflow [52173278796](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52173278796): CMake Release configure/build and CTest 3/3 (world_runtime_tests, institutional_world_tests, world_history_tests). The inspected log confirms all three executables ran and passed.
+- The same head passed the Android native debug APK build [52173278857](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52173278857). CMake compiled world.cpp, event_store.cpp, institutional_world.cpp, world_history.cpp, and the NativeActivity renderer; Gradle assembled the APK, generated a checksum, and uploaded artifact ID 18000964303. APK SHA-256: 8c7ebc2318d8c0bde9076fc1229e9d8b34777de6c35cab7e2cd19102cc6f6911. Artifact ZIP SHA-256: da2929bd9eabd3de641d108b042e989db5ae9ca55f1d4a600b14d8466a78c92a.
+- The Android compiler emitted two non-fatal warnings in main.cpp: an unused local and omitted unique_ptr aggregate initializers. Both were repaired on the current branch; new exact-head checks are required.
+- The PR #7 retry exposed a separate Worker A-owned PR #5 compile defect after KVM and dependency resolution succeeded: Android's org.json JSONObject does not provide keySet(), at IcrhStore.java lines 455 and 491. The instrumentation build stopped at compileDebugJavaWithJavac; this is not a world-runtime or native C++ renderer failure and was not edited by Worker B.
+- Current native source head after warning repair: 780520e4422fe500b950f6b0b7ff7ca8c2f0aa71. Exact-head hosted tests pending.
