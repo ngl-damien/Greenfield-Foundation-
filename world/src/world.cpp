@@ -173,6 +173,14 @@ AppendStatus EventLedger::append(const ActivityEvent& event, const VerifiedEvide
     return AppendStatus::accepted;
 }
 
+DemonstratedActivity EventLedger::demonstrated_activity(const std::string& player_id) const {
+    std::set<std::string> demonstrated;
+    for (const auto& stored : events_) {
+        if (stored.event.player_id == player_id) demonstrated.insert(stored.event.quest_id);
+    }
+    return DemonstratedActivity(demonstrated);
+}
+
 PlayerProjection EventLedger::project(const std::string& player_id) const {
     PlayerProjection result;
     std::map<std::string, std::set<std::string>> completed_by_quest;
@@ -191,7 +199,6 @@ PlayerProjection EventLedger::project(const std::string& player_id) const {
         if (quest && entry.second.size() == quest->objectives.size()) {
             result.completed_quests.insert(entry.first);
         }
-        result.demonstrated_quests.insert(entry.first);
     }
     return result;
 }

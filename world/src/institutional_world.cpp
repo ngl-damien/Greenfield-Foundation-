@@ -65,9 +65,9 @@ std::vector<const NpcDefinition*> InstitutionalWorldCatalog::npcs_at(
     return result;
 }
 
-WorldProjection InstitutionalWorldCatalog::project(const PlayerProjection& player) const {
+WorldProjection InstitutionalWorldCatalog::project(const DemonstratedActivity& activity) const {
     WorldProjection result;
-    for (const auto& quest_id : player.demonstrated_quests) {
+    for (const auto& quest_id : activity.quest_ids()) {
         const auto it = quest_locations_.find(quest_id);
         if (it != quest_locations_.end()) result.visited_locations.insert(it->second);
     }

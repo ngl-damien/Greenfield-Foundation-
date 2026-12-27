@@ -49,19 +49,34 @@ int main() {
     require(!world.bind_quest(quests, "evidence-archive", "guild_hall"),
             "a quest cannot be rebound to a second location");
 
-    PlayerProjection untouched;
-    const auto empty_world = world.project(untouched);
-    require(empty_world.visited_locations.empty(),
+    EvidenceVerifier verifier([](const EvidenceCandidate& candidate, const std::string& scope) {
+        return candidate.source_uri.rfind("https://evidence.invalid/", 0) == 0 &&
+               candidate.scope_id == scope;
+    });
+    EventLedger ledger(quests);
+    const auto empty_activity = ledger.demonstrated_activity("player-1");
+    require(world.project(empty_activity).visited_locations.empty(),
             "opening the world does not manufacture a visited location");
 
-    untouched.demonstrated_quests.insert("evidence-archive");
-    const auto demonstrated_world = world.project(untouched);
+    const auto evidence = verifier.verify(
+        {"archive-proof", "player-1", "evidence-archive/index-artifact",
+         "sha256:archive-proof", "https://evidence.invalid/archive-proof"},
+        "player-1", "evidence-archive/index-artifact");
+    require(evidence.has_value(), "test evidence passes the injected verifier fixture");
+    const ActivityEvent event{"archive-event", "player-1", "evidence-archive", "index-artifact",
+        evidence->evidence_id(), evidence->artifact_sha256(), evidence->source_uri()};
+    require(ledger.append(event, *evidence) == AppendStatus::accepted,
+            "an independently admitted activity event is accepted");
+    const auto before_world_projection = ledger.project("player-1");
+    const auto demonstrated_world = world.project(ledger.demonstrated_activity("player-1"));
+    const auto after_world_projection = ledger.project("player-1");
     require(demonstrated_world.visited_locations.count("evidence_archive") == 1,
             "accepted quest activity projects its bound location as visited");
     require(demonstrated_world.visited_locations.count("guild_hall") == 0,
             "unrelated locations do not become visited");
-    require(untouched.xp == 0 && untouched.inventory.empty(),
-            "world projection does not grant XP or inventory");
+    require(before_world_projection.xp == after_world_projection.xp &&
+                before_world_projection.inventory == after_world_projection.inventory,
+            "world projection is read-only and cannot grant XP or inventory");
 
     require(!world.add_npc({"unplaced", "Unplaced NPC", "missing-location",
                 NpcDisposition::collaborator, {NpcCapability::summarize}}),

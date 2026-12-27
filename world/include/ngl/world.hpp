@@ -147,9 +147,20 @@ struct PlayerProjection {
     std::map<std::string, int> inventory;
     std::set<std::string> completed_objectives;
     std::set<std::string> completed_quests;
-    // Quest IDs with at least one accepted event. This is derived from the
-    // retained ledger; merely opening a quest or location does not add one.
-    std::set<std::string> demonstrated_quests;
+};
+
+// This receipt is created only by EventLedger and represents quest IDs with
+// at least one accepted retained event.
+class EventLedger;
+class DemonstratedActivity {
+public:
+    const std::set<std::string>& quest_ids() const noexcept { return quest_ids_; }
+
+private:
+    explicit DemonstratedActivity(const std::set<std::string>& quest_ids)
+        : quest_ids_(quest_ids) {}
+    std::set<std::string> quest_ids_;
+    friend class EventLedger;
 };
 
 // NPC capability is deliberately limited to bounded cognitive contributions.
@@ -193,7 +204,7 @@ public:
     const LocationDefinition* find_location(const std::string& location_id) const;
     const NpcDefinition* find_npc(const std::string& npc_id) const;
     std::vector<const NpcDefinition*> npcs_at(const std::string& location_id) const;
-    WorldProjection project(const PlayerProjection& player) const;
+    WorldProjection project(const DemonstratedActivity& activity) const;
 
 private:
     std::map<std::string, LocationDefinition> locations_;
@@ -211,6 +222,7 @@ public:
                          const EvidenceVerifier* evidence_verifier = nullptr);
     AppendStatus append(const ActivityEvent& event, const VerifiedEvidence& evidence);
     PlayerProjection project(const std::string& player_id) const;
+    DemonstratedActivity demonstrated_activity(const std::string& player_id) const;
     std::size_t size() const noexcept { return events_.size(); }
     StoreStatus restore_status() const noexcept { return restore_status_; }
 
