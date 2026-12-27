@@ -5,9 +5,9 @@
   "task_id": "6ac6c77de7ac81918e446a49ea330eb6",
   "task_title": "NGL Repository Stutter-Step Loop",
   "role": "Institutional continuity, repository reliability, governance and cross-cutting blockers",
-  "state_revision": 7,
+  "state_revision": 8,
   "state_branch": "state/greenfield-transition-worker-a",
-  "transition_status": "ICRH_FIRST_OPEN_MULTIPROCESS_LOCK_FIXED; EXACT_HEAD_38_OF_38_PASS; HANDOFF",
+  "transition_status": "ICRH_WAL_RETRY_CLASSIFIER_HARDENED; PR13_EXACT_HEAD_42_OF_42_PASS; HANDOFF",
   "phase": "HANDOFF",
   "observed_on": "2026-12-27",
   "source_repository": {
@@ -19,55 +19,67 @@
     "default_branch": "main",
     "root_agents_path": "AGENTS.md",
     "root_agents_status": "PRESENT_ON_MAIN; READ_IN_FULL",
-    "target_protocol_status": "README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_AND_REFERENCE_READ; PR6_CHECKPOINT_RELAY_PROPOSAL_READ",
-    "source_inspection": "PR3_ICRH_REFERENCE_AND_PR2_PR4_PR5_PR6_PR7_PR8_RECONCILED",
+    "target_protocol_status": "ALPHA1_SEQUENTIAL_BOOTSTRAP_COMPLETE; GREENFIELD_README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_READ; CHECKPOINT_RELAY_PROPOSAL_READ",
+    "source_inspection": "PR3_PR9_ICRH_RETRY_AND_CONCURRENCY; PR5_PR8_ANDROID_BLOCKER; PR12_WORKER_B_EXACT_HEAD; PR6_CONTINUITY; ALPHA1_PR16_PR18_AUTHORITY_RECHECK",
     "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
-    "work_branch": "test/icrh-concurrent-first-open-20261227-run03",
-    "work_pr": 9,
-    "work_head": "69a6818a59df1a0e52eed73de9cded2028187ef3",
-    "work_pr_status": "OPEN_DRAFT_UNMERGED; EXACT_HEAD_HOSTED_CI_38_OF_38_PASS"
+    "work_branch": "test/icrh-wal-retry-boundaries-20261227-run06",
+    "work_pr": 13,
+    "work_head": "38e5c9c6017b3eecddb0661d02c7fbeef7c33652",
+    "work_pr_status": "OPEN_DRAFT_UNMERGED; EXACT_HEAD_HOSTED_CI_42_OF_42_PASS",
+    "work_base_branch": "test/icrh-concurrent-first-open-20261227-run03",
+    "work_base_head": "69a6818a59df1a0e52eed73de9cded2028187ef3"
   },
   "scheduler_observation": {
     "recurrence": "HOURLY",
     "enabled": true,
-    "status": "ACTIVE",
-    "current_run_id": "530fc2ac-bc24-832e-baff-156bfb556548",
+    "status": "ACTIVE_CURRENT_SCHEDULED_RUN; NO_CLAIM_OF_UNINTERRUPTED_BETWEEN_RUN_EXECUTION",
+    "current_run_id": "NGL-WA-2026-12-27-AUTO-RUN06-2145Z",
     "prompt_modified": false,
-    "schedule_modified": false,
-    "last_completed_run_id": "530fc2ac-bc24-832e-baff-156bfb556548"
+    "schedule_modified": false
   },
   "lease": {
     "status": "NONE",
     "run_id": null,
     "claimed_at": null,
     "expires_at": null,
-    "released_at": "2026-12-27T18:56:51Z"
+    "released_at": "2026-12-27T21:48:00Z"
   },
   "last_run": {
-    "run_id": "NGL-WA-2026-12-27-AUTO-530fc2ac",
-    "status": "COMPLETED_WITH_FUNCTIONAL_REPAIR_AND_ANDROID_OWNER_BLOCKER",
-    "completed_at": "2026-12-27T18:56:51Z",
-    "result": "PR9_REPRODUCED_AND_FIXED_SQLITE_FIRST_OPEN_MULTI_PROCESS_WAL_LOCK; EXACT_HEAD_38_OF_38_PASS; PR5_ANDROID_COMPILE_BLOCKER_REMAINS_OWNER_UNKNOWN",
+    "run_id": "NGL-WA-2026-12-27-AUTO-RUN06-2145Z",
+    "status": "COMPLETED_WITH_SOURCE_FIX_AND_EXACT_HEAD_42_OF_42_PASS; PR5_OWNER_BLOCKER_REMAINS",
+    "completed_at": "2026-12-27T21:48:00Z",
+    "result": "PR13_ADDED_WAL_RETRY_BOUNDARY_TESTS_AND_FIXED_NONBUSY_SQLITE_ERROR_CODE_OVERRIDE; EXACT_HEAD_42_OF_42_PASS; WORKER_B_PR12_HOST_AND_ANDROID_BUILDS_VERIFIED; PR5_ANDROID_COMPILE_OWNER_UNKNOWN",
     "verification": {
-      "pr9_head": "69a6818a59df1a0e52eed73de9cded2028187ef3",
-      "workflow": 52155664262,
-      "tests": "38/38 PASS",
-      "reproduction_workflow": 52155430814,
-      "reproduction": "37/38 FAIL; sqlite3.OperationalError database is locked at PRAGMA journal_mode=WAL",
-      "thread_workflow": 52155252431,
-      "thread_tests": "37/37 PASS"
+      "pr13_head": "38e5c9c6017b3eecddb0661d02c7fbeef7c33652",
+      "workflow": 52176190995,
+      "tests": "42/42 PASS; four retry boundary tests, thread/process first-open tests, existing SQLite and C++17 canonicalization tests",
+      "initial_test_head": "1d20039541c784eed483297dc21f2f3cd5e0e706",
+      "initial_workflow": 52176084136,
+      "initial_tests": "41/41 PASS",
+      "pr9_parent_head": "69a6818a59df1a0e52eed73de9cded2028187ef3",
+      "pr9_workflow": 52155664262,
+      "pr9_tests": "38/38 PASS",
+      "local_tests": "NOT_RUN",
+      "worker_b_pr12_head": "6835e293878bb8531dfdb799161744d042468dfd",
+      "worker_b_world_workflow": 52173892575,
+      "worker_b_world_tests": "CTest 3/3 PASS",
+      "worker_b_android_workflow": 52173892588,
+      "worker_b_apk_sha256": "5454694feecf215674a2a55003d07cf2b7bccfe7754b0497988f8535e61d426c",
+      "worker_b_artifact_id": 18002025559
     },
-    "next_action": "Confirm PR5 source owner. If Worker A is confirmed, fix Android JSONObject.keys() compatibility while preserving Unicode-scalar sorting and rerun exact-head instrumentation; otherwise do not touch the active branch. Keep PR9 and PR6 unmerged."
+    "process_deviation": "Worker A state branch was read at revision 7 with lease NONE; lease was not claimed before source/test commits. No competing lease was observed. Disclosed in run record; no lease remains held.",
+    "next_action": "Confirm PR5 source owner. If Worker A is explicitly confirmed, fix Android JSONObject.keys() compatibility while preserving Unicode-scalar ordering/golden vectors and rerun exact-head instrumentation; otherwise do not touch PR5. Keep PR6, PR9, PR13 unmerged pending Founder review."
   },
-  "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/NGL-WA-2026-12-27-AUTO-530fc2ac.json",
-  "last_checkpoint": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/6",
-  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/5#issuecomment-8126656200",
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-run-006.md",
+  "last_checkpoint": "docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
+  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/13",
   "blockers": [
-    "PR5_ANDROID_JAVA_COMPILATION: Android org.json.JSONObject.keySet() unavailable at IcrhStore.java lines 455 and 491; instrumentation and APK steps skipped.",
-    "PR5_ACTIVE_SOURCE_OWNER_NOT_ESTABLISHED; do not edit app source without ownership confirmation.",
-    "PR9 SQLite first-open WAL race fix is hosted-verified but remains OPEN/DRAFT/UNMERGED on a child branch of PR3.",
-    "PR6 project checkpoint/relay remain OPEN/DRAFT/UNMERGED proposals; Greenfield mainline continuity is not established.",
-    "NO_PHYSICAL_DEVICE_INSTALL_LAUNCH_OR_FOUNDER_ACCEPTANCE."
+    "PR5_ANDROID_JAVA_COMPILATION: Android org.json.JSONObject.keySet() unavailable at IcrhStore.java lines 455 and 491; instrumentation and APK steps skipped on the last inspected exact-head run.",
+    "PR5_ACTIVE_SOURCE_OWNER_NOT_ESTABLISHED; no app source/workflow edits until ownership is confirmed.",
+    "PR6 Greenfield project checkpoint/relay remain OPEN/DRAFT/UNMERGED; mainline continuity not established.",
+    "PR9 and PR13 ICRH retry/concurrency improvements remain OPEN/DRAFT/UNMERGED; no merge authorized.",
+    "NO_PHYSICAL_DEVICE_INSTALL_LAUNCH_OR_FOUNDER_ACCEPTANCE.",
+    "FOUNDER_TRUST_ANCHOR_NOT_ENROLLED; live signed decision route remains not integrated and fail-closed; Founder-controlled custody/proof/authorization required."
   ],
-  "next_action": "Confirm PR5 source owner. If Worker A is confirmed, fix Android JSONObject.keys() compatibility while preserving Unicode-scalar sorting and rerun exact-head instrumentation; otherwise do not touch the active branch. Keep PR9 and PR6 unmerged."
+  "next_action": "Confirm PR5 source ownership; if Worker A is explicitly confirmed, apply Android-compatible JSONObject.keys() enumeration preserving Unicode-scalar order and golden vectors, then rerun exact-head instrumentation. Otherwise preserve the diagnostic handoff. Keep all PRs unmerged and continue read-only Founder-approval/write-seam review without key enrollment."
 }
