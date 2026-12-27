@@ -47,3 +47,33 @@
 ## Next action
 
 Add durable, append-only, idempotent non-progression world-history records for proposals, dissent, contradictions, rejected claims, failed/cancelled actions, and their evidence/authority context. Ensure these records never grant XP, inventory, skills, approval, or canonical success. Then coordinate read-only catalog rendering integration with Worker A without editing Worker A-owned app paths.
+
+
+## 2026-12-27 14:28 CST — Worker B Chronicle hardening and ownership consolidation
+
+**Run:** `NGL-WB-2026-12-27-AUTO-1417-05`  
+**Run record:** `docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-1417-05.md`  
+**Status:** PR #10 Chronicle store-level fail-closed read hardening; exact-head hosted CTest 3/3 PASS.
+
+### Freshly verified current candidates
+
+- **PR #4** — `feat/world-runtime-evidence-progression-20261227-wayfinder`, restored head `bfff8eb4dc75471aeed7d4b1e82ab55283e1c423`, open/draft/unmerged. Parent contains the nine-location/nine-quest institutional world pack and evidence-gated progression runtime. Exact-head hosted run [52166852730](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52166852730) SUCCESS: CMake configure, C++17 build, CTest 2/2.
+- **PR #10** — `feat/world-chronicle-nonprogression-20261227-run04`, current head `12ad063f03906bdc79d657254ad999662d27adc6`, child of PR #4's prior head `27bfb16272929e6ec7741ab6a30901f57eacc8fd`, open/draft/unmerged. Adds a separate append-only Chronicle with seven report/submission kinds, declared provenance, stable IDs, evidence/related-event references, bounded records, process locking, fsync, CRC32, idempotency, and eight-process first-open/duplicate-delivery tests.
+- PR #10's new store-level read fix prevents any prefix records being returned on a failed/torn/corrupt scan. Exact-head hosted run [52166762232](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52166762232) SUCCESS: CMake configure, C++17 build, CTest 3/3.
+- The duplicate Chronicle implementation briefly added to PR #4 was reverted. PR #4's net changed-file set remains its original nine gameplay/runtime files. The temporary duplicate's build/test failures are preserved in PR #4's body and this run record; they are not counted as passes.
+
+### Other active work and blockers rechecked
+
+- PR #2 native shell: hosted Android debug-APK build [52138786742](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52138786742) PASS; physical-device acceptance absent.
+- PR #3 ICRH reference: hosted run [52139957154](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139957154) PASS.
+- PR #5 Android ICRH bridge: exact run [52139214430](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139214430) FAIL before instrumentation because hosted runner user lacks `/dev/kvm` permission; instrumentation/APK steps skipped. No PR #5 edits; owner remains unresolved.
+- PR #9 SQLite first-open concurrency repair: exact run [52155664262](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52155664262) PASS, 38/38.
+- Worker A state revision 7 showed lease NONE; Worker A app/ICRH ownership preserved.
+
+### Limits and next action
+
+- Local CMake/C++ execution NOT RUN; physical Android device NOT TESTED.
+- Chronicle is not yet rendered as a native Android Archive room and is not distributed across devices.
+- Actor labels, declared provenance, time claims, evidence references, and authority references are not authenticated/verified.
+- No merge, release, deployment, spending, credential/permission/key operation, or scheduler change.
+- Next: coordinate a read-only native Android Archive/catalog rendering handoff with Worker A; do not edit Worker A-owned app paths.
