@@ -63,6 +63,23 @@ class WalInitializationRetryTests(unittest.TestCase):
         self.assertEqual(len(connection.statements), 1)
         sleep.assert_not_called()
 
+    def test_non_busy_sqlite_code_overrides_locked_message(self):
+        failure = sqlite_error(
+            "database is locked by an I/O failure",
+            sqlite3.SQLITE_IOERR,
+        )
+        connection = FakeConnection([failure])
+
+        with patch("icrh.time.monotonic", return_value=0.0), patch(
+            "icrh.time.sleep"
+        ) as sleep:
+            with self.assertRaises(sqlite3.OperationalError) as raised:
+                _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertIs(raised.exception, failure)
+        self.assertEqual(len(connection.statements), 1)
+        sleep.assert_not_called()
+
     def test_locked_error_stops_at_deadline_and_preserves_failure(self):
         failure = sqlite_error("database is locked")
         connection = FakeConnection([failure, failure])
