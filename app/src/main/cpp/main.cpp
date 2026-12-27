@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #define LOG_TAG "NGL-WORLD"
@@ -208,7 +209,7 @@ void draw_location(Surface& s, const AppState& state, int unit) {
     y += 28 * unit;
 
     const auto write_section = [&](const std::string& label, const std::string& value,
-                                   uint32_t color, int max_lines) mutable {
+                                   uint32_t color, int max_lines) {
         if (y + 18 * unit >= bottom) return;
         s.text(pad, y, label, unit, ACCENT);
         y += 13 * unit;
