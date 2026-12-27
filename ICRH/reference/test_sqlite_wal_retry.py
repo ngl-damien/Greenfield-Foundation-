@@ -92,7 +92,8 @@ class WalInitializationRetryTests(unittest.TestCase):
                 _enable_wal_with_bounded_lock_retry(connection)
 
         self.assertIs(raised.exception, failure)
-        self.assertEqual(len(connection.statements), 2)
+        # Backoff consumed the deadline; no second SQLite attempt is allowed.
+        self.assertEqual(len(connection.statements), 1)
         sleep.assert_called_once_with(0.01)
 
 
