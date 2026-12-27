@@ -395,9 +395,6 @@ class SQLiteEventLedger(EventLedger):
             raise ICRHError("SQLite ledger read failed") from exc
 
     def export(self) -> dict[str, Any]:
-        return seal_package(self.events())
-
-    def export(self) -> dict[str, Any]:
         """Export the authoritative SQLite rows, not the base class's memory map."""
         self._ensure_open()
         return seal_package(self.events())
