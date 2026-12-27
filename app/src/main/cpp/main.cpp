@@ -200,6 +200,9 @@ void draw_world_map(Surface& s, const AppState& state, int unit) {
     draw_footer(s, unit);
 }
 
+const char* history_kind_label(ngl::world::WorldHistoryKind kind);
+const char* provenance_label(ngl::world::WorldHistoryProvenance provenance);
+
 void draw_location(Surface& s, const AppState& state, int unit) {
     if (state.selected_location < 0 ||
         state.selected_location >= static_cast<int>(state.locations.size())) return;
