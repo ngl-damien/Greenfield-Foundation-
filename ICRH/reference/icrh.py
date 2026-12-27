@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -289,6 +290,27 @@ class EventLedger:
         }
 
 
+def _enable_wal_with_bounded_lock_retry(connection: sqlite3.Connection) -> None:
+    """Enable WAL, retrying only transient SQLite busy/locked initialization races."""
+    deadline = time.monotonic() + 5.0
+    delay = 0.01
+    while True:
+        try:
+            connection.execute("PRAGMA journal_mode = WAL")
+            return
+        except sqlite3.OperationalError as exc:
+            code = getattr(exc, "sqlite_errorcode", None)
+            busy_codes = (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+            is_busy = (
+                code is not None and (code & 0xFF) in busy_codes
+            ) or "locked" in str(exc).lower()
+            remaining = deadline - time.monotonic()
+            if not is_busy or remaining <= 0:
+                raise
+            time.sleep(min(delay, remaining))
+            delay = min(delay * 2, 0.25)
+
+
 class SQLiteEventLedger(EventLedger):
     """Durable, append-only SQLite ledger.
 
@@ -306,7 +328,7 @@ class SQLiteEventLedger(EventLedger):
         self._closed = False
         try:
             self._connection.execute("PRAGMA busy_timeout = 5000")
-            self._connection.execute("PRAGMA journal_mode = WAL")
+            _enable_wal_with_bounded_lock_retry(self._connection)
             self._connection.execute("PRAGMA synchronous = FULL")
             version = self._connection.execute("PRAGMA user_version").fetchone()[0]
             if version > self.DATABASE_VERSION:
