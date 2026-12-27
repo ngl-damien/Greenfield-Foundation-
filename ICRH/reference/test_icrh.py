@@ -249,23 +249,50 @@ class ICRHTests(unittest.TestCase):
                     ledger.ingest(seal_package([another, conflict]))
                 self.assertEqual(ledger.events(), [first])
 
-    def test_sqlite_detects_modified_persisted_event(self):
+    def test_sqlite_database_rejects_event_updates_and_deletes(self):
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "continuity.sqlite3")
+            original = event()
             with SQLiteEventLedger(path) as ledger:
-                ledger.append(event())
+                ledger.append(original)
             connection = sqlite3.connect(path)
             try:
-                connection.execute(
-                    "UPDATE events SET event_json = replace(event_json, ?, ?)",
-                    ("Example claim", "Tampered claim"),
-                )
-                connection.commit()
+                with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                    connection.execute(
+                        "UPDATE events SET event_json = replace(event_json, ?, ?)",
+                        ("Example claim", "Tampered claim"),
+                    )
+                connection.rollback()
+                with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                    connection.execute("DELETE FROM events")
+                connection.rollback()
             finally:
                 connection.close()
             with SQLiteEventLedger(path) as reopened:
-                with self.assertRaisesRegex(ICRHError, "integrity"):
-                    reopened.events()
+                self.assertEqual(reopened.events(), [original])
+
+    def test_sqlite_v1_database_migrates_append_only_guards(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "legacy.sqlite3")
+            original = event()
+            with SQLiteEventLedger(path) as ledger:
+                ledger.append(original)
+            connection = sqlite3.connect(path)
+            try:
+                connection.execute("DROP TRIGGER events_no_update")
+                connection.execute("DROP TRIGGER events_no_delete")
+                connection.execute("PRAGMA user_version = 1")
+                connection.commit()
+            finally:
+                connection.close()
+            with SQLiteEventLedger(path) as migrated:
+                self.assertEqual(migrated.events(), [original])
+            connection = sqlite3.connect(path)
+            try:
+                with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                    connection.execute("DELETE FROM events")
+            finally:
+                connection.close()
 
     def test_sqlite_concurrent_connections_deduplicate_the_same_event(self):
         with tempfile.TemporaryDirectory() as directory:
