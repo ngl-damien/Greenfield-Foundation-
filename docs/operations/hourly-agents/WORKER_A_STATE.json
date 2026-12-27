@@ -5,7 +5,7 @@
   "task_id": "6ac6c77de7ac81918e446a49ea330eb6",
   "task_title": "NGL Repository Stutter-Step Loop",
   "role": "Institutional continuity, repository reliability, governance and cross-cutting blockers",
-  "state_revision": 2,
+  "state_revision": 3,
   "state_branch": "state/greenfield-transition-worker-a",
   "transition_status": "ACTIVE_WITH_VERIFIED_SQLITE_REFERENCE_PR",
   "phase": "NATIVE_PERSISTENCE_INTEGRATION_ASSESSMENT",
@@ -70,21 +70,21 @@
         "archive_sha256": "e20d752194827c5f731c2b77d9bdc2d871ec8a57dc2ed6cb8c6cbcc0bd6bdf5d"
       },
       "pr4": {
-        "head": "0ee47397c2718f6b319fcd548554ca4b8ad55107",
-        "workflow_run": "52116926440",
+        "head": "76305524f9df480b6250254e938722f1d53dfc04",
+        "workflow_run": "52117941386",
         "status": "SUCCESS",
-        "tests": "1/1 CTest target"
+        "tests": "100% tests passed; 1/1 CTest target"
       }
     }
   },
   "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-0739.md",
-  "last_checkpoint": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-0739-verification.md",
-  "last_handoff": "PR #3 exact head d558d3af5b7c49a9e02d2152cfb2ecbfb2f9056e passed run 52117953250 (28/28). Next: inspect PR #2 native persistence seam and define cross-language ICRH package contract.",
+  "last_checkpoint": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-0739-final-reinspection.md",
+  "last_handoff": "Final reinspection confirms PR #3 d558d3af5b7c49a9e02d2152cfb2ecbfb2f9056e / CI 52117953250 PASS 28/28; PR #2 73058cd5779b2aa7a18b6a2a3dab0e42a4ecccde / CI 52117624536 PASS; PR #4 advanced to 76305524f9df480b6250254e938722f1d53dfc04 / CI 52117941386 PASS 1/1. All remain open and unmerged.",
   "blockers": [
     "PYTHON_SQLITE_REFERENCE_NOT_YET_INTEGRATED_WITH_NATIVE_ANDROID_APPLICATION",
     "NO_PHYSICAL_DEVICE_INSTALL_OR_LAUNCH_EVIDENCE",
     "NO_PRODUCTION_ACTOR_AUTHENTICATION_OR_TRUST_ROOT",
     "NO_MERGE_AUTHORIZED"
   ],
-  "next_action": "Inspect current PR #2 source and platform bridge, then define a versioned language-neutral ICRH event/package contract with cross-language compatibility tests before any native persistence wiring. Keep Worker B gameplay paths untouched."
+  "next_action": "Inspect the latest PR #2 native source and Android platform bridge under its nested instructions, then define a versioned language-neutral ICRH event/package contract and cross-language compatibility tests before native persistence wiring. Do not modify Worker B's game/runtime paths."
 }
