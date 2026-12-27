@@ -1,0 +1,83 @@
+"""Regression tests for the bounded SQLite WAL initialization retry."""
+
+import sqlite3
+import unittest
+from unittest.mock import patch
+
+from icrh import _enable_wal_with_bounded_lock_retry
+
+
+class FakeConnection:
+    def __init__(self, outcomes):
+        self.outcomes = iter(outcomes)
+        self.statements = []
+
+    def execute(self, statement):
+        self.statements.append(statement)
+        outcome = next(self.outcomes)
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
+
+
+def sqlite_error(message, code=None):
+    error = sqlite3.OperationalError(message)
+    if code is not None:
+        error.sqlite_errorcode = code
+    return error
+
+
+class WalInitializationRetryTests(unittest.TestCase):
+    def test_retries_busy_and_locked_codes_then_succeeds(self):
+        connection = FakeConnection([
+            sqlite_error("temporary contention", sqlite3.SQLITE_BUSY),
+            sqlite_error("temporary table lock", sqlite3.SQLITE_LOCKED),
+            object(),
+        ])
+
+        with patch("icrh.time.monotonic", return_value=0.0), patch(
+            "icrh.time.sleep"
+        ) as sleep:
+            _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertEqual(
+            connection.statements,
+            ["PRAGMA journal_mode = WAL"] * 3,
+        )
+        self.assertEqual(
+            [call.args[0] for call in sleep.call_args_list],
+            [0.01, 0.02],
+        )
+
+    def test_non_lock_operational_error_fails_without_retry(self):
+        failure = sqlite_error("disk I/O error", sqlite3.SQLITE_IOERR)
+        connection = FakeConnection([failure])
+
+        with patch("icrh.time.monotonic", return_value=0.0), patch(
+            "icrh.time.sleep"
+        ) as sleep:
+            with self.assertRaises(sqlite3.OperationalError) as raised:
+                _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertIs(raised.exception, failure)
+        self.assertEqual(len(connection.statements), 1)
+        sleep.assert_not_called()
+
+    def test_locked_error_stops_at_deadline_and_preserves_failure(self):
+        failure = sqlite_error("database is locked")
+        connection = FakeConnection([failure, failure])
+
+        with patch(
+            "icrh.time.monotonic",
+            side_effect=[0.0, 0.0, 5.0],
+        ), patch("icrh.time.sleep") as sleep:
+            with self.assertRaises(sqlite3.OperationalError) as raised:
+                _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertIs(raised.exception, failure)
+        self.assertEqual(len(connection.statements), 2)
+        sleep.assert_called_once_with(0.01)
+
+
+if __name__ == "__main__":
+    unittest.main()
