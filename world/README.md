@@ -91,3 +91,14 @@ The view labels records as reports/submissions and provenance as submitter-decla
 it does not authenticate actors, verify referenced artifacts, adjudicate outcomes,
 or turn a report into quest progress. A corrupt history is shown as unavailable with
 no partial prefix exposed. The Android view does not create Chronicle events.
+
+
+### Native Chronicle inspection acceptance boundary
+
+The Android Evidence Archive displays at most the two newest retained Chronicle records
+from the complete validated append-order journal. It does not sort by submitter time,
+interpret a rejection/failure report as an adjudicated outcome, or expose a valid prefix
+when the journal is corrupt. The host regression suite covers append order, exact replay,
+conflicting event-ID reuse, independent store reconstruction, concurrent writers,
+corrupt/torn-tail fail-closed recovery, and the invariant that Chronicle activity cannot
+change progression projections. The Android renderer only reads the store.
