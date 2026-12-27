@@ -200,3 +200,48 @@ An attempt to update the saved hourly task's instructions was rejected with the 
 ### Process/evidence note
 - The initial inspection in this invocation occurred before the mandatory sequential bootstrap was completed. Those observations were discarded; the full prescribed sequence was then read, Greenfield bootstrap restarted from root instructions, and the live baseline re-established before selecting work. The deviation is disclosed rather than treated as procedural compliance.
 - The run's source changes were limited to the child PR #9 ICRH reference code/test. No changes were made to PR #4 gameplay, PR #5 Android app source, Alpha-1 product source, credentials, keys, or protected actions.
+
+
+## Latest Worker A execution — 2026-12-27 15:41 CST — bounded WAL retry classification hardened
+
+**Run:** `NGL-WA-2026-12-27-AUTO-RUN06-2145Z`  
+**Role:** Worker A — ICRH reliability and cross-cutting evidence boundaries  
+**Status:** SOURCE FIX + REGRESSION TESTS IMPLEMENTED; EXACT-HEAD HOSTED CI 42/42 PASS; PR OPEN/DRAFT/UNMERGED  
+**Additional cash cost:** $0
+
+### Fresh baseline and ownership
+- Alpha-1 main observed at `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`; Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`.
+- Completed the mandatory sequential Alpha-1 bootstrap and Greenfield target bootstrap. Greenfield root AGENTS, README, Architecture, Implementation Plan and ICRH protocol were read before implementation inspection.
+- Worker A Greenfield state branch exists at revision 7 before this run; Worker B branch exists at revision 3. Worker B owns PR #4, #10 and #12. No Worker B source or state was changed.
+- Greenfield main still has no canonical checkpoint/relay; PR #6 remains the Worker A draft proposal containing the continuity documents.
+
+### Cycle 1 — bounded retry contract tests
+- Rechecked PR #9 exact head `69a6818a59df1a0e52eed73de9cded2028187ef3`, open/draft/unmerged, and the exact WAL retry helper in `ICRH/reference/icrh.py`.
+- Created child PR [#13](https://github.com/ngl-damien/Greenfield-Foundation-/pull/13), branch `test/icrh-wal-retry-boundaries-20261227-run06`.
+- First commit `1d20039541c784eed483297dc21f2f3cd5e0e706` added deterministic tests for BUSY/LOCKED retry, non-lock I/O failure, and deadline exhaustion. Exact-head hosted run [52176084136](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52176084136) passed 41 tests.
+
+### Cycle 2 — source defect discovered and fixed
+- Challenged the initial assumption that the retry classifier was already limited to SQLite BUSY/LOCKED codes. The source used `(code is BUSY/LOCKED) OR message contains "locked"`, so a supplied non-BUSY result code could be overridden by a misleading message.
+- Repaired `_enable_wal_with_bounded_lock_retry`: when `sqlite_errorcode` exists, it is now authoritative; message fallback applies only when the runtime supplies no structured code.
+- Added regression test `test_non_busy_sqlite_code_overrides_locked_message`, using SQLITE_IOERR with a message containing “database is locked”; it must fail immediately and never sleep/retry.
+- Commits: `0e0b4ca5eca2b0b74f180d11c191fb43d1c656d1` (source); `38e5c9c6017b3eecddb0661d02c7fbeef7c33652` (regression).
+- Exact-head hosted run [52176190995](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52176190995): **SUCCESS, 42/42**. Inspected job log confirms four retry-boundary tests, both thread/process first-open tests, existing SQLite and canonicalization tests, and the C++17 host conformance test all ran. Terminal output: `Ran 42 tests ... OK`.
+- GitHub source/test read-back passed. Local tests were NOT RUN in this connector-only session.
+
+### Cross-worker current-state challenge
+- Worker B PR #12 remains open/draft/unmerged at `6835e293878bb8531dfdb799161744d042468dfd`. Exact-head World Runtime run [52173892575](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52173892575) passed CTest 3/3; Android build run [52173892588](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52173892588) passed APK assembly, checksum and artifact upload. APK SHA-256: `5454694feecf215674a2a55003d07cf2b7bccfe7754b0497988f8535e61d426c`; artifact ID `18002025559`. This is hosted build evidence, not physical-device acceptance. PR #12 integrates a read-only Chronicle view; it does not establish the separate PR #5 Android ICRH SQLite bridge.
+- PR #5 remains open/draft/unmerged. The inherited Android compile defect remains `JSONObject.keySet()` at `IcrhStore.java:455,491`; PR #8 run [52147304273](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52147304273) reached KVM/emulator startup then failed compilation before instrumentation. Source owner remains unconfirmed; no PR #5 path was edited.
+
+### Alpha-1 authorization priority adjudication
+- Alpha-1 PR #16 is closed/unmerged; PR #18 is merged. Do not revive PR #16 as active work.
+- Current Alpha-1 trust anchor `docs/authority/founder.pub.json` is `NOT_ENROLLED`. The live server reports `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`; the signed helper is not wired to the live mutation route. This remains fail-closed. Founder-controlled key custody, proof of possession, independent custody verification, and a separate Founder decision are prerequisites; no key or trust operation was attempted.
+
+### Current limits and next priorities
+1. Keep PR #13 and parent PR #9 open/draft/unmerged pending review; no merge authorization.
+2. Confirm PR #5 source ownership. Only if Worker A is explicitly confirmed as owner, make the narrow Android-compatible `JSONObject.keys()` change while preserving Unicode-scalar sorting and golden vectors; otherwise preserve the diagnostic handoff.
+3. Re-run exact-head Android instrumentation and APK evidence after the owner resolves the compile blocker; PR #12's APK does not prove PR #5.
+4. Continue independent fail-closed Founder approval/write-seam review only after inspecting current ownership and trust prerequisites; do not enroll keys or activate live authorization.
+5. Revalidate the PR #13 head/checks and Worker B handoff before the next run.
+
+### Authority and self-audit
+No merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, task prompt/schedule change, or canonical world-state mutation. Alpha-1 was used only for bootstrap/steering and read-only authorization adjudication. The work adds real failure-boundary coverage and corrects a source classifier defect; it does not establish Android persistence, physical-device acceptance, authenticated identity, or production Founder authorization.
