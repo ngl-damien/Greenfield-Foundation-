@@ -5,7 +5,7 @@
   "task_id": "6ac6c77de7ac81918e446a49ea330eb6",
   "task_title": "NGL Repository Stutter-Step Loop",
   "role": "Institutional continuity, repository reliability, governance and cross-cutting blockers",
-  "state_revision": 3,
+  "state_revision": 4,
   "state_branch": "state/greenfield-transition-worker-a",
   "transition_status": "ACTIVE_WITH_VERIFIED_SQLITE_REFERENCE_PR",
   "phase": "NATIVE_PERSISTENCE_INTEGRATION_ASSESSMENT",
@@ -26,7 +26,7 @@
     "work_pr": 3
   },
   "scheduler_observation": {
-    "recurrence": "HOURLY",
+    "recurrence": "HOURLY_LAST_RECORDED",
     "enabled": null,
     "status": "UNKNOWN_NOT_REVERIFIED",
     "prompt_modified": false,
@@ -39,52 +39,27 @@
     "expires_at": null
   },
   "last_run": {
-    "run_id": "NGL-WA-2026-12-27-AUTO-0739-01",
-    "result": "SQLITE_EVENT_LEDGER_IMPLEMENTED; EXACT_HEAD_CI_PASSED; CONCURRENCY_TEST_PASSED",
-    "head": "d558d3af5b7c49a9e02d2152cfb2ecbfb2f9056e",
-    "commits": [
-      "c3790dce87705576a0bfbf294f5ce69d6816ccb5",
-      "6959987330d8afa62c8d2bd2ec742bbc8ad3cb3d",
-      "096c1523fed21bd06e03ef294d9e7aa0aa617f13",
-      "18a489a3c705ba68ecf4d4c8c9d63c588ed6a9b0",
-      "0a866f192af0c0b41d4cf8c829a215670f02b9a9",
-      "a0ca75bbc7db5d3ff8eb3ab1d8afc3c02f6c33bd",
-      "d558d3af5b7c49a9e02d2152cfb2ecbfb2f9056e"
-    ],
+    "run_id": "NGL-WA-2026-12-27-AUTO-0843-02",
+    "result": "FRESH_RECONCILIATION_COMPLETE; PR3_EXACT_HEAD_CI_31_TESTS_PASS; NATIVE_ADAPTER_NOT_SAFE_TO_IMPLEMENT_WITHOUT_SOURCE_BOUNDARY; CHECKPOINT_PERSISTED",
+    "head": "c4ea6ec9df6ffcc4fa86d7a4d873f43ff0fcd375",
+    "commits": [],
     "verification": {
-      "final_head_run": "52117953250",
-      "final_head_status": "SUCCESS",
-      "final_head_tests": "28 passed; 0 failed; 0 errors",
-      "concurrency_case": "PASS; two threads and independent SQLite connections; one append and one duplicate-no-op",
-      "prior_failed_run": "52117328392",
-      "prior_failed_run_tests": "25 passed; 1 error",
-      "repair": "Explicit SQLite export override at 096c1523fed21bd06e03ef294d9e7aa0aa617f13",
+      "pr3_workflow": "52118977412 SUCCESS 31 tests",
+      "pr4_workflow": "52117941386 SUCCESS CTest 1/1",
+      "pr2_code_workflow": "52115253669 SUCCESS",
+      "pr2_docs_workflow": "52115537141 SUCCESS",
       "local_tests": "NOT_RUN"
-    },
-    "other_prs": {
-      "pr2": {
-        "head": "73058cd5779b2aa7a18b6a2a3dab0e42a4ecccde",
-        "workflow_run": "52117624536",
-        "status": "SUCCESS",
-        "artifact_id": "17978404538",
-        "archive_sha256": "e20d752194827c5f731c2b77d9bdc2d871ec8a57dc2ed6cb8c6cbcc0bd6bdf5d"
-      },
-      "pr4": {
-        "head": "76305524f9df480b6250254e938722f1d53dfc04",
-        "workflow_run": "52117941386",
-        "status": "SUCCESS",
-        "tests": "100% tests passed; 1/1 CTest target"
-      }
     }
   },
-  "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-0739.md",
-  "last_checkpoint": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-0739-final-reinspection.md",
-  "last_handoff": "Final reinspection confirms PR #3 d558d3af5b7c49a9e02d2152cfb2ecbfb2f9056e / CI 52117953250 PASS 28/28; PR #2 73058cd5779b2aa7a18b6a2a3dab0e42a4ecccde / CI 52117624536 PASS; PR #4 advanced to 76305524f9df480b6250254e938722f1d53dfc04 / CI 52117941386 PASS 1/1. All remain open and unmerged.",
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-0843-run-002.md",
+  "last_checkpoint": "docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
+  "last_handoff": "Next: inspect PR #2 exact native source/build boundary and implement/test a C++ ICRH adapter against canonical-v1.json; no Worker B gameplay files.",
   "blockers": [
     "PYTHON_SQLITE_REFERENCE_NOT_YET_INTEGRATED_WITH_NATIVE_ANDROID_APPLICATION",
     "NO_PHYSICAL_DEVICE_INSTALL_OR_LAUNCH_EVIDENCE",
     "NO_PRODUCTION_ACTOR_AUTHENTICATION_OR_TRUST_ROOT",
-    "NO_MERGE_AUTHORIZED"
+    "NO_MERGE_AUTHORIZED",
+    "GREENFIELD_MAINLINE_CHECKPOINT_AND_PROJECT_MANAGER_ABSENT"
   ],
-  "next_action": "Inspect the latest PR #2 native source and Android platform bridge under its nested instructions, then define a versioned language-neutral ICRH event/package contract and cross-language compatibility tests before native persistence wiring. Do not modify Worker B's game/runtime paths."
+  "next_action": "Inspect PR #2 exact current native source tree, CMake dependencies and Android bridge. Add a native adapter that passes the shared canonical-v1.json byte/digest vector before integrating persistence. Do not modify Worker B game/runtime paths."
 }
