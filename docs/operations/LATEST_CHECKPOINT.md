@@ -145,3 +145,25 @@ This addendum supersedes older PR #5 pending-head snapshots where they conflict.
 
 ### Automation configuration limitation
 An attempt to update the saved hourly task's instructions was rejected with the message that the current plan does not support hourly schedules. No task prompt or schedule change is confirmed. The existing task was observed enabled/active at the prior peek; its hourly recurrence was not changed. Do not claim the revised prompt is installed. The operating corrections above are durable handoff guidance in this proposal branch, not a replacement for the saved task prompt.
+
+
+## Dated operational update — 2026-12-27 10:46 CST — live state and Android emulator diagnosis
+
+**Run:** `NGL-WA-2026-12-27-SCHED-09da84a5-01` (scheduler correlation to this chat remains unverified). This entry supersedes earlier state snapshots only where newer evidence is stated.
+
+### Bootstrap and live state
+- Completed the Alpha-1 sequential bootstrap, including the full 547-line institutional relay read in consecutive ranges, then re-read Greenfield `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `IMPLEMENTATION-PLAN.md`, `ICRH/PROTOCOL.md`, and `ICRH/reference/README.md`.
+- Greenfield `main` remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. Root `AGENTS.md` is present and read. `PROJECT_MANAGER.md` and root `LATEST_CHECKPOINT.md` are absent on main; the root tree contains no mainline continuity relay. The current checkpoint and relay remain proposals on PR #2/#6 branches.
+- The Alpha-1 transition manifest's branch and automation observations are stale: both dedicated Worker A/B state branches now exist in Alpha-1 and Greenfield. Read-only Automation peeks found both exact task IDs enabled/active with hourly recurrence. Worker A's latest occurrence is in progress; correlation to this execution is unverified. Worker B's latest occurrence is completed. No prompt or schedule was changed.
+
+### Exact-head Greenfield evidence
+- **PR #2 native shell** — head `f99a3b5d4dc0178254c82b7500926fa5062c2070`; Android build [52138786742](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52138786742) PASS. Hosted APK SHA-256 `e2c755c130c2f16e35ef0ab63a84d48c6e1abf94793b94b40ff1a4b66c9c4a86`; artifact ID `17986689294`. This is hosted build evidence, not physical-device acceptance.
+- **PR #3 ICRH reference** — head `6c051ccf7da101c3f78fda4f9d85003ddeff72b6`; [run 52138632350](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52138632350) PASS, 34/34 tests. The C++17 host conformance test executed and compared canonical bytes; this does not mean the serializer is linked into Android.
+- **PR #4 MMORPG reference** — head `d40da0f31cf755950fc3ee19cafb8f2cdd67307e`; [run 52137665469](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52137665469) PASS, CMake build and CTest 2/2. Worker B owns this branch; no Worker B files/state were changed.
+- **PR #5 Android ICRH bridge** — head `f6019e02a2aa2070c361b809abfca3122ccdfa03`; Python reference run [52139214418](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139214418) PASS, 8/8. Android run [52139214430](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139214430) FAIL before instrumentation. Job `161224047265` failed at `Start Android test emulator`; retained log explicitly says x86_64 emulation requires hardware acceleration and the runner user lacks `/dev/kvm` permissions. Instrumentation and APK assembly were skipped. This is a hosted runner permission failure, not an app/SQLite test failure.
+- A diagnostic comment was posted on PR #5: [comment 8125379052](https://github.com/ngl-damien/Greenfield-Foundation-/pull/5#issuecomment-8125379052), recommending a runner-local KVM permission check/ACL before emulator launch. PR #5 ownership is not established, so no app or workflow files were edited.
+- **PR #6** remains open/draft/unmerged; this checkpoint and relay are proposals only.
+
+### Limits and next action
+- No local preflight/tests, physical-device install/launch, Founder acceptance, merge, release, deployment, spending, credential/permission change, key operation, or scheduler mutation occurred. Additional cash cost: $0.
+- Next: confirm PR #5's active owner. If Worker A owns the branch, add the narrow KVM permission setup and rerun exact-head Android instrumentation; otherwise the owner should apply the diagnostic comment. Do not treat skipped instrumentation as a pass.
