@@ -3,7 +3,6 @@
 #include <cerrno>
 #include <cstdint>
 #include <fstream>
-#include <limits>
 #include <set>
 #include <string>
 #include <sys/file.h>
@@ -16,8 +15,8 @@
 namespace ngl::world {
 namespace {
 
-constexpr char kMagic[8] = {'N', 'G', 'L', 'C', 'H', 'R', '1', '\n'};
-constexpr std::uint32_t kRecordVersion = 1;
+constexpr char kMagic[8] = {'N', 'G', 'L', 'C', 'H', 'R', '2', '\n'};
+constexpr std::uint32_t kRecordVersion = 2;
 constexpr std::uint32_t kMaxRecordBytes = 64U * 1024U;
 constexpr std::uint32_t kMaxReferences = 32U;
 
@@ -99,11 +98,14 @@ bool has_nul(const std::string& value) {
 
 bool valid_event(const WorldHistoryEvent& event) {
     const auto kind = static_cast<std::uint32_t>(event.kind);
+    const auto provenance = static_cast<std::uint32_t>(event.declared_provenance);
     if (kind > static_cast<std::uint32_t>(WorldHistoryKind::correction_submitted) ||
+        provenance > static_cast<std::uint32_t>(WorldHistoryProvenance::unknown) ||
         event.event_id.empty() || event.event_id.size() > 128U || has_nul(event.event_id) ||
         event.actor_id.empty() || event.actor_id.size() > 128U || has_nul(event.actor_id) ||
         event.subject_id.empty() || event.subject_id.size() > 256U || has_nul(event.subject_id) ||
         event.summary.empty() || event.summary.size() > 4096U || has_nul(event.summary) ||
+        event.declared_at.empty() || event.declared_at.size() > 64U || has_nul(event.declared_at) ||
         event.related_event_ids.size() > kMaxReferences ||
         event.evidence_refs.size() > kMaxReferences) {
         return false;
@@ -128,7 +130,8 @@ bool same_event(const WorldHistoryEvent& a, const WorldHistoryEvent& b) {
     return a.event_id == b.event_id && a.actor_id == b.actor_id &&
            a.subject_id == b.subject_id && a.kind == b.kind &&
            a.summary == b.summary && a.related_event_ids == b.related_event_ids &&
-           a.evidence_refs == b.evidence_refs;
+           a.evidence_refs == b.evidence_refs && a.declared_at == b.declared_at &&
+           a.declared_provenance == b.declared_provenance;
 }
 
 bool put_string(std::vector<unsigned char>& out, const std::string& value,
@@ -165,7 +168,9 @@ bool encode(const WorldHistoryEvent& event, std::vector<unsigned char>& payload)
     if (!valid_event(event)) return false;
     put_u32(payload, kRecordVersion);
     put_u32(payload, static_cast<std::uint32_t>(event.kind));
-    if (!put_string(payload, event.event_id, 128U) ||
+    put_u32(payload, static_cast<std::uint32_t>(event.declared_provenance));
+    if (!put_string(payload, event.declared_at, 64U) ||
+        !put_string(payload, event.event_id, 128U) ||
         !put_string(payload, event.actor_id, 128U) ||
         !put_string(payload, event.subject_id, 256U) ||
         !put_string(payload, event.summary, 4096U)) return false;
@@ -186,14 +191,19 @@ WorldHistoryStoreStatus decode(const std::vector<unsigned char>& payload,
     std::size_t offset = 0;
     std::uint32_t version = 0;
     std::uint32_t kind = 0;
+    std::uint32_t provenance = 0;
     if (!get_u32(payload, offset, version)) return WorldHistoryStoreStatus::invalid_record;
     if (version != kRecordVersion) return WorldHistoryStoreStatus::unsupported_record_version;
     if (!get_u32(payload, offset, kind) ||
-        kind > static_cast<std::uint32_t>(WorldHistoryKind::correction_submitted)) {
+        kind > static_cast<std::uint32_t>(WorldHistoryKind::correction_submitted) ||
+        !get_u32(payload, offset, provenance) ||
+        provenance > static_cast<std::uint32_t>(WorldHistoryProvenance::unknown)) {
         return WorldHistoryStoreStatus::invalid_record;
     }
     event.kind = static_cast<WorldHistoryKind>(kind);
-    if (!get_string(payload, offset, event.event_id, 128U) ||
+    event.declared_provenance = static_cast<WorldHistoryProvenance>(provenance);
+    if (!get_string(payload, offset, event.declared_at, 64U) ||
+        !get_string(payload, offset, event.event_id, 128U) ||
         !get_string(payload, offset, event.actor_id, 128U) ||
         !get_string(payload, offset, event.subject_id, 256U) ||
         !get_string(payload, offset, event.summary, 4096U)) {
