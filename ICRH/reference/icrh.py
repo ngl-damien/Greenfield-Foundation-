@@ -266,7 +266,7 @@ class SQLiteEventLedger(EventLedger):
     boundary. One instance is intended for use from one thread.
     """
 
-    DATABASE_VERSION = 1
+    DATABASE_VERSION = 2
 
     def __init__(self, path: str) -> None:
         self._connection = sqlite3.connect(path, timeout=5.0, isolation_level=None)
@@ -286,6 +286,21 @@ class SQLiteEventLedger(EventLedger):
                     event_json TEXT NOT NULL,
                     event_sha256 TEXT NOT NULL
                 )
+                """
+            )
+            self._connection.executescript(
+                """
+                CREATE TRIGGER IF NOT EXISTS events_no_update
+                BEFORE UPDATE ON events
+                BEGIN
+                    SELECT RAISE(ABORT, 'ICRH event rows are append-only');
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS events_no_delete
+                BEFORE DELETE ON events
+                BEGIN
+                    SELECT RAISE(ABORT, 'ICRH event rows are append-only');
+                END;
                 """
             )
             self._connection.execute(f"PRAGMA user_version = {self.DATABASE_VERSION}")
