@@ -28,6 +28,12 @@ class ICRHTests(unittest.TestCase):
         with self.assertRaises(ICRHError):
             verify_package(package)
 
+    def test_non_finite_json_number_is_rejected_as_icrh_error(self):
+        package = seal_package([event()])
+        package["events"][0]["event"]["payload"]["score"] = float("nan")
+        with self.assertRaisesRegex(ICRHError, "canonical JSON"):
+            verify_package(package)
+
     def test_repeated_ingestion_is_idempotent(self):
         ledger = EventLedger()
         package = seal_package([event()])
