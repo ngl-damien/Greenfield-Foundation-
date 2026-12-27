@@ -63,15 +63,15 @@ def new_event(event_type: str, actor_id: str, actor_kind: str,
               evidence_refs: list[str] | None = None,
               occurred_at: str | None = None) -> dict[str, Any]:
     event = {
-        "event_id": event_id or str(uuid.uuid4()),
+        "event_id": str(uuid.uuid4()) if event_id is None else event_id,
         "event_type": event_type,
         "schema_version": EVENT_SCHEMA_VERSION,
-        "occurred_at": occurred_at or now(),
+        "occurred_at": now() if occurred_at is None else occurred_at,
         "actor": {"id": actor_id, "kind": actor_kind},
         "provenance": provenance,
         "payload": payload,
-        "links": links or [],
-        "evidence_refs": evidence_refs or [],
+        "links": [] if links is None else links,
+        "evidence_refs": [] if evidence_refs is None else evidence_refs,
     }
     validate_event(event)
     return event
