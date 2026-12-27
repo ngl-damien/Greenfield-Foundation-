@@ -71,6 +71,7 @@ class QuestCatalog {
 public:
     bool add(QuestDefinition quest);
     const QuestDefinition* find(const std::string& quest_id) const;
+    std::size_t size() const noexcept { return quests_.size(); }
 private:
     std::map<std::string, QuestDefinition> quests_;
 };
@@ -217,6 +218,15 @@ private:
 // Recovered institutional functions expressed as world locations and bounded
 // collaborator/adversary profiles. This catalog contains no canonical player state.
 InstitutionalWorldCatalog make_ngl_institutional_world();
+
+// A coherent, executable content pack: every institutional location is bound to
+// a real catalog quest with concrete artifact/evidence objectives. It defines
+// possible work; it does not mark any objective complete or grant any reward.
+struct InstitutionalWorldPack {
+    QuestCatalog quests;
+    InstitutionalWorldCatalog world;
+};
+std::optional<InstitutionalWorldPack> make_ngl_institutional_world_pack();
 
 class EventLedger {
 public:
