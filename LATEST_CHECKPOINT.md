@@ -104,3 +104,12 @@ Inspect exact-head host C++ and Android build workflows for this branch. Repair 
 - The Android compiler emitted two non-fatal warnings in main.cpp: an unused local and omitted unique_ptr aggregate initializers. Both were repaired on the current branch; new exact-head checks are required.
 - The PR #7 retry exposed a separate Worker A-owned PR #5 compile defect after KVM and dependency resolution succeeded: Android's org.json JSONObject does not provide keySet(), at IcrhStore.java lines 455 and 491. The instrumentation build stopped at compileDebugJavaWithJavac; this is not a world-runtime or native C++ renderer failure and was not edited by Worker B.
 - Current native source head after warning repair: 780520e4422fe500b950f6b0b7ff7ca8c2f0aa71. Exact-head hosted tests pending.
+
+
+## Final exact-head verification — 2026-12-27 15:24 CST
+
+- Source/code head: bed140229cc334f450583173b842ba40b2e9c669.
+- World Runtime workflow [52173552575](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52173552575) completed SUCCESS on that exact head. The inspected job checked out bed140..., configured CMake Release, compiled world.cpp, event_store.cpp, institutional_world.cpp and world_history.cpp, built all three test executables, and CTest passed 3/3: world_runtime_tests, institutional_world_tests, world_history_tests.
+- Android Build workflow [52173552654](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52173552654) completed SUCCESS on that exact head. The job compiled the native C++17 world/Chronicle library and NativeActivity renderer, assembled app-debug.apk, recorded SHA-256 0d06311cac7b9fdbfd4a178b93baf1c07162d4bfab6399447ac4004087495bf8, and uploaded artifact ID 18000817792. Artifact ZIP SHA-256: 568202cf6148b9fee51581944cf42de3428778c841cc889b112a362638bad56e.
+- The earlier two non-fatal native C++ warnings were removed before bed140...; the exact-head Android build log no longer reports those main.cpp warnings.
+- The following commit updates only this checkpoint document; it does not change code. Physical Android installation/touch acceptance remains NOT TESTED. No merge/release/deployment/Founder acceptance occurred.
