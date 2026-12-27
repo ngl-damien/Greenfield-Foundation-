@@ -13,7 +13,8 @@ std::string objective_key(const std::string& quest_id, const std::string& object
 bool same_event(const ActivityEvent& a, const ActivityEvent& b) {
     return a.event_id == b.event_id && a.player_id == b.player_id &&
            a.quest_id == b.quest_id && a.objective_id == b.objective_id &&
-           a.evidence_id == b.evidence_id && a.evidence_sha256 == b.evidence_sha256;
+           a.evidence_id == b.evidence_id && a.evidence_sha256 == b.evidence_sha256 &&
+           a.evidence_source_uri == b.evidence_source_uri;
 }
 bool same_reward(const Reward& a, const Reward& b) {
     return a.xp == b.xp && a.item_id == b.item_id && a.item_quantity == b.item_quantity;
@@ -22,7 +23,8 @@ bool same_reward(const Reward& a, const Reward& b) {
 
 VerifiedEvidence::VerifiedEvidence(const EvidenceCandidate& candidate)
     : evidence_id_(candidate.evidence_id), subject_id_(candidate.subject_id),
-      scope_id_(candidate.scope_id), artifact_sha256_(candidate.artifact_sha256) {}
+      scope_id_(candidate.scope_id), artifact_sha256_(candidate.artifact_sha256),
+      source_uri_(candidate.source_uri) {}
 
 EvidenceVerifier::EvidenceVerifier(Policy policy) : policy_(std::move(policy)) {}
 
@@ -58,8 +60,9 @@ const QuestDefinition* QuestCatalog::find(const std::string& quest_id) const {
     return it == quests_.end() ? nullptr : &it->second;
 }
 
-EventLedger::EventLedger(const QuestCatalog& catalog, EventStore* store)
-    : catalog_(catalog), store_(store) {
+EventLedger::EventLedger(const QuestCatalog& catalog, EventStore* store,
+                         const EvidenceVerifier* evidence_verifier)
+    : catalog_(catalog), store_(store), evidence_verifier_(evidence_verifier) {
     restore_status_ = restore();
 }
 
@@ -72,6 +75,12 @@ StoreStatus EventLedger::restore() {
     const auto loaded = store_->read_all();
     if (loaded.status == StoreStatus::not_found) return StoreStatus::ok;
     if (loaded.status != StoreStatus::ok) return loaded.status;
+
+    // A persisted event is not trusted merely because its frame checksum is valid.
+    // Re-run the host-supplied evidence policy before rebuilding any projection.
+    if (!loaded.records.empty() && !evidence_verifier_) {
+        return StoreStatus::evidence_verifier_unavailable;
+    }
 
     // Validate the entire journal into temporary indexes before exposing any
     // projection. A corrupt tail must not yield a partial canonical state.
@@ -93,6 +102,12 @@ StoreStatus EventLedger::restore() {
             [&](const ObjectiveDefinition& item) { return item.id == event.objective_id; });
         if (objective == quest->objectives.end() || !same_reward(objective->reward, record.reward)) {
             return StoreStatus::invalid_record;
+        }
+        const auto expected_scope = objective_key(event.quest_id, event.objective_id);
+        const EvidenceCandidate candidate{event.evidence_id, event.player_id, expected_scope,
+                                           event.evidence_sha256, event.evidence_source_uri};
+        if (!evidence_verifier_->verify(candidate, event.player_id, expected_scope)) {
+            return StoreStatus::evidence_verification_failed;
         }
         const auto objective_id = event.player_id + ":" +
             objective_key(event.quest_id, event.objective_id);
@@ -125,6 +140,7 @@ AppendStatus EventLedger::append(const ActivityEvent& event, const VerifiedEvide
     }
     if (event.evidence_id != evidence.evidence_id() ||
         event.evidence_sha256 != evidence.artifact_sha256() ||
+        event.evidence_source_uri != evidence.source_uri() ||
         event.player_id != evidence.subject_id() ||
         objective_key(event.quest_id, event.objective_id) != evidence.scope_id()) {
         return AppendStatus::evidence_mismatch;

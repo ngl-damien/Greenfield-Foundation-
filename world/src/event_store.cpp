@@ -3,13 +3,14 @@
 #include <cstdint>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <utility>
 
 namespace ngl::world {
 namespace {
 
-constexpr char kMagic[8] = {'N', 'G', 'L', 'W', 'A', 'L', '1', '\n'};
-constexpr std::uint32_t kRecordVersion = 1;
+constexpr char kMagic[8] = {'N', 'G', 'L', 'W', 'A', 'L', '2', '\n'};
+constexpr std::uint32_t kRecordVersion = 2;
 constexpr std::uint32_t kMaxRecordBytes = 1024U * 1024U;
 
 void put_u32(std::vector<unsigned char>& out, std::uint32_t value) {
@@ -63,6 +64,7 @@ bool encode(const JournalRecord& record, std::vector<unsigned char>& payload) {
     const auto& e = record.event;
     if (e.event_id.empty() || e.player_id.empty() || e.quest_id.empty() ||
         e.objective_id.empty() || e.evidence_id.empty() || e.evidence_sha256.empty() ||
+        e.evidence_source_uri.empty() ||
         record.reward.xp < 0 || record.reward.item_quantity < 0 ||
         (record.reward.item_quantity > 0 && record.reward.item_id.empty())) return false;
 
@@ -72,7 +74,8 @@ bool encode(const JournalRecord& record, std::vector<unsigned char>& payload) {
         !put_string(payload, e.quest_id) ||
         !put_string(payload, e.objective_id) ||
         !put_string(payload, e.evidence_id) ||
-        !put_string(payload, e.evidence_sha256)) return false;
+        !put_string(payload, e.evidence_sha256) ||
+        !put_string(payload, e.evidence_source_uri)) return false;
     put_u32(payload, static_cast<std::uint32_t>(record.reward.xp));
     if (!put_string(payload, record.reward.item_id)) return false;
     put_u32(payload, static_cast<std::uint32_t>(record.reward.item_quantity));
@@ -91,7 +94,8 @@ StoreStatus decode(const std::vector<unsigned char>& payload, JournalRecord& rec
         !get_string(payload, offset, e.quest_id) ||
         !get_string(payload, offset, e.objective_id) ||
         !get_string(payload, offset, e.evidence_id) ||
-        !get_string(payload, offset, e.evidence_sha256)) return StoreStatus::invalid_record;
+        !get_string(payload, offset, e.evidence_sha256) ||
+        !get_string(payload, offset, e.evidence_source_uri)) return StoreStatus::invalid_record;
 
     std::uint32_t xp = 0;
     std::uint32_t quantity = 0;
@@ -100,11 +104,13 @@ StoreStatus decode(const std::vector<unsigned char>& payload, JournalRecord& rec
         !get_u32(payload, offset, quantity) || offset != payload.size()) {
         return StoreStatus::invalid_record;
     }
+    const auto max_int = static_cast<std::uint32_t>(std::numeric_limits<int>::max());
+    if (xp > max_int || quantity > max_int) return StoreStatus::invalid_record;
     record.reward.xp = static_cast<int>(xp);
     record.reward.item_quantity = static_cast<int>(quantity);
     if (e.event_id.empty() || e.player_id.empty() || e.quest_id.empty() ||
         e.objective_id.empty() || e.evidence_id.empty() || e.evidence_sha256.empty() ||
-        record.reward.xp < 0 || record.reward.item_quantity < 0 ||
+        e.evidence_source_uri.empty() || record.reward.xp < 0 || record.reward.item_quantity < 0 ||
         (record.reward.item_quantity > 0 && record.reward.item_id.empty())) {
         return StoreStatus::invalid_record;
     }

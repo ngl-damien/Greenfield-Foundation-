@@ -24,6 +24,7 @@ public:
     const std::string& subject_id() const noexcept { return subject_id_; }
     const std::string& scope_id() const noexcept { return scope_id_; }
     const std::string& artifact_sha256() const noexcept { return artifact_sha256_; }
+    const std::string& source_uri() const noexcept { return source_uri_; }
 
 private:
     explicit VerifiedEvidence(const EvidenceCandidate& candidate);
@@ -31,6 +32,7 @@ private:
     std::string subject_id_;
     std::string scope_id_;
     std::string artifact_sha256_;
+    std::string source_uri_;
     friend class EvidenceVerifier;
 };
 
@@ -80,6 +82,7 @@ struct ActivityEvent {
     std::string objective_id;
     std::string evidence_id;
     std::string evidence_sha256;
+    std::string evidence_source_uri;
 };
 
 struct JournalRecord {
@@ -95,6 +98,8 @@ enum class StoreStatus {
     truncated_record,
     checksum_mismatch,
     invalid_record,
+    evidence_verifier_unavailable,
+    evidence_verification_failed,
     record_too_large,
     io_error
 };
@@ -145,7 +150,8 @@ struct PlayerProjection {
 
 class EventLedger {
 public:
-    explicit EventLedger(const QuestCatalog& catalog, EventStore* store = nullptr);
+    explicit EventLedger(const QuestCatalog& catalog, EventStore* store = nullptr,
+                         const EvidenceVerifier* evidence_verifier = nullptr);
     AppendStatus append(const ActivityEvent& event, const VerifiedEvidence& evidence);
     PlayerProjection project(const std::string& player_id) const;
     std::size_t size() const noexcept { return events_.size(); }
@@ -155,6 +161,7 @@ private:
     StoreStatus restore();
     const QuestCatalog& catalog_;
     EventStore* store_;
+    const EvidenceVerifier* evidence_verifier_;
     StoreStatus restore_status_ = StoreStatus::ok;
     std::vector<JournalRecord> events_;
     std::map<std::string, ActivityEvent> by_event_id_;

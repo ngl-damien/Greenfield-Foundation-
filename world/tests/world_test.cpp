@@ -1,12 +1,65 @@
 #include "ngl/world.hpp"
 
 #include <cstdio>
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 using namespace ngl::world;
+
+static void require(bool condition, const char* message);
+
+static void put_u32(std::vector<unsigned char>& out, std::uint32_t value) {
+    out.push_back(static_cast<unsigned char>(value & 0xffU));
+    out.push_back(static_cast<unsigned char>((value >> 8U) & 0xffU));
+    out.push_back(static_cast<unsigned char>((value >> 16U) & 0xffU));
+    out.push_back(static_cast<unsigned char>((value >> 24U) & 0xffU));
+}
+
+static void put_string(std::vector<unsigned char>& out, const std::string& value) {
+    put_u32(out, static_cast<std::uint32_t>(value.size()));
+    out.insert(out.end(), value.begin(), value.end());
+}
+
+static std::uint32_t test_crc32(const std::vector<unsigned char>& bytes) {
+    std::uint32_t crc = 0xffffffffU;
+    for (const auto byte : bytes) {
+        crc ^= byte;
+        for (int bit = 0; bit < 8; ++bit) {
+            const std::uint32_t mask = 0U - (crc & 1U);
+            crc = (crc >> 1U) ^ (0xedb88320U & mask);
+        }
+    }
+    return ~crc;
+}
+
+static void write_overflow_journal(const std::string& path) {
+    std::vector<unsigned char> payload;
+    put_u32(payload, 2U);
+    put_string(payload, "overflow-event");
+    put_string(payload, "player-1");
+    put_string(payload, "evidence-archive");
+    put_string(payload, "index-artifact");
+    put_string(payload, "overflow-evidence");
+    put_string(payload, "sha256:overflow");
+    put_string(payload, "https://evidence.invalid/overflow");
+    put_u32(payload, 0xffffffffU);
+    put_string(payload, "archive-token");
+    put_u32(payload, 1U);
+    std::vector<unsigned char> frame;
+    put_u32(frame, static_cast<std::uint32_t>(payload.size()));
+    frame.insert(frame.end(), payload.begin(), payload.end());
+    put_u32(frame, test_crc32(payload));
+    std::ofstream output(path, std::ios::binary);
+    const char magic[8] = {'N', 'G', 'L', 'W', 'A', 'L', '2', '\n'};
+    output.write(magic, sizeof(magic));
+    output.write(reinterpret_cast<const char*>(frame.data()),
+                 static_cast<std::streamsize>(frame.size()));
+    require(static_cast<bool>(output), "overflow journal fixture written");
+}
 
 static void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
@@ -43,7 +96,7 @@ int main() {
                                         "player-1", "evidence-archive/index-artifact");
     require(proof1.has_value(), "first evidence receipt is valid");
     const ActivityEvent first{"event-1", "player-1", "evidence-archive", "index-artifact",
-                              proof1->evidence_id(), proof1->artifact_sha256()};
+                              proof1->evidence_id(), proof1->artifact_sha256(), proof1->source_uri()};
     require(ledger.append(first, *proof1) == AppendStatus::accepted, "first event accepted");
     require(ledger.append(first, *proof1) == AppendStatus::replayed, "same event replay is idempotent");
     require(ledger.size() == 1, "replay does not duplicate ledger entry");
@@ -80,7 +133,7 @@ int main() {
                                         "player-1", "evidence-archive/cross-check-source");
     require(proof2.has_value(), "second objective evidence receipt is valid");
     const ActivityEvent second{"event-2", "player-1", "evidence-archive", "cross-check-source",
-                               proof2->evidence_id(), proof2->artifact_sha256()};
+                               proof2->evidence_id(), proof2->artifact_sha256(), proof2->source_uri()};
     require(ledger.append(second, *proof2) == AppendStatus::accepted, "second objective accepted");
     projection = ledger.project("player-1");
     require(projection.xp == 65, "XP is the sum of accepted catalog rewards");
@@ -94,7 +147,7 @@ int main() {
     std::remove(journal_path.c_str());
     {
         FileEventStore store(journal_path);
-        EventLedger persistent(catalog, &store);
+        EventLedger persistent(catalog, &store, &verifier);
         require(persistent.restore_status() == StoreStatus::ok, "new journal starts empty");
         require(persistent.append(first, *proof1) == AppendStatus::accepted,
                 "first journal event is accepted");
@@ -104,7 +157,7 @@ int main() {
     }
     {
         FileEventStore reopened_store(journal_path);
-        EventLedger recovered(catalog, &reopened_store);
+        EventLedger recovered(catalog, &reopened_store, &verifier);
         require(recovered.restore_status() == StoreStatus::ok, "journal reopens cleanly");
         require(recovered.size() == 2, "both accepted events recover");
         const auto recovered_projection = recovered.project("player-1");
@@ -116,6 +169,43 @@ int main() {
         require(recovered.append(first, *proof1) == AppendStatus::replayed,
                 "recovered event ID remains idempotent");
         require(recovered.size() == 2, "replay after restart adds no event");
+    }
+
+    // Restoring a non-empty journal without a verifier fails closed.
+    {
+        FileEventStore no_verifier_store(journal_path);
+        EventLedger no_verifier(catalog, &no_verifier_store);
+        require(no_verifier.restore_status() == StoreStatus::evidence_verifier_unavailable,
+                "restoration without an evidence verifier is unavailable");
+        require(no_verifier.size() == 0 && no_verifier.project("player-1").xp == 0,
+                "journal without verifier exposes no progression");
+    }
+
+    // A forged record with a valid CRC still cannot restore if the evidence policy rejects it.
+    {
+        const std::string forged_path = "ngl-world-runtime-forged-test.wal";
+        std::remove(forged_path.c_str());
+        FileEventStore forged_store(forged_path);
+        auto forged_event = first;
+        forged_event.evidence_source_uri = "https://attacker.invalid/forged";
+        require(forged_store.append({forged_event, {25, "archive-token", 1}}) == StoreStatus::ok,
+                "forged-but-well-formed journal frame is written with a valid CRC");
+        EventLedger forged_recovery(catalog, &forged_store, &verifier);
+        require(forged_recovery.restore_status() == StoreStatus::evidence_verification_failed,
+                "restoration re-runs the evidence policy and rejects the forged source");
+        require(forged_recovery.size() == 0 && forged_recovery.project("player-1").xp == 0,
+                "forged CRC-valid record cannot award restored progression");
+        std::remove(forged_path.c_str());
+    }
+
+    // A uint32 reward larger than int must be rejected before implementation-defined narrowing.
+    {
+        const std::string overflow_path = "ngl-world-runtime-overflow-test.wal";
+        write_overflow_journal(overflow_path);
+        FileEventStore overflow_store(overflow_path);
+        require(overflow_store.read_all().status == StoreStatus::invalid_record,
+                "out-of-range reward integer is rejected");
+        std::remove(overflow_path.c_str());
     }
 
     // A torn trailing frame is detected; no partial projection is exposed or appended to.
