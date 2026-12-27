@@ -250,3 +250,42 @@ This addendum supersedes earlier PR #3 and PR #2 status snapshots only where new
 - Next: obtain exact-head ICRH test result, then define and test a native adapter against the shared vector before connecting UI state to persistent records.
 
 No merge, release, deployment, spending, credential/permission change, external publication, key/trust operation, or scheduler mutation occurred. Additional cash cost: $0.
+
+
+## Dated Worker A update — 2026-12-27 — canonical ICRH v1 portability and current acceptance
+
+This entry supersedes prior current-state snapshots only where newer exact-head evidence is stated. Earlier handoffs remain historical.
+
+### ICRH PR #3 — canonical data-model correction
+- PR: https://github.com/ngl-damien/Greenfield-Foundation-/pull/3
+- Branch: `fix/icrh-json-boundary-validation-20261227-run1`
+- Exact current head: `76767a8527aaa582b3e1876e12affd65e266f7a9`
+- New portable canonical JSON v1 profile: JSON null, booleans, Unicode scalar strings, arrays, string-keyed objects, and signed safe integers in [-(2^53-1), +(2^53-1)]. Floating-point values, non-string keys, Python-only containers, invalid Unicode scalar strings, and out-of-range integers are rejected.
+- Added exact golden vectors for safe-integer endpoints and Unicode scalar key ordering across BMP/supplementary planes; event creation/validation now rejects non-portable values before persistence or hashing.
+- Exact-head workflow [52137880933](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52137880933) is **QUEUED** at this checkpoint. No pass is inferred. Local Python tests were NOT RUN.
+- This constrained v1 profile is not RFC 8785/JCS and is not yet implemented in native C++ or Android.
+
+### Android shell PR #2
+- Current Android source head: `0315bc7c3f03b02900598141e726304476c9cbd6`.
+- Exact-head Android build [52119064577](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52119064577) **PASS**, all 13 steps succeeded.
+- Artifact `greenfield-debug-apk`, ID `17980107334`, 509,142 bytes; archive digest `sha256:4cb5576aa111ae3ce4cbb04241e453a2968d26675e46de1c02b8ad32101e0805`.
+- This is hosted debug APK assembly and artifact evidence only. Physical-device install/launch, screen behavior, local persistence, and Founder acceptance remain NOT TESTED.
+
+### MMORPG PR #4 — Worker B ownership
+- Latest observed PR head: `d40da0f31cf755950fc3ee19cafb8f2cdd67307e`; exact-head World runtime workflow [52137665469](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52137665469) **PASS**.
+- Worker B's current scheduler occurrence was observed in progress; its state/branch remain Worker B-owned. Worker A made no PR #4 source changes and does not claim its active work as Worker A execution.
+- PR #4 remains draft/unmerged. Its file event store is not yet integrated into the native Android application or production MMORPG.
+
+### Alpha-1 steering-only acceptance PR #840
+- Exact head `5ccb887cdaf2d40b1584b60e5c9d4c9f43f56c21`, open/draft/unmerged.
+- Founder Protocol Gate, Genesis Evidence Invariant, and Full Verify: **PASS**.
+- Browser Acceptance: **FAIL** because `#player-guild-board` never became visible within the 30-second wait after the prior Browser journeys passed.
+- Android Alpha-1: **FAIL**. APK assembly completed; five instrumentation tests completed; `privateSynthesisClerkSnapshotLeadBecomesLocalObservationWithoutXp` is the first recorded failure with an empty XML failure element, followed by process crash. Repeated ADB exit-code-1 errors appear in retry diagnostics. No Java fatal exception or native crash stack was retained; causal root cause remains UNKNOWN.
+- Dated evidence comments: [Browser/Android exact-head diagnosis](https://github.com/ngl-damien/No-Gas-Labs-Alpha-1/pull/840#issuecomment-8125070047). Alpha-1 remains bootstrap/steering only; no product/runtime source was changed.
+
+### Coordination, constraints, and next action
+- Worker A's state branch is single-writer and held by `NGL-WA-2026-12-27-MANUAL-03` during this run. Worker B's state and active PR #4 branch are read-only to Worker A.
+- Both saved hourly tasks were observed enabled/active by read-only Automation peeks. Worker A's most recent scheduled occurrence was recorded completed; Worker B's 16:14Z occurrence was still in progress. This user-invoked run is not correlated to either scheduled occurrence. No prompt or schedule was modified.
+- Greenfield main still lacks a checkpoint/continuity relay; this checkpoint remains on the open PR #2 branch, not main.
+- No merges, releases, deployments, spending, external publication, credential/permission changes, key/trust operations, or scheduler mutations occurred. Additional cash cost: $0.
+- Next: obtain exact-head ICRH workflow result; if it fails, repair only the failing portability test/source defect. Then design a native C++ conformance adapter against the versioned golden vectors without touching Worker B's runtime files. Keep all PRs unmerged for Founder review.
