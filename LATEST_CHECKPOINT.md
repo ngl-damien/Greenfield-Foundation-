@@ -85,3 +85,17 @@ The next collaborator should rehydrate from Alpha-1's governing documents and th
 - The first workflow correction removed the explicit `packages: tools platform-tools` list, but the action defaults to requesting `tools` when `packages` is omitted. The log again reports `Failed to find package 'tools'`.
 - This is a workflow configuration failure, not a C++ compile failure. The next correction explicitly requests only the supported `platform-tools` package from the setup action; NDK, CMake, Android platform, and build-tools remain installed by the following explicit `sdkmanager` command.
 - Exact failing head: `7c563c42045eb016c0a1346c2444df804b227ef4`. No APK was produced. A subsequent exact-head run is required.
+
+
+## Dated verification addendum — native APK build accepted at CI scope
+
+- **Exact source head built:** `6aad5830d1ce3a123400dd47f2e8a5c5024df52b`.
+- **Hosted Android workflow:** [run 52115253669](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52115253669) completed with conclusion **SUCCESS**.
+- SDK setup, NDK/CMake installation, Gradle/C++17 APK assembly, checksum generation, and artifact upload all completed successfully.
+- **Workflow artifact:** `greenfield-debug-apk`, artifact ID `17979020253`, archive size 509,132 bytes. The ZIP was downloaded and inspected.
+- **Artifact ZIP SHA-256:** `3c2fbad8bb89b36ba166c60cf1233abaa10855cfed6f8330966a4968434ef888`.
+- **APK SHA-256:** `9411ac62377709bc937a041a17c96cd54f76f0a6f29119d9318c230c5f792d8d`. The checksum inside the artifact was recomputed against the extracted APK and matched exactly.
+- APK inspection confirms native libraries for `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`, plus an Android manifest and minimal DEX payload.
+- The APK was copied to the Founder-facing artifact path `/mnt/data/Greenfield-debug.apk` in the current ChatGPT working session. This is a debug prototype artifact, not a release build.
+- **Acceptance scope:** hosted compilation, packaging, checksum, and artifact upload are PASSED for the exact code head. Physical-device installation, launch, touch behavior, visual usability, persistence, and full Founder journey remain NOT TESTED.
+- The current PR branch now needs one final exact-head workflow check after this documentation-only checkpoint update. No merge, release, or deployment occurred.
