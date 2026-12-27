@@ -137,3 +137,11 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - Current `game/server.mjs` blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` imports `openDecisions()` and `loadTrustAnchor()`; the disposition status remains unavailable with `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`. The signed helper is not shown wired into live mutation.
 - PR #441 remains open/non-draft/unmerged at `3bd6db92f69044e3d54932eaf261313d1e94d79b`, based on old main `6f1a4aef...`; child PR #444 remains open/draft/unmerged at `2c7fbde260a0ab568f9522a4cde498190e4eaa53`. Both are proposal work, not mainline capability; reconcile their base ancestry before any acceptance.
 - Disposition: do not revive PR #16. Preserve Founder custody boundary. Alpha-1 is steering-only for this lane; no source edits were made there.
+
+
+### 2026-12-27 10:30 CST — final PR #5 head snapshot
+
+- PR #5 latest observed head: `478bb1b7713b1f9147b12d29fde83e79a05d445d`; exact-head Android run 52137803918 was QUEUED. Intermediate runs 52137694339 (cancelled) and 52137665469/52137658739 (queued) target older commits and are not current-head evidence.
+- PR #6 docs read-back before this append: checkpoint blob `ea00fba980caed4f417fbcec021f8a508939f910`; relay blob `3e32c5a0b7a771434732ab97c36266fac3970ce9`. Both were retrieved and their lease/security addenda were confirmed.
+- Alpha-1 Worker A lease `NGL-WA-2026-12-27-MANUAL-03` remained active. No shared state update or PR #5 source edit was made.
+- Next: await the lease owner's closeout; then re-read state and exact PR #5 head/checks before further work.
