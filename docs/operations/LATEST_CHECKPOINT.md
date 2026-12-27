@@ -101,3 +101,17 @@ This addendum supersedes only the earlier pending/queued snapshots above.
 - To avoid a single-writer violation or duplicate implementation, no update was made to Alpha-1 Worker A state/run-record files and no further edits were made to PR #5's active app branch. PR #5 is moving rapidly and should be treated as concurrently owned until that lease is released and a fresh state read confirms availability.
 - This invocation's separate docs proposal remains PR #6 on `docs/worker-a-continuity-relay-20261227-run004`; it does not modify the state branch or PR #5 source.
 - Next: the lease-owning Worker A run must complete/release its lease. A subsequent run should rehydrate from its exact run record, PR #5 current head, and latest exact-head CI before taking any app-path action.
+
+
+## Alpha-1 security-priority recheck — 2026-12-27 10:30 CST
+
+The Founder-requested PR #16 priority was challenged against live Alpha-1 evidence:
+
+- PR #16 is CLOSED and UNMERGED (head `a82eff969608caa15775408a8e71a864e2bca3c5`). PR #18 is CLOSED and MERGED at `213f3b5c7771da24b36f9ce6ebdde871d22e4602`. PR #18 is the content-preserving replacement; reviving the old PR #16 self-signing allegation would target superseded work.
+- Alpha-1 main is currently `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`.
+- Open issue #17 remains titled “Institutional cycle follow-up: founder key custody, concurrency, and stale-lock recovery.” Its body is stale in places, so current source was rechecked rather than treating its old main SHA as current.
+- Current `docs/authority/founder.pub.json` blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` explicitly says `NOT_ENROLLED`, with no public JWK or fingerprint; it states the Node-only enrollment CLI cannot generate a key and requires a platform-backed non-extractable Founder-controlled key, proof of possession, independent custody verification, and a separate Founder decision.
+- Current `game/server.mjs` blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` imports `openDecisions()` and `loadTrustAnchor()`. Its `dispositionAuthorizationStatus()` returns unavailable even for an enrolled trust anchor with `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`; APPROVE/REJECT/DEFER remain disabled. The signed authority helper is not shown wired into the live mutation boundary.
+- Current `src/authority/decision.js` blob `136a20739e9a619096443d89d3d8ff3b4053297b` contains host trust/nonce-ledger controls, but the runtime remains fail-closed until Founder trust enrollment and live route integration.
+- PR #441 remains open/non-draft/unmerged at `3bd6db92f69044e3d54932eaf261313d1e94d79b`, based on older Alpha-1 main `6f1a4aefb87334ddad359af12f754505965e29a5`; PR #444 remains open/draft/unmerged at `2c7fbde260a0ab568f9522a4cde498190e4eaa53`, based on #441. These are proposals, not integrated capability, and need ancestry reconciliation against current main before any acceptance.
+- Alpha-1 is the transition/steering control plane for these hourly lanes. No Alpha-1 product/source changes were made. The current security boundary is a Founder-controlled enrollment and live signed-route integration problem, not the obsolete PR #16 self-signing defect.
