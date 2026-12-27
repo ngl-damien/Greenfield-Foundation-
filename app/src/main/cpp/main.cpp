@@ -210,15 +210,15 @@ void draw_world_map(Surface& s, const AppState& state, int unit) {
             if (neighbor->row == position->row) {
                 const int left = std::min(center_x(position->column),
                                           center_x(neighbor->column));
-                const int width = std::abs(center_x(position->column) -
-                                           center_x(neighbor->column));
+                const int width = std::max(center_x(position->column), center_x(neighbor->column)) -
+                                 std::min(center_x(position->column), center_x(neighbor->column));
                 s.rect(left, center_y(position->row) - unit,
                        width, 2 * unit, LINE);
             } else {
                 const int top_y = std::min(center_y(position->row),
                                            center_y(neighbor->row));
-                const int height = std::abs(center_y(position->row) -
-                                            center_y(neighbor->row));
+                const int height = std::max(center_y(position->row), center_y(neighbor->row)) -
+                                  std::min(center_y(position->row), center_y(neighbor->row));
                 s.rect(center_x(position->column) - unit, top_y,
                        2 * unit, height, LINE);
             }
