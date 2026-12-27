@@ -423,6 +423,89 @@ class ICRHTests(unittest.TestCase):
             with SQLiteEventLedger(path) as reopened:
                 self.assertEqual(reopened.events(), [item])
 
+    def test_sqlite_concurrent_connections_deduplicate_same_package_ingestion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "concurrent-ingest.sqlite3")
+            package = seal_package([
+                event(event_id="88888888-8888-4888-8888-888888888888"),
+                event("note.recorded", {"note": "shared import"},
+                      event_id="99999999-9999-4999-8999-999999999999"),
+            ])
+            with SQLiteEventLedger(path):
+                pass
+            barrier = Barrier(2)
+
+            def ingest_from_independent_connection():
+                with SQLiteEventLedger(path) as ledger:
+                    barrier.wait(timeout=3)
+                    return ledger.ingest(package)
+
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [
+                    executor.submit(ingest_from_independent_connection)
+                    for _ in range(2)
+                ]
+                results = [future.result(timeout=10) for future in futures]
+
+            self.assertCountEqual(
+                results,
+                [{"added": 2, "duplicates": 0},
+                 {"added": 0, "duplicates": 2}],
+            )
+            with SQLiteEventLedger(path) as reopened:
+                self.assertEqual(
+                    reopened.events(),
+                    [item["event"] for item in package["events"]],
+                )
+
+    def test_sqlite_concurrent_conflicting_package_imports_are_atomic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "concurrent-collision.sqlite3")
+            shared_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+            package_a = seal_package([
+                event(payload={"claim": "writer A"}, event_id=shared_id),
+                event("note.recorded", {"note": "A companion"},
+                      event_id="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
+            ])
+            package_b = seal_package([
+                event(payload={"claim": "writer B"}, event_id=shared_id),
+                event("note.recorded", {"note": "B companion"},
+                      event_id="cccccccc-cccc-4ccc-8ccc-cccccccccccc"),
+            ])
+            with SQLiteEventLedger(path):
+                pass
+            barrier = Barrier(2)
+
+            def ingest_from_independent_connection(package):
+                with SQLiteEventLedger(path) as ledger:
+                    barrier.wait(timeout=3)
+                    try:
+                        return ledger.ingest(package)
+                    except ICRHError as exc:
+                        return str(exc)
+
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [
+                    executor.submit(ingest_from_independent_connection, package_a),
+                    executor.submit(ingest_from_independent_connection, package_b),
+                ]
+                results = [future.result(timeout=10) for future in futures]
+
+            accepted = [result for result in results if isinstance(result, dict)]
+            rejected = [result for result in results if isinstance(result, str)]
+            self.assertEqual(len(accepted), 1)
+            self.assertEqual(accepted[0], {"added": 2, "duplicates": 0})
+            self.assertEqual(len(rejected), 1)
+            self.assertIn("event_id collision", rejected[0])
+
+            with SQLiteEventLedger(path) as reopened:
+                persisted = reopened.events()
+            accepted_events = [
+                [item["event"] for item in package["events"]]
+                for package in (package_a, package_b)
+            ]
+            self.assertIn(persisted, accepted_events)
+
     def test_sqlite_rejects_newer_unknown_schema(self):
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "future.sqlite3")
