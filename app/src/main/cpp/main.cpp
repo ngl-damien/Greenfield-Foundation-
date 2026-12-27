@@ -1,8 +1,10 @@
 #include <android_native_app_glue.h>
+#include <jni.h>
 #include <android/log.h>
 #include <android/native_window.h>
 #include <android/input.h>
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -11,6 +13,9 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 
 namespace {
+std::atomic<bool> g_store_ready{false};
+std::atomic<bool> g_last_event_saved{false};
+
 constexpr uint32_t BG = 0xFF0C0D0B;
 constexpr uint32_t PANEL = 0xFF141512;
 constexpr uint32_t INK = 0xFFE8E6DC;
@@ -72,6 +77,40 @@ struct Surface {
     }
 };
 
+bool record_navigation(android_app* app, const char* screen) {
+    if (!app || !app->activity || !app->activity->vm || !app->activity->clazz) return false;
+    JavaVM* vm = app->activity->vm;
+    JNIEnv* env = nullptr;
+    bool detach = false;
+    const jint state = vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+    if (state == JNI_EDETACHED) {
+        if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return false;
+        detach = true;
+    } else if (state != JNI_OK) {
+        return false;
+    }
+
+    bool saved = false;
+    jclass activityClass = env->GetObjectClass(app->activity->clazz);
+    jmethodID method = activityClass
+            ? env->GetMethodID(activityClass, "recordNavigation", "(Ljava/lang/String;)Z")
+            : nullptr;
+    jstring screenValue = method ? env->NewStringUTF(screen) : nullptr;
+    if (method && screenValue) {
+        const jboolean result = env->CallBooleanMethod(
+                app->activity->clazz, method, screenValue);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        } else {
+            saved = result == JNI_TRUE;
+        }
+    }
+    if (screenValue) env->DeleteLocalRef(screenValue);
+    if (activityClass) env->DeleteLocalRef(activityClass);
+    if (detach) vm->DetachCurrentThread();
+    return saved;
+}
+
 void draw(android_app* app, int page) {
     if (!app->window) return;
     ANativeWindow_Buffer buffer{};
@@ -104,7 +143,9 @@ void draw(android_app* app, int page) {
     const int footerY = s.height - 54 * unit;
     s.rect(0, footerY, s.width, 54 * unit, PANEL);
     s.text(pad, footerY + 10 * unit, "FOUNDATION BUILD 0.1.0", unit, MUTED);
-    s.text(pad, footerY + 28 * unit, "STATE: LOCAL / NO NETWORK", unit, ACCENT);
+    const char* storeStatus = !g_store_ready.load() ? "STORE UNAVAILABLE"
+            : (g_last_event_saved.load() ? "STORE READY - EVENT SAVED" : "STORE READY - EMPTY");
+    s.text(pad, footerY + 28 * unit, storeStatus, unit, ACCENT);
     ANativeWindow_unlockAndPost(app->window);
 }
 
@@ -119,11 +160,23 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
     const int step = 78 * unit;
     const int index = static_cast<int>((y - top) / step);
     if (index >= 0 && index < 3 && y >= top) {
+        static const char* screens[] = {
+            "FOUNDER_CHAMBER", "EVIDENCE_ARCHIVE", "AI_WORKBENCH"
+        };
         app->userData = reinterpret_cast<void*>(static_cast<intptr_t>(index));
+        const bool saved = g_store_ready.load() && record_navigation(app, screens[index]);
+        g_last_event_saved.store(saved);
         draw(app, index);
     }
     return 1;
 }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nogaslabs_greenfield_GreenfieldActivity_nativeSetStoreReady(
+        JNIEnv*, jclass, jboolean ready) {
+    g_store_ready.store(ready == JNI_TRUE);
+    if (!ready) g_last_event_saved.store(false);
 }
 
 void android_main(android_app* app) {
