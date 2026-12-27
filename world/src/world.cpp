@@ -144,9 +144,12 @@ AppendStatus EventLedger::append(const ActivityEvent& event, const VerifiedEvide
     if (consumed_evidence_ids_.count(event.evidence_id)) return AppendStatus::evidence_mismatch;
 
     const JournalRecord record{event, objective->reward};
-    if (store_ && store_->append(record) != StoreStatus::ok) {
-        restore_status_ = StoreStatus::io_error;
-        return AppendStatus::storage_error;
+    if (store_) {
+        const auto stored = store_->append(record);
+        if (stored != StoreStatus::ok) {
+            restore_status_ = stored;
+            return AppendStatus::storage_error;
+        }
     }
     events_.push_back(record);
     by_event_id_.emplace(event.event_id, event);
