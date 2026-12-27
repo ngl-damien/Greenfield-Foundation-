@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -253,3 +254,154 @@ class EventLedger:
             "claim_status_promotion": "none",
             "limitation": "Reconstruction completeness does not establish claim truth.",
         }
+
+
+class SQLiteEventLedger(EventLedger):
+    """Durable, append-only SQLite ledger.
+
+    SQLite transactions serialize writers and make package ingestion atomic.
+    WAL plus synchronous=FULL requests durable commits from SQLite; this is
+    local-process persistence, not authenticated or privileged-attacker-proof
+    storage. The database must be protected by the host application's storage
+    boundary. One instance is intended for use from one thread.
+    """
+
+    DATABASE_VERSION = 1
+
+    def __init__(self, path: str) -> None:
+        self._connection = sqlite3.connect(path, timeout=5.0, isolation_level=None)
+        self._closed = False
+        try:
+            self._connection.execute("PRAGMA busy_timeout = 5000")
+            self._connection.execute("PRAGMA journal_mode = WAL")
+            self._connection.execute("PRAGMA synchronous = FULL")
+            version = self._connection.execute("PRAGMA user_version").fetchone()[0]
+            if version > self.DATABASE_VERSION:
+                raise ICRHError("SQLite ledger schema is newer than this implementation")
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS events (
+                    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                    event_id TEXT NOT NULL UNIQUE,
+                    event_json TEXT NOT NULL,
+                    event_sha256 TEXT NOT NULL
+                )
+                """
+            )
+            self._connection.execute(f"PRAGMA user_version = {self.DATABASE_VERSION}")
+        except Exception:
+            self._connection.close()
+            self._closed = True
+            raise
+
+    def _ensure_open(self) -> None:
+        if self._closed:
+            raise ICRHError("SQLite ledger is closed")
+
+    @staticmethod
+    def _decode_row(row: tuple[str, str]) -> dict[str, Any]:
+        event_json, stored_digest = row
+        try:
+            event = json.loads(event_json)
+            validate_event(event)
+            if canonical(event).decode("utf-8") != event_json or digest(event) != stored_digest:
+                raise ICRHError("Stored event integrity check failed")
+            return event
+        except (json.JSONDecodeError, UnicodeDecodeError, TypeError, ValueError):
+            raise ICRHError("Stored event is malformed or failed integrity validation") from None
+
+    def append(self, event: dict[str, Any]) -> str:
+        self._ensure_open()
+        validate_event(event)
+        event_json = canonical(event).decode("utf-8")
+        event_digest = digest(event)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            row = self._connection.execute(
+                "SELECT event_json, event_sha256 FROM events WHERE event_id = ?",
+                (event["event_id"],),
+            ).fetchone()
+            if row is not None:
+                existing = self._decode_row(row)
+                if canonical(existing).decode("utf-8") == event_json:
+                    self._connection.execute("COMMIT")
+                    return "duplicate-no-op"
+                raise ICRHError("event_id collision: same ID, different content")
+            self._connection.execute(
+                "INSERT INTO events(event_id, event_json, event_sha256) VALUES (?, ?, ?)",
+                (event["event_id"], event_json, event_digest),
+            )
+            self._connection.execute("COMMIT")
+            return "appended"
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise ICRHError("SQLite ledger write failed") from exc
+        except Exception:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+
+    def ingest(self, package: dict[str, Any]) -> dict[str, int]:
+        self._ensure_open()
+        verify_package(package)
+        incoming = [item["event"] for item in package["events"]]
+        added = 0
+        duplicates = 0
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            # Validate every collision before inserting anything.
+            for event in incoming:
+                row = self._connection.execute(
+                    "SELECT event_json, event_sha256 FROM events WHERE event_id = ?",
+                    (event["event_id"],),
+                ).fetchone()
+                if row is not None:
+                    existing = self._decode_row(row)
+                    if canonical(existing) != canonical(event):
+                        raise ICRHError("event_id collision: package not ingested")
+                    duplicates += 1
+            for event in incoming:
+                row = self._connection.execute(
+                    "SELECT 1 FROM events WHERE event_id = ?", (event["event_id"],)
+                ).fetchone()
+                if row is not None:
+                    continue
+                event_json = canonical(event).decode("utf-8")
+                self._connection.execute(
+                    "INSERT INTO events(event_id, event_json, event_sha256) VALUES (?, ?, ?)",
+                    (event["event_id"], event_json, digest(event)),
+                )
+                added += 1
+            self._connection.execute("COMMIT")
+            return {"added": added, "duplicates": duplicates}
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise ICRHError("SQLite package ingestion failed") from exc
+        except Exception:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+
+    def events(self) -> list[dict[str, Any]]:
+        self._ensure_open()
+        try:
+            rows = self._connection.execute(
+                "SELECT event_json, event_sha256 FROM events ORDER BY sequence"
+            ).fetchall()
+            return [self._decode_row(row) for row in rows]
+        except sqlite3.Error as exc:
+            raise ICRHError("SQLite ledger read failed") from exc
+
+    def close(self) -> None:
+        if not self._closed:
+            self._connection.close()
+            self._closed = True
+
+    def __enter__(self) -> "SQLiteEventLedger":
+        self._ensure_open()
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> None:
+        self.close()
