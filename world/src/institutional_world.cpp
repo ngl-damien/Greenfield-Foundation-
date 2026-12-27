@@ -138,4 +138,72 @@ InstitutionalWorldCatalog make_ngl_institutional_world() {
     return world;
 }
 
+std::optional<InstitutionalWorldPack> make_ngl_institutional_world_pack() {
+    InstitutionalWorldPack pack;
+    pack.world = make_ngl_institutional_world();
+
+    // Objectives describe retained artifacts or demonstrations, not assertions
+    // of approval, external publication, physical travel, or task completion.
+    const std::vector<QuestDefinition> definitions = {
+        {"guild_council", {
+            {"position_brief", {15, "council-brief", 1}},
+            {"dissent_record", {20, "dissent-record", 1}}
+        }},
+        {"evidence-archive", {
+            {"index-artifact", {25, "archive-token", 1}},
+            {"cross-check-source", {40, "verified-seal", 1}}
+        }},
+        {"decision_packet", {
+            {"decision_basis_packet", {20, "decision-dossier", 1}},
+            {"counterargument_record", {25, "counterargument", 1}}
+        }},
+        {"rae_reproducibility", {
+            {"artifact_manifest", {25, "artifact-manifest", 1}},
+            {"reproduction_receipt", {35, "reproducibility-seal", 1}}
+        }},
+        {"research_dossier", {
+            {"prior_work_review", {20, "literature-map", 1}},
+            {"falsifiable_hypothesis", {30, "hypothesis-card", 1}}
+        }},
+        {"publication_draft", {
+            {"publication_draft_artifact", {15, "publication-draft", 1}},
+            {"claim_check_record", {25, "fact-check", 1}}
+        }},
+        {"moonshot_challenge", {
+            {"moonshot_proposal", {25, "moonshot-blueprint", 1}},
+            {"disconfirmation_test", {40, "challenge-mark", 1}}
+        }},
+        {"fundamentals_study", {
+            {"fundamentals_explanation", {15, "knowledge-notes", 1}},
+            {"demonstration_artifact", {30, "demonstration", 1}}
+        }},
+        {"capability_handoff", {
+            {"capability_step_record", {20, "capability-token", 1}},
+            {"handoff_evidence", {30, "handoff-kit", 1}}
+        }}
+    };
+
+    for (const auto& definition : definitions) {
+        if (!pack.quests.add(definition)) return std::nullopt;
+    }
+
+    const std::pair<const char*, const char*> bindings[] = {
+        {"guild_council", "guild_hall"},
+        {"evidence-archive", "evidence_archive"},
+        {"decision_packet", "decision_chamber"},
+        {"rae_reproducibility", "rae_workbench"},
+        {"research_dossier", "research_observatory"},
+        {"publication_draft", "town_square"},
+        {"moonshot_challenge", "moonshot_field"},
+        {"fundamentals_study", "academy"},
+        {"capability_handoff", "armor_bearer_forge"}
+    };
+    for (const auto& binding : bindings) {
+        if (!pack.world.bind_quest(pack.quests, binding.first, binding.second)) {
+            return std::nullopt;
+        }
+    }
+    return pack;
+}
+
 } // namespace ngl::world
