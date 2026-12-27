@@ -84,3 +84,14 @@ Inspect exact-head host C++ and Android build workflows for this branch. Repair 
 - Exact updated source head after the Chronicle integration and documentation commits: 08b2007111b080572a747bb94a20af0aed09a3f5. New exact-head host and Android workflow results are pending.
 - The existing PR #10 exact-head workflow passed CTest 3/3 on its own branch, but that result is not substituted for the new integrated head. The new host workflow must pass all three tests here.
 - Next: inspect the new exact-head Android build and host CTest logs; fix compile or integration failures only if reproduced. Physical device acceptance remains NOT TESTED.
+
+
+## Run 6 verification reconciliation
+
+- Code head immediately before this checkpoint update: a370cf0bac5a777fc6f9bd876a2803be2d35720c.
+- PR #11 was retargeted to main so the world runtime and native shell are one reviewable integration candidate. It is draft/open/unmerged; no merge was performed.
+- Exact-head World Runtime run 52172770937 on the earlier pre-Chronicle head 62a8fcd3c735c62e1b82c782429c6efb0d94f39f completed successfully; the job log confirms both host test executables passed 2/2. This does NOT verify the later Chronicle integration.
+- Exact-head Android build run 52172770952 on that same earlier pre-Chronicle head completed successfully, including APK assembly, checksum, and artifact upload. This does NOT verify the later Chronicle integration.
+- The Chronicle integration added three source/test files and linked the app-private journal reader to the Evidence Archive. The new exact-head host suite must pass 3/3 and the new Android build must compile the Chronicle-backed renderer before these capabilities are called hosted-verified.
+- The separate PR #10 remains open/draft and diverges from the current PR #4 head (12 commits on the Chronicle branch and 13 on current PR #4 from the merge base). This integration branch contains the selected Chronicle files on the current main-based candidate; PR #10 itself is not treated as merged.
+- The earlier PR #7 Android instrumentation failure was caused by repeated Maven Central HTTP 429 responses after the KVM permission repair succeeded. A failed-job retry was requested; its new result is pending.
