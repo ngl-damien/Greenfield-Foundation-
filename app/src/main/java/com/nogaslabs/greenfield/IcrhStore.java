@@ -307,10 +307,7 @@ public final class IcrhStore implements Closeable {
         if (items == null) throw new IllegalArgumentException("events must be an array");
         Object count = packageObject.opt("event_count");
         if (!(count instanceof Number)
-                || count.toString().indexOf('.') >= 0
-                || count.toString().indexOf('e') >= 0
-                || count.toString().indexOf('E') >= 0
-                || ((Number) count).longValue() != items.length()) {
+                || !Integer.toString(items.length()).equals(count.toString())) {
             throw new IllegalArgumentException("event_count mismatch");
         }
         JSONObject body = new JSONObject();

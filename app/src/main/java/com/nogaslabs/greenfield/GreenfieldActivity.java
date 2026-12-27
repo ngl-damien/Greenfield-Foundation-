@@ -37,10 +37,12 @@ public final class GreenfieldActivity extends NativeActivity {
 
     @Override
     protected void onDestroy() {
+        // Let NativeActivity stop its native event thread before closing the
+        // SQLite bridge it may still be calling.
+        super.onDestroy();
         if (store != null) {
             store.close();
             store = null;
         }
-        super.onDestroy();
     }
 }

@@ -3,13 +3,19 @@ package com.nogaslabs.greenfield;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -212,6 +218,61 @@ public final class IcrhStoreInstrumentedTest {
         }
         assertThrows(IcrhStore.IntegrityException.class,
                 () -> new IcrhStore(context, databaseName));
+    }
+
+    @Test
+    public void nativeWorkspaceCardTapPersistsThroughJniBridge() throws Exception {
+        context.deleteDatabase(IcrhStore.DEFAULT_DATABASE);
+        android.app.Instrumentation instrumentation =
+                InstrumentationRegistry.getInstrumentation();
+        Intent launch = new Intent(context, GreenfieldActivity.class);
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Activity activity = instrumentation.startActivitySync(launch);
+        try {
+            assertTrue(activity instanceof GreenfieldActivity);
+            View decor = activity.getWindow().getDecorView();
+            int width = decor.getWidth();
+            int height = decor.getHeight();
+            assertTrue(width > 0 && height > 0);
+            int unit = Math.max(1, Math.min(width / 180, height / 320));
+            int[] origin = new int[2];
+            decor.getLocationOnScreen(origin);
+            float x = origin[0] + width / 2.0f;
+            // Second workspace card: card top (92 + 78) units, plus half its 68-unit height.
+            float y = origin[1] + 204 * unit;
+
+            long downTime = SystemClock.uptimeMillis();
+            MotionEvent down = MotionEvent.obtain(downTime, downTime,
+                    MotionEvent.ACTION_DOWN, x, y, 0);
+            instrumentation.sendPointerSync(down);
+            down.recycle();
+            MotionEvent up = MotionEvent.obtain(downTime, downTime + 40,
+                    MotionEvent.ACTION_UP, x, y, 0);
+            instrumentation.sendPointerSync(up);
+            up.recycle();
+
+            JSONObject saved = null;
+            long deadline = SystemClock.uptimeMillis() + 5000;
+            while (SystemClock.uptimeMillis() < deadline && saved == null) {
+                SQLiteDatabase raw = context.openOrCreateDatabase(
+                        IcrhStore.DEFAULT_DATABASE, Context.MODE_PRIVATE, null);
+                try (Cursor cursor = raw.rawQuery(
+                        "SELECT event_json FROM events ORDER BY sequence DESC LIMIT 1", null)) {
+                    if (cursor.moveToFirst()) saved = new JSONObject(cursor.getString(0));
+                } finally {
+                    raw.close();
+                }
+                if (saved == null) SystemClock.sleep(50);
+            }
+            assertNotNull("Native card tap should append a local ICRH event", saved);
+            assertEquals("EVIDENCE_ARCHIVE",
+                    saved.getJSONObject("payload").getString("screen"));
+            assertEquals("android-app", saved.getJSONObject("actor").getString("id"));
+            assertEquals("external-assertion", saved.getString("provenance"));
+        } finally {
+            instrumentation.runOnMainSync(activity::finish);
+            context.deleteDatabase(IcrhStore.DEFAULT_DATABASE);
+        }
     }
 
     @Test
