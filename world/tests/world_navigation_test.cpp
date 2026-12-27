@@ -55,7 +55,7 @@ int main() {
             "a rejected jump leaves the current location unchanged");
     require(navigation->move_to("armor_bearer_forge"),
             "the player can walk from Archive to the adjacent Forge");
-    require(navigation->move_to("academy") == false,
+    require(!navigation->move_to("research_observatory"),
             "the player cannot move diagonally across the world");
     require(navigation->move_to("evidence_archive") &&
                 navigation->move_to("guild_hall"),
