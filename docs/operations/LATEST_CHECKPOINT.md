@@ -92,3 +92,12 @@ This addendum supersedes only the earlier pending/queued snapshots above.
 - The current PR #5 instrumentation suite still lacks a visible simultaneous independent-store writer race test. This remains a proposed coverage gap, not a demonstrated defect. Do not touch PR #5's active feature paths without owner coordination.
 - No local tests were run. No merge, release, deployment, spending, external publication, credential/permission change, key operation, or scheduler mutation occurred. Additional cash cost remains $0.
 - Next: poll PR #5 exact head `6f6ebc60...` run 52137634908; if it fails, inspect the exact failed step/log before selecting a repair. Keep PR #4 under Worker B ownership.
+
+
+## Dated concurrency/lease observation — 2026-12-27 10:29 CST
+
+- A fresh read of Alpha-1 `state/greenfield-transition-worker-a` returned Worker A state revision 10, blob `41a201d20879401437d3111d5c2964d2a0deb1d5`.
+- That state contains an ACTIVE lease for `NGL-WA-2026-12-27-MANUAL-03`, claimed `2026-12-27T16:26:39.510Z`, expiring `2026-12-27T17:21:39.510Z`. This run's local label is RUN-004, so the active lease is not assumed to belong to this invocation.
+- To avoid a single-writer violation or duplicate implementation, no update was made to Alpha-1 Worker A state/run-record files and no further edits were made to PR #5's active app branch. PR #5 is moving rapidly and should be treated as concurrently owned until that lease is released and a fresh state read confirms availability.
+- This invocation's separate docs proposal remains PR #6 on `docs/worker-a-continuity-relay-20261227-run004`; it does not modify the state branch or PR #5 source.
+- Next: the lease-owning Worker A run must complete/release its lease. A subsequent run should rehydrate from its exact run record, PR #5 current head, and latest exact-head CI before taking any app-path action.
