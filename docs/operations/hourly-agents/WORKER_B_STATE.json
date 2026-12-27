@@ -7,7 +7,7 @@
   "role": "Primary MMORPG gameplay, world/runtime, player capability and completion ledger",
   "state_revision": 1,
   "state_branch": "state/greenfield-transition-worker-b",
-  "transition_status": "ACTIVE_WITH_DRAFT_MORPG_RUNTIME_PR",
+  "transition_status": "ACTIVE_WITH_DRAFT_WORLD_RUNTIME_PR",
   "phase": "VERIFYING",
   "observed_on": "2026-12-27",
   "source_repository": {
@@ -40,7 +40,7 @@
   },
   "last_run": {
     "run_id": "NGL-WB-2026-12-27-AUTO-0913-05",
-    "result": "STREAMING_JOURNAL_RECOVERY_AND_APPEND_SCAN_IMPLEMENTED; EXACT_HEAD_CI_PENDING",
+    "result": "STREAMING_JOURNAL_SCANS_IMPLEMENTED; EXACT_HEAD_HOSTED_CI_PASS",
     "head": "595662583a3eb7809d33a571e5cbed44951cd14f",
     "commits": [
       "03427411b12bbabd4c95d46c6f55b1581ec7a6fb",
@@ -49,7 +49,10 @@
     ],
     "verification": {
       "workflow_run": 52128721933,
-      "status": "IN_PROGRESS_AT_LAST_OBSERVATION",
+      "status": "SUCCESS",
+      "cmake_configure": "PASS",
+      "cpp_build": "PASS",
+      "ctest": "1/1 world_runtime_tests PASS",
       "local_tests": "NOT_RUN"
     }
   },
@@ -63,5 +66,5 @@
     "NO_MULTIPLAYER_OR_DISTRIBUTED_SYNC",
     "NO_MERGE_AUTHORIZED"
   ],
-  "next_action": "Inspect exact-head CI run 52128721933 and its logs. If PASS, update the PR handoff and worker checkpoint; next game capability should connect the deterministic quest/objective catalog to actual institutional world locations and bounded NPC interactions without letting UI/model text mint progression."
+  "next_action": "Review the exact PR #4 diff and preserve the successful run. Next game capability should connect actual institutional world locations and bounded NPC interactions to quest objectives and evidence-gated projections."
 }
