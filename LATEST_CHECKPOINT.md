@@ -1,0 +1,76 @@
+# Greenfield Foundation — Latest Checkpoint
+
+**Run:** NGL-GREENFIELD-WORLD-ANDROID-2026-12-27-06  
+**Date:** 2026-12-27  
+**Role:** Worker B — native institutional world integration  
+**Status:** IMPLEMENTATION PROPOSED; EXACT-HEAD HOSTED VERIFICATION PENDING  
+**Additional cash cost:** $0
+
+## Founder objective
+
+Make No_Gas_Labs™ itself the primary playable interface: an institution with real places, quests, bounded collaborators/adversaries, evidence, research, dissent, decisions, publications, experiments, and capability progression. Keep the native Android world as the player's front door, not a dashboard skin.
+
+## Routing and authority
+
+- Alpha-1 is the steering/bootstrap control plane for this scheduled worker; Greenfield Foundation is the substantive MMORPG work target.
+- The exact Alpha-1 routing directive and manifest identify this run as Worker B by the saved task title.
+- No merge, release, deployment, external publication, spending, credential/permission change, scheduler change, key/trust operation, or protected action is authorized or performed.
+- The world screen is read-only. No XP, inventory, quest completion, evidence, authority, or canonical world state is created by browsing.
+
+## Verified baseline
+
+- Greenfield main: a3af93c3d77300e418a844014c61de9c30c3c58a.
+- PR #4 — institutional world runtime: exact head bfff8eb4dc75471aeed7d4b1e82ab55283e1c423, open/draft/unmerged. Its C++17 host workflow [52166852730](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52166852730) passed CMake Release configuration, build, and CTest 2/2.
+- PR #10 — non-progression Chronicle: exact head 12ad063f03906bdc79d657254ad999662d27adc6, open/draft/unmerged, based on an earlier PR #4 head 27bfb16272929e6ec7741ab6a30901f57eacc8fd. Push workflow [52166762232](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52166762232) passed CMake/C++17 and CTest 3/3. It is not yet integrated with the current PR #4 head or Android renderer.
+- PR #2 — native shell: exact head f99a3b5d4dc0178254c82b7500926fa5062c2070, open/non-draft/unmerged. Android build [52138786742](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52138786742) passed APK assembly/checksum/upload; no physical-device acceptance.
+- PR #5 — Android SQLite bridge: exact head f6019e02a2aa2070c361b809abfca3122ccdfa03, open/draft/unmerged. Reference tests [52139214418](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139214418) passed; Android [52139214430](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139214430) failed during instrumentation setup due Maven Central HTTP 429 rate limiting (job logs inspected). The separate PR #7 KVM fix [52139857189](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139857189) successfully booted the emulator but failed during dependency resolution with multiple Maven HTTP 429 responses. This is a transient external rate-limit failure, not evidence of an application test failure.
+- Greenfield PROJECT_MANAGER.md and LATEST_CHECKPOINT.md were absent on main; this branch establishes the first current checkpoint. No Greenfield continuity relay was present in the root listing.
+
+## Work performed
+
+- Recovered the existing C++17 NativeActivity shell and APK workflow from PR #2 without importing its divergent branch history.
+- Linked the Android CMake project to the existing world/ngl_world_runtime library from PR #4.
+- Added NGL_WORLD_BUILD_TESTS to keep host test executables out of the Android device build while preserving default host CTest behavior.
+- Replaced the three native placeholder workspace cards with a touch-operated 3-by-3 institutional map generated directly from make_ngl_institutional_world_pack().
+- Added location inspection showing institutional function, description, catalog quest objectives/reward metadata, and bounded NPC collaborator/adversary roles.
+- Added Android Back/top-bar return navigation.
+- Documented the native slice and its non-progression boundary in the README and world runtime guide.
+
+## Exact source
+
+- Parent PR #4 branch: feat/world-runtime-evidence-progression-20261227-wayfinder.
+- Exact parent base: bfff8eb4dc75471aeed7d4b1e82ab55283e1c423.
+- Feature PR: #11, draft/open/unmerged at initial creation; head b3bbd8db331f256826a4c2de268c0dbb98523c32.
+- Work branch for push-triggered verification: work/native-institutional-world-20261227-run06.
+- Changed paths in the feature PR: Android workflow, root README, Android Gradle/manifest/C++ source/CMake, root Gradle configuration, world CMake, and world README.
+
+## Verification
+
+- Exact branch ancestry comparison against PR #4 base: 11 commits ahead / 0 behind; merge base exactly equals the declared PR #4 head.
+- Source files were fetched back from GitHub after writes.
+- Host C++17 and Android APK exact-head workflows: pending for this new candidate.
+- Local CMake/Gradle/Android build: NOT RUN in this connector session.
+- Physical Android installation/touch acceptance: NOT TESTED.
+
+## Known limitations and blockers
+
+- The map is a read-only exploration slice, not yet a complete playable loop.
+- No local durable player state, event submission, evidence verifier, quest completion, XP, inventory, skills, offline synchronization, or multiplayer is connected to the Android view.
+- Chronicle PR #10 is not integrated into the current PR #4 head or Android renderer.
+- Android device behavior and physical Founder acceptance remain untested.
+- Maven Central HTTP 429 rate limiting has blocked a recent Android instrumentation attempt; retry only after rate limiting subsides.
+
+## Next action
+
+Inspect exact-head host C++ and Android build workflows for this branch. Repair any reproduced compiler/integration failure without weakening tests. Then connect a real local event/evidence flow only after the storage and verifier boundaries are available; keep inspection read-only until then.
+
+## Self-audit
+
+- **Relevance:** replaces the native workspace placeholder with the institutional world as the primary screen.
+- **Initiative:** reuses the tested world catalog and recovered native shell rather than creating duplicate domain definitions.
+- **Execution:** native map, detail inspection, touch navigation, CMake linkage, and checkpoint were implemented.
+- **Verification:** source read-back and ancestry are verified; exact-head hosted CI and physical-device behavior remain pending.
+- **Leverage:** one domain catalog now serves host tests and native rendering.
+- **Continuity:** exact base/head, PR dependency, test evidence, failure history, limits, and next action are preserved here.
+
+**Founder authority remains with Damien Featherstone.**
