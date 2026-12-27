@@ -118,3 +118,12 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - Reinspection confirms PR #5 remains active and has no visible independent-store writer race test. This is a candidate coverage gap only; no runtime defect is claimed and no competing code was created.
 - No local tests, merge, release, deployment, spending, external publication, credential/permission change, key operation, or scheduler mutation. $0 additional cost.
 - Next: poll 52137634908 at exact head `6f6ebc60...`; inspect and diagnose any failure before proposing a fix. Preserve Worker B ownership of PR #4 and coordinate before touching PR #5 app paths.
+
+
+### 2026-12-27 10:29 CST — single-writer lease collision
+
+- Fresh Alpha-1 Worker A state read: revision 10, blob `41a201d20879401437d3111d5c2964d2a0deb1d5`; lease is ACTIVE for `NGL-WA-2026-12-27-MANUAL-03`, claimed 16:26:39.510Z, expiry 17:21:39.510Z.
+- This invocation's local run label is RUN-004, not MANUAL-03. Do not assume lease ownership or overwrite the single-writer state. No Alpha-1 Worker A state/run-record update was made.
+- PR #5 has continued to move; treat its native Android integration branch as concurrently owned until the active lease is released and a fresh read establishes the exact current owner/head.
+- PR #6 remains this invocation's separate documentation-only proposal branch; it does not touch PR #5 source or the Alpha-1 state branch.
+- Next: wait for/rehydrate from the lease-owning Worker A run's completion record, then inspect PR #5 current head and exact-head CI before any further app-path changes.
