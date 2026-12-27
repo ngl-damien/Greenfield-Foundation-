@@ -526,13 +526,19 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
                 const auto page = ngl::world::chronicle_page(
                     records.size(), state->history_page, 2U);
                 const auto layout = archive_layout(height, unit);
-                if (y >= layout.controls_top) {
-                    if (x < width / 3 && page.has_previous()) {
+                const int pad = 12 * unit;
+                const int button_width = std::max(66 * unit, width / 4);
+                if (y >= layout.controls_top &&
+                    y < layout.controls_top + 34 * unit) {
+                    if (x >= pad && x < pad + button_width &&
+                        page.has_previous()) {
                         state->history_page = page.page_index - 1U;
-                    } else if (x >= (2 * width) / 3 && page.has_next()) {
+                    } else if (x >= width - pad - button_width &&
+                               x < width - pad && page.has_next()) {
                         state->history_page = page.page_index + 1U;
                     }
-                } else if (y >= layout.list_top && page.page_count > 0U) {
+                } else if (y >= layout.list_top &&
+                           y < layout.controls_top && page.page_count > 0U) {
                     const int first_bottom = layout.list_top + layout.row_height;
                     std::size_t row = kNoHistoryRecord;
                     if (y < first_bottom) {
