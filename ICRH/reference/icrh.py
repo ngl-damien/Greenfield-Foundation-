@@ -314,6 +314,9 @@ def _enable_wal_with_bounded_lock_retry(connection: sqlite3.Connection) -> None:
             if not is_busy or remaining <= 0:
                 raise
             time.sleep(min(delay, remaining))
+            # Do not issue another SQLite call if backoff consumed the retry budget.
+            if time.monotonic() >= deadline:
+                raise
             delay = min(delay * 2, 0.25)
 
 
