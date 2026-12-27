@@ -47,6 +47,19 @@ jobs:
           avdmanager list avd
           "$ANDROID_HOME/emulator/emulator" -list-avds | tee /tmp/ngl-avds.txt
           grep -Fx "ngl-ci" /tmp/ngl-avds.txt
+      - name: Enable KVM access for the ephemeral runner
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::The x86_64 Android emulator requires /dev/kvm, but this runner does not expose it."
+            exit 1
+          fi
+          sudo chown "$(id -un)" /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::The runner still cannot read and write /dev/kvm after the ownership adjustment."
+            ls -l /dev/kvm
+            exit 1
+          fi
+          ls -l /dev/kvm
       - name: Start Android test emulator
         run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd ngl-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > /tmp/ngl-emulator.log 2>&1 &
