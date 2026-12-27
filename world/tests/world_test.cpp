@@ -126,6 +126,7 @@ int main() {
     duplicate_objective.event_id = "event-duplicate-objective";
     duplicate_objective.evidence_id = proof1b->evidence_id();
     duplicate_objective.evidence_sha256 = proof1b->artifact_sha256();
+    duplicate_objective.evidence_source_uri = proof1b->source_uri();
     require(ledger.append(duplicate_objective, *proof1b) == AppendStatus::objective_already_completed,
             "completed objective cannot award twice");
 

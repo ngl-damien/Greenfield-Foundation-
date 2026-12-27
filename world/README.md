@@ -14,14 +14,14 @@ This is a bounded C++17 domain core for the MMORPG lane. It is not a complete MM
 
 ## Journal format and recovery
 
-The file starts with the eight-byte `NGLWAL2\n` marker. Each record is length-prefixed and contains a versioned payload plus CRC32. The version-2 record payload contains event identity, player, quest/objective, evidence ID/digest/source URI, and the reward resolved from the quest catalog.
+The file starts with the eight-byte `NGLWAL2\n` marker. Each record is length-prefixed and contains a versioned payload plus CRC32. The version-2 record payload contains event identity, player, quest/objective, evidence ID/digest/source URI, and the reward resolved from the quest catalog. Version 1 records are rejected rather than interpreted under the new evidence-source contract.
 
 Recovery validates the complete journal before publishing any projection. It rejects unknown quests/objectives, reward/catalog mismatches, duplicate event IDs, reused evidence IDs, duplicate player-objective completions, unsupported record versions, checksum failures, and incomplete trailing frames. It does not silently truncate or repair a damaged file; manual recovery/migration must preserve the original artifact and explicitly decide how to handle the damaged tail.
 
 ## Important limits
 
 - CRC32 detects accidental corruption; it is not a cryptographic signature, authenticity proof, or tamper-proof seal.
-- Restoring an accepted local journal does not independently re-fetch or re-authenticate the original evidence artifacts. The journal re-runs the injected verifier policy on restore; the policy must independently retrieve and verify each artifact. The included test policy is only a fixture, not a production trust anchor. Production use still needs a protected storage boundary, authenticated actors, independently verifiable evidence receipts, and a documented recovery/authority policy.
+- The journal itself does not fetch artifacts. Restore delegates revalidation to the injected evidence-verifier policy, which must independently retrieve each source artifact and verify its identity, scope, and digest before progress is reconstructed. The included test policy is only a fixture, not a production trust anchor. Production use still needs a protected storage boundary, authenticated actors, independently verifiable evidence receipts, and a documented recovery/authority policy.
 - The standard-library writer calls `flush()` but does not promise `fsync`-level power-loss durability or cross-process locking. A crash during append can leave a torn tail; current behavior fails closed rather than guessing.
 - The verifier is an injected policy interface, not a cryptographic trust anchor. The test policy is a fixture, not production evidence verification.
 - The journal is a single local file; distributed synchronization, encryption, anti-cheat, and Android lifecycle integration are not implemented.
