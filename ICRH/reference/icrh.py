@@ -40,6 +40,18 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def validate_aware_timestamp(value: Any, field_name: str) -> None:
+    """Require an ISO-8601 timestamp with an explicit UTC offset."""
+    if not isinstance(value, str):
+        raise ICRHError(f"{field_name} must be a timezone-aware ISO-8601 timestamp")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        raise ICRHError(f"{field_name} must be a timezone-aware ISO-8601 timestamp") from None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ICRHError(f"{field_name} must include an explicit UTC offset")
+
+
 def new_event(event_type: str, actor_id: str, actor_kind: str,
               provenance: str, payload: dict[str, Any],
               *, event_id: str | None = None,
@@ -77,26 +89,21 @@ def validate_event(event: dict[str, Any]) -> None:
     if not isinstance(event["provenance"], str) or event["provenance"] not in PROVENANCE:
         raise ICRHError("Unknown provenance class")
     if not isinstance(event["actor"], dict) or not all(
-        isinstance(event["actor"].get(k), str) and event["actor"][k]
+        isinstance(event["actor"].get(k), str) and event["actor"][k].strip()
         for k in ("id", "kind")
     ):
         raise ICRHError("actor requires non-empty id and kind")
     if not isinstance(event["payload"], dict):
         raise ICRHError("payload must be an object")
     if not isinstance(event["links"], list) or not all(
-        isinstance(x, str) for x in event["links"]
+        isinstance(x, str) and x.strip() for x in event["links"]
     ):
-        raise ICRHError("links must be a list of strings")
+        raise ICRHError("links must be a list of non-empty strings")
     if not isinstance(event["evidence_refs"], list) or not all(
-        isinstance(x, str) for x in event["evidence_refs"]
+        isinstance(x, str) and x.strip() for x in event["evidence_refs"]
     ):
-        raise ICRHError("evidence_refs must be a list of strings")
-    try:
-        if not isinstance(event["occurred_at"], str):
-            raise ValueError
-        datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00"))
-    except (ValueError, AttributeError):
-        raise ICRHError("occurred_at must be an ISO-8601 timestamp") from None
+        raise ICRHError("evidence_refs must be a list of non-empty strings")
+    validate_aware_timestamp(event["occurred_at"], "occurred_at")
     if event["event_type"] == "action.state_changed":
         state = event["payload"].get("state")
         if not isinstance(state, str) or state not in ACTION_STATES:
@@ -140,12 +147,7 @@ def verify_package(package: dict[str, Any]) -> dict[str, Any]:
     body = {k: v for k, v in package.items() if k != "package_sha256"}
     if digest(body) != package["package_sha256"]:
         raise ICRHError("Package checksum mismatch")
-    if not isinstance(package["created_at"], str):
-        raise ICRHError("created_at must be an ISO-8601 timestamp")
-    try:
-        datetime.fromisoformat(package["created_at"].replace("Z", "+00:00"))
-    except (ValueError, AttributeError):
-        raise ICRHError("created_at must be an ISO-8601 timestamp") from None
+    validate_aware_timestamp(package["created_at"], "created_at")
     if not isinstance(package["events"], list):
         raise ICRHError("events must be a list")
     if isinstance(package["event_count"], bool) or not isinstance(package["event_count"], int) or package["event_count"] != len(package["events"]):
@@ -219,13 +221,13 @@ class EventLedger:
         events = self.events()
         if required_evidence is not None and (
             not isinstance(required_evidence, list)
-            or any(not isinstance(item, str) or not item for item in required_evidence)
+            or any(not isinstance(item, str) or not item.strip() for item in required_evidence)
         ):
             raise ICRHError("required_evidence must be a list of non-empty strings")
         registered = {
             evidence_id
             for e in events if e["event_type"] == "evidence.registered"
-            if isinstance((evidence_id := e["payload"].get("evidence_id")), str) and evidence_id
+            if isinstance((evidence_id := e["payload"].get("evidence_id")), str) and evidence_id.strip()
         }
         required = set(required_evidence or [])
         missing = sorted(required - registered)
