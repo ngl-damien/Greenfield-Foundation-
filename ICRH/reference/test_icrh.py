@@ -1,4 +1,3 @@
-import copy
 import unittest
 from icrh import EventLedger, ICRHError, digest, new_event, seal_package, validate_event, verify_package
 
@@ -100,6 +99,17 @@ class ICRHTests(unittest.TestCase):
         refresh_package_checksum(package)
         with self.assertRaisesRegex(ICRHError, "created_at"):
             verify_package(package)
+
+    def test_missing_or_empty_evidence_id_is_not_counted_as_registered(self):
+        ledger = EventLedger()
+        ledger.append(event("evidence.registered", {}))
+        ledger.append(event("evidence.registered", {"evidence_id": ""}))
+        ledger.append(event("evidence.registered", {"evidence_id": None}))
+        ledger.append(event("evidence.registered", {"evidence_id": 42}))
+        report = ledger.reconstruction_report(["receipt-1"])
+        self.assertEqual(report["evidence_registered"], 0)
+        self.assertEqual(report["required_evidence_missing"], ["receipt-1"])
+        self.assertEqual(report["evidence_availability"], "partial")
 
     def test_export_round_trip(self):
         ledger = EventLedger()
