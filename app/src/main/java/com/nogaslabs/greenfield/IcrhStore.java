@@ -86,7 +86,6 @@ public final class IcrhStore implements Closeable {
             }
         };
         helper.setWriteAheadLoggingEnabled(true);
-        database().close();
         verifyAll();
     }
 
@@ -132,8 +131,7 @@ public final class IcrhStore implements Closeable {
                             "event_id collision: same ID, different content");
                 }
             }
-            JSONObject values = new JSONObject();
-            // ContentValues is used below to preserve SQLite's typed binding.
+            // ContentValues preserves SQLite's typed binding.
             android.content.ContentValues row = new android.content.ContentValues();
             row.put("event_id", eventId);
             row.put("event_json", canonicalEvent);
