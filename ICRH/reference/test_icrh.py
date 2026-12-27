@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from icrh import EventLedger, ICRHError, SQLiteEventLedger, digest, new_event, seal_package, validate_event, verify_package
+from icrh import EventLedger, ICRHError, SQLiteEventLedger, canonical, digest, new_event, seal_package, validate_event, verify_package
 
 
 def event(event_type="claim.recorded", payload=None, event_id=None):
