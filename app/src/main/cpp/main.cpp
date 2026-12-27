@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <utility>
@@ -548,7 +549,6 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
                 const auto page = ngl::world::chronicle_page(
                     records.size(), state->history_page, 2U);
                 const auto layout = archive_layout(height, unit);
-                const int button_width = std::max(66 * unit, width / 4);
                 if (y >= layout.controls_top) {
                     if (x < width / 3 && page.has_previous()) {
                         state->history_page = page.page_index - 1U;
@@ -569,7 +569,6 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
                         state->selected_history_record = page.begin + row;
                     }
                 }
-                (void)button_width;
             }
             draw(app, *state);
             return 1;
