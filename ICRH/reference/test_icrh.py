@@ -1,15 +1,20 @@
 import copy
 import unittest
-from icrh import EventLedger, ICRHError, new_event, seal_package, verify_package
+from icrh import EventLedger, ICRHError, digest, new_event, seal_package, validate_event, verify_package
 
 
 def event(event_type="claim.recorded", payload=None, event_id=None):
     return new_event(
         event_type, "founder-1", "human", "founder-provided",
-        payload or {"claim": "Example claim", "status": "asserted"},
+        {"claim": "Example claim", "status": "asserted"} if payload is None else payload,
         event_id=event_id,
         occurred_at="2026-12-26T12:00:00+00:00",
     )
+
+
+def refresh_package_checksum(package):
+    body = {key: value for key, value in package.items() if key != "package_sha256"}
+    package["package_sha256"] = digest(body)
 
 
 class ICRHTests(unittest.TestCase):
@@ -59,6 +64,42 @@ class ICRHTests(unittest.TestCase):
     def test_action_state_is_constrained(self):
         with self.assertRaises(ICRHError):
             event("action.state_changed", {"state": "completed"})
+
+    def test_unhashable_event_type_and_provenance_are_rejected_as_icrh_errors(self):
+        malformed = event()
+        malformed["event_type"] = ["claim.recorded"]
+        with self.assertRaises(ICRHError):
+            validate_event(malformed)
+
+        malformed = event()
+        malformed["provenance"] = []
+        with self.assertRaises(ICRHError):
+            validate_event(malformed)
+
+    def test_unhashable_action_state_is_rejected_as_icrh_error(self):
+        with self.assertRaises(ICRHError):
+            event("action.state_changed", {"state": ["verified"]})
+
+    def test_non_object_chained_event_is_rejected_as_icrh_error(self):
+        package = seal_package([event()])
+        package["events"][0] = ["not", "an", "event-envelope"]
+        refresh_package_checksum(package)
+        with self.assertRaisesRegex(ICRHError, "Malformed chained event"):
+            verify_package(package)
+
+    def test_boolean_event_count_is_not_accepted_as_integer_count(self):
+        package = seal_package([event()])
+        package["event_count"] = True
+        refresh_package_checksum(package)
+        with self.assertRaisesRegex(ICRHError, "event_count mismatch"):
+            verify_package(package)
+
+    def test_invalid_package_timestamp_is_rejected(self):
+        package = seal_package([event()])
+        package["created_at"] = "yesterday"
+        refresh_package_checksum(package)
+        with self.assertRaisesRegex(ICRHError, "created_at"):
+            verify_package(package)
 
     def test_export_round_trip(self):
         ledger = EventLedger()
