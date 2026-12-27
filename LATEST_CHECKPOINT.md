@@ -223,3 +223,30 @@ This addendum supersedes earlier PR #3 status snapshots only where newer exact s
 - SQLite triggers are ordinary mutation guards, not privileged-attacker protection; a database owner can drop them or rewrite the database file.
 - The Python reference is not integrated into Android and does not establish identity, authorization, truth, trusted time, encryption, or external evidence availability.
 - No PR was merged. No release, deployment, spending, credential/permission change, key/trust operation, external publication, or scheduler mutation occurred. Additional cash cost: $0.
+
+
+## Dated update — 2026-12-27 — cross-language ICRH vector and exact-head CI reconciliation
+
+This addendum supersedes earlier PR #3 and PR #2 status snapshots only where newer exact-head evidence is stated.
+
+### ICRH PR #3
+- Current branch head: `c4ea6ec9df6ffcc4fa86d7a4d873f43ff0fcd375`; PR #3 remains open, ready for review, unmerged.
+- Added shared fixture `ICRH/reference/fixtures/canonical-v1.json` with exact UTF-8 canonical event/chain/package bytes and SHA-256 values. Added `test_canonical_package_golden_vector` and documented the serializer compatibility boundary.
+- Current test file contains 31 test methods.
+- Previous exact head `3487d0faacdf8e7bb4a55c4d31a6ef97e71f3829`: ICRH workflow [52118586922](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52118586922) **PASS**, 30/30.
+- Golden-vector head `80c13d12933a2f3f5d23be527f3e06f8ea966620`: workflow [52118927883](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52118927883) **FAIL** because the new test omitted the `canonical` import; the other 30 tests passed. This failure is preserved.
+- Corrected import commit: `c4ea6ec9df6ffcc4fa86d7a4d873f43ff0fcd375`. Exact-head workflow [52118977412](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52118977412) was **QUEUED** at the time of this checkpoint. No pass is inferred.
+- Local Python tests were NOT RUN.
+
+### Android PR #2
+- Checkpoint branch head: `8c96a5e0190294865c1e8a3b7c431eda24c4bebe`.
+- Exact-head Android workflow [52118806110](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52118806110) **PASS**; all 13 build steps completed.
+- Artifact: `greenfield-debug-apk`, ID `17980090902`, 509,138 bytes; archive digest `sha256:3609c29204f8415dceb4baf48d6fad08a87ae2d99881e6dd1062b34689fab7d3`.
+- This confirms hosted debug APK assembly/package on the checkpoint head only. No physical-device install/launch or Founder acceptance.
+
+### Native integration boundary
+- The native shell still has no SQLite adapter, ICRH parser, JNI storage bridge, or app-private persistence path.
+- The new golden vector is a compatibility prerequisite, not proof of a native implementation.
+- Next: obtain exact-head ICRH test result, then define and test a native adapter against the shared vector before connecting UI state to persistent records.
+
+No merge, release, deployment, spending, credential/permission change, external publication, key/trust operation, or scheduler mutation occurred. Additional cash cost: $0.
