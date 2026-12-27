@@ -12,6 +12,16 @@ This is a bounded C++17 domain core for the MMORPG lane. It is not a complete MM
 - `FileEventStore` adds a versioned append-only local journal. Accepted events and catalog-owned rewards are written before the in-memory projection changes; reopening the ledger rebuilds its indexes and projections from the journal.
 - Journal records have bounded lengths, a format version, and CRC32 checksums. A truncated or corrupt tail is detected. The ledger refuses to expose partial restored state or accept further writes when journal recovery fails. Journal reads and append-time duplicate checks stream one bounded frame at a time; append checks do not materialize the full historical record set.
 
+## Institutional world catalog
+
+The C++ core now defines a first-class institutional world catalog rather than treating the world as a dashboard menu:
+
+- Locations have stable IDs, names, descriptions, and explicit institutional functions: Guild Hall, Evidence Archive, Decision Chamber, RAE Workbench, Research Observatory, TownSquare, Moonshot Field, Academy, and Armor Bearer Forge.
+- NPCs have a declared collaborator/adversary disposition and a closed capability vocabulary limited to proposing, critiquing, research leads, synthesis, summarization, and evidence observation. The type has no approval, execution, reward, inventory, or canonical-state capability.
+- A quest must exist in the quest catalog before it can be bound to a location. Duplicate quest bindings and unknown locations/quests are rejected.
+- The player projection records a quest as demonstrated only after an accepted ledger event. The world projection marks its bound location visited from that demonstrated activity. Browsing a location, reading an NPC profile, or receiving model text does not create a visit, XP, inventory, or authority.
+- The catalog is static domain data; it does not call an LLM, execute NPC actions, or itself persist player state. Native rendering, actual travel events, live bounded-agent transport, and multiplayer synchronization remain separate integration work.
+
 ## Journal format and recovery
 
 The file starts with the eight-byte `NGLWAL2\n` marker. Each record is length-prefixed and contains a versioned payload plus CRC32. The version-2 record payload contains event identity, player, quest/objective, evidence ID/digest/source URI, and the reward resolved from the quest catalog. Version 1 records are rejected rather than interpreted under the new evidence-source contract.

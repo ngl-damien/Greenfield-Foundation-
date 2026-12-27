@@ -191,6 +191,7 @@ PlayerProjection EventLedger::project(const std::string& player_id) const {
         if (quest && entry.second.size() == quest->objectives.size()) {
             result.completed_quests.insert(entry.first);
         }
+        result.demonstrated_quests.insert(entry.first);
     }
     return result;
 }

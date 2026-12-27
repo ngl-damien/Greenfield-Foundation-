@@ -147,7 +147,63 @@ struct PlayerProjection {
     std::map<std::string, int> inventory;
     std::set<std::string> completed_objectives;
     std::set<std::string> completed_quests;
+    // Quest IDs with at least one accepted event. This is derived from the
+    // retained ledger; merely opening a quest or location does not add one.
+    std::set<std::string> demonstrated_quests;
 };
+
+// NPC capability is deliberately limited to bounded cognitive contributions.
+// There is no approval, execution, XP, inventory, or canonical-state capability.
+enum class NpcDisposition { collaborator, adversary };
+enum class NpcCapability {
+    propose,
+    critique,
+    research_lead,
+    synthesize,
+    summarize,
+    observe_evidence
+};
+
+struct LocationDefinition {
+    std::string id;
+    std::string display_name;
+    std::string institutional_function;
+    std::string description;
+};
+
+struct NpcDefinition {
+    std::string id;
+    std::string display_name;
+    std::string location_id;
+    NpcDisposition disposition = NpcDisposition::collaborator;
+    std::vector<NpcCapability> capabilities;
+};
+
+struct WorldProjection {
+    // A location is visited only when a mapped quest has an accepted ledger event.
+    std::set<std::string> visited_locations;
+};
+
+class InstitutionalWorldCatalog {
+public:
+    bool add_location(LocationDefinition location);
+    bool add_npc(NpcDefinition npc);
+    bool bind_quest(const QuestCatalog& quests, const std::string& quest_id,
+                    const std::string& location_id);
+    const LocationDefinition* find_location(const std::string& location_id) const;
+    const NpcDefinition* find_npc(const std::string& npc_id) const;
+    std::vector<const NpcDefinition*> npcs_at(const std::string& location_id) const;
+    WorldProjection project(const PlayerProjection& player) const;
+
+private:
+    std::map<std::string, LocationDefinition> locations_;
+    std::map<std::string, NpcDefinition> npcs_;
+    std::map<std::string, std::string> quest_locations_;
+};
+
+// Recovered institutional functions expressed as world locations and bounded
+// collaborator/adversary profiles. This catalog contains no canonical player state.
+InstitutionalWorldCatalog make_ngl_institutional_world();
 
 class EventLedger {
 public:

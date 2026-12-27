@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(ngl_world_runtime
     src/world.cpp
     src/event_store.cpp
+    src/institutional_world.cpp
 )
 target_include_directories(ngl_world_runtime PUBLIC include)
 
@@ -21,3 +22,10 @@ endif()
 
 enable_testing()
 add_test(NAME world_runtime_tests COMMAND ngl_world_runtime_tests)
+
+add_executable(ngl_institutional_world_tests tests/institutional_world_test.cpp)
+target_link_libraries(ngl_institutional_world_tests PRIVATE ngl_world_runtime)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(ngl_institutional_world_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME institutional_world_tests COMMAND ngl_institutional_world_tests)
