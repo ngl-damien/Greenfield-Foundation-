@@ -94,11 +94,30 @@ class ICRHTests(unittest.TestCase):
             verify_package(package)
 
     def test_invalid_package_timestamp_is_rejected(self):
-        package = seal_package([event()])
-        package["created_at"] = "yesterday"
-        refresh_package_checksum(package)
-        with self.assertRaisesRegex(ICRHError, "created_at"):
-            verify_package(package)
+        for timestamp in ("yesterday", "2026-12-26T12:00:00"):
+            package = seal_package([event()])
+            package["created_at"] = timestamp
+            refresh_package_checksum(package)
+            with self.subTest(timestamp=timestamp):
+                with self.assertRaisesRegex(ICRHError, "created_at"):
+                    verify_package(package)
+
+    def test_event_timestamp_requires_explicit_timezone(self):
+        malformed = event()
+        malformed["occurred_at"] = "2026-12-26T12:00:00"
+        with self.assertRaisesRegex(ICRHError, "occurred_at"):
+            validate_event(malformed)
+
+    def test_blank_links_and_evidence_references_are_rejected(self):
+        malformed = event()
+        malformed["links"] = ["   "]
+        with self.assertRaisesRegex(ICRHError, "links"):
+            validate_event(malformed)
+
+        malformed = event()
+        malformed["evidence_refs"] = [""]
+        with self.assertRaisesRegex(ICRHError, "evidence_refs"):
+            validate_event(malformed)
 
     def test_missing_or_empty_evidence_id_is_not_counted_as_registered(self):
         ledger = EventLedger()
@@ -106,6 +125,7 @@ class ICRHTests(unittest.TestCase):
         ledger.append(event("evidence.registered", {"evidence_id": ""}))
         ledger.append(event("evidence.registered", {"evidence_id": None}))
         ledger.append(event("evidence.registered", {"evidence_id": 42}))
+        ledger.append(event("evidence.registered", {"evidence_id": "   "}))
         report = ledger.reconstruction_report(["receipt-1"])
         self.assertEqual(report["evidence_registered"], 0)
         self.assertEqual(report["required_evidence_missing"], ["receipt-1"])
@@ -113,7 +133,7 @@ class ICRHTests(unittest.TestCase):
 
     def test_invalid_required_evidence_input_is_rejected_as_icrh_error(self):
         ledger = EventLedger()
-        for invalid in ("receipt-1", ["", "receipt-1"], [["nested"]], [{"id": "receipt-1"}]):
+        for invalid in ("receipt-1", ["", "receipt-1"], ["   "], [["nested"]], [{"id": "receipt-1"}]):
             with self.subTest(invalid=invalid):
                 with self.assertRaisesRegex(ICRHError, "required_evidence"):
                     ledger.reconstruction_report(invalid)
