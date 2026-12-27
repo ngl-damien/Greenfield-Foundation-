@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <fstream>
 #include <iterator>
-#include <limits>
 #include <utility>
 
 namespace ngl::world {
@@ -62,16 +61,21 @@ std::uint32_t crc32(const std::vector<unsigned char>& bytes) {
 
 bool encode(const JournalRecord& record, std::vector<unsigned char>& payload) {
     const auto& e = record.event;
-    if (!put_u32(payload, kRecordVersion) ||
-        !put_string(payload, e.event_id) ||
+    if (e.event_id.empty() || e.player_id.empty() || e.quest_id.empty() ||
+        e.objective_id.empty() || e.evidence_id.empty() || e.evidence_sha256.empty() ||
+        record.reward.xp < 0 || record.reward.item_quantity < 0 ||
+        (record.reward.item_quantity > 0 && record.reward.item_id.empty())) return false;
+
+    put_u32(payload, kRecordVersion);
+    if (!put_string(payload, e.event_id) ||
         !put_string(payload, e.player_id) ||
         !put_string(payload, e.quest_id) ||
         !put_string(payload, e.objective_id) ||
         !put_string(payload, e.evidence_id) ||
         !put_string(payload, e.evidence_sha256)) return false;
-    put_u32(payload, static_cast<std::uint32_t>(static_cast<std::int32_t>(record.reward.xp)));
+    put_u32(payload, static_cast<std::uint32_t>(record.reward.xp));
     if (!put_string(payload, record.reward.item_id)) return false;
-    put_u32(payload, static_cast<std::uint32_t>(static_cast<std::int32_t>(record.reward.item_quantity)));
+    put_u32(payload, static_cast<std::uint32_t>(record.reward.item_quantity));
     return payload.size() <= kMaxRecordBytes;
 }
 
@@ -96,8 +100,8 @@ StoreStatus decode(const std::vector<unsigned char>& payload, JournalRecord& rec
         !get_u32(payload, offset, quantity) || offset != payload.size()) {
         return StoreStatus::invalid_record;
     }
-    record.reward.xp = static_cast<std::int32_t>(xp);
-    record.reward.item_quantity = static_cast<std::int32_t>(quantity);
+    record.reward.xp = static_cast<int>(xp);
+    record.reward.item_quantity = static_cast<int>(quantity);
     if (e.event_id.empty() || e.player_id.empty() || e.quest_id.empty() ||
         e.objective_id.empty() || e.evidence_id.empty() || e.evidence_sha256.empty() ||
         record.reward.xp < 0 || record.reward.item_quantity < 0 ||
@@ -190,7 +194,7 @@ StoreStatus FileEventStore::append(const JournalRecord& record) {
     }
 
     std::vector<unsigned char> payload;
-    if (!encode(record, payload)) return StoreStatus::record_too_large;
+    if (!encode(record, payload)) return StoreStatus::invalid_record;
 
     std::ofstream output(path_, std::ios::binary | std::ios::app);
     if (!output) return StoreStatus::io_error;
