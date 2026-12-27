@@ -39,3 +39,32 @@ Inspect PR #2's exact current native source/build boundary and Android bridge; i
 - No local preflight/tests, physical-device acceptance, merge, release, deployment, spending, credential/permission change, key operation, or scheduler mutation. Additional cash cost: $0.
 
 **Next action:** Confirm PR #5 ownership. If Worker A owns the branch, add a guarded runner-local `/dev/kvm` ACL/permission step and rerun the exact Android workflow; otherwise leave that change to the active owner and review the new exact-head logs. Do not edit Worker B's PR #4.
+
+
+## Worker A Run 06 — 2026-12-27 15:41 CST
+
+**Run ID:** `NGL-WA-2026-12-27-AUTO-RUN06-2145Z`  
+**Status:** ICRH WAL retry classifier hardened; exact-head hosted suite 42/42 PASS; PR #13 open/draft/unmerged.  
+**Additional cash cost:** $0
+
+### Work
+- Child PR [#13](https://github.com/ngl-damien/Greenfield-Foundation-/pull/13), branch `test/icrh-wal-retry-boundaries-20261227-run06`, current head `38e5c9c6017b3eecddb0661d02c7fbeef7c33652`, based on Worker A PR #9 head `69a6818a59df1a0e52eed73de9cded2028187ef3`.
+- Added deterministic retry-policy tests for BUSY/LOCKED retries, non-lock failure, message fallback and deadline exhaustion.
+- Reinspection found the classifier could retry a non-BUSY SQLite code if the error message contained “locked.” Fixed it: a supplied SQLite result code is authoritative; message fallback is used only if no code is available.
+- Commits: `1d20039541c784eed483297dc21f2f3cd5e0e706`, `0e0b4ca5eca2b0b74f180d11c191fb43d1c656d1`, `38e5c9c6017b3eecddb0661d02c7fbeef7c33652`.
+- Exact-head hosted run [52176190995](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52176190995): SUCCESS, 42/42. Log confirms all four new retry tests, both existing thread/process first-open tests, SQLite suite, and C++17 canonicalization tests executed. Local tests NOT RUN.
+
+### Current dependencies and blockers
+- PR #9 and PR #13 remain open/draft/unmerged. PR #6 checkpoint/relay remain open/draft/unmerged; Greenfield mainline continuity is not established.
+- Worker B PR #12 remains open/draft/unmerged at `6835e293878bb8531dfdb799161744d042468dfd`. Exact-head host CTest 3/3 and Android APK build/checksum/upload passed; APK SHA-256 `5454694feecf215674a2a55003d07cf2b7bccfe7754b0497988f8535e61d426c`, artifact `18002025559`. Physical device not tested. No Worker B source/state changed.
+- PR #5 Android bridge remains blocked at `IcrhStore.java:455,491` due unsupported Android `JSONObject.keySet()`; owner remains unconfirmed. No PR #5 files edited.
+- Alpha-1 PR #16 is closed/unmerged; PR #18 merged. Current trust anchor remains `NOT_ENROLLED`; live signed decision route is not integrated and remains fail-closed. No key/trust operation.
+
+### Next
+1. Keep PR #9/#13 and PR #6 unmerged pending Founder review.
+2. Confirm PR #5 ownership before any app-path edit; if Worker A is confirmed, replace `JSONObject.keySet()` with Android-compatible key enumeration and preserve Unicode-scalar ordering/golden vectors.
+3. Re-run exact-head Android instrumentation, APK, checksum and artifact evidence after the owner resolves compilation.
+4. Continue read-only review of Founder approval/write integration; no key enrollment or live authorization without Founder-controlled prerequisites.
+
+### Process note
+The Worker A state branch was read at revision 7 with no active lease, but the lease was not claimed before the source/test commits. This procedural deviation is recorded; no competing Worker A lease was observed. The run closes with no lease held. No merge, release, deployment, external publication, spending, credential/permission change, task prompt/schedule change, or canonical world-state mutation occurred.
