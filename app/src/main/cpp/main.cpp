@@ -1,5 +1,6 @@
 #include "ngl/world.hpp"
 #include "ngl/world_history.hpp"
+#include "ngl/world_history_view.hpp"
 
 #include <android_native_app_glue.h>
 #include <android/log.h>
@@ -92,10 +93,14 @@ struct Surface {
     }
 };
 
+constexpr std::size_t kNoHistoryRecord = static_cast<std::size_t>(-1);
+
 struct AppState {
     InstitutionalWorldPack pack;
     std::vector<const LocationDefinition*> locations;
     int selected_location = -1;
+    std::size_t history_page = 0;
+    std::size_t selected_history_record = kNoHistoryRecord;
     std::unique_ptr<ngl::world::FileWorldHistoryStore> history_store;
     std::unique_ptr<ngl::world::WorldChronicle> chronicle;
 };
@@ -202,10 +207,185 @@ void draw_world_map(Surface& s, const AppState& state, int unit) {
 const char* history_kind_label(ngl::world::WorldHistoryKind kind);
 const char* provenance_label(ngl::world::WorldHistoryProvenance provenance);
 
+struct ArchiveLayout {
+    int list_top = 0;
+    int controls_top = 0;
+    int row_gap = 0;
+    int row_height = 0;
+};
+
+ArchiveLayout archive_layout(int height, int unit) {
+    ArchiveLayout layout;
+    layout.list_top = 112 * unit;
+    layout.controls_top = height - 48 * unit - 42 * unit;
+    layout.row_gap = 6 * unit;
+    layout.row_height = std::max(1, (layout.controls_top - layout.list_top -
+                                     layout.row_gap) / 2);
+    return layout;
+}
+
+void draw_archive_header(Surface& s, int unit, bool report_detail) {
+    const int pad = 10 * unit;
+    s.rect(0, 0, s.width, 62 * unit, PANEL);
+    s.text(pad, 10 * unit,
+           report_detail ? "EVIDENCE ARCHIVE / REPORT" : "EVIDENCE ARCHIVE",
+           2 * unit, INK);
+    s.text(pad, 36 * unit,
+           report_detail ? "TAP TOP BAR TO RETURN TO REPORT LIST"
+                         : "TAP TOP BAR TO RETURN TO WORLD",
+           unit, MUTED);
+    s.rect(pad, 70 * unit, s.width - 2 * pad, unit, LINE);
+}
+
+std::string reference_preview(const std::vector<std::string>& values,
+                              std::size_t maximum) {
+    std::string result;
+    const std::size_t count = std::min(values.size(), maximum);
+    for (std::size_t i = 0; i < count; ++i) {
+        if (!result.empty()) result += " / ";
+        result += values[i];
+    }
+    if (values.size() > count) {
+        result += " / +";
+        result += std::to_string(values.size() - count);
+        result += " MORE";
+    }
+    return result.empty() ? "NONE RECORDED" : result;
+}
+
+void draw_chronicle_archive(Surface& s, const AppState& state, int unit) {
+    const int pad = 12 * unit;
+    const int max_chars = std::max(12, (s.width - 2 * pad) / (6 * unit));
+    const int bottom = s.height - 54 * unit;
+
+    if (!state.chronicle) {
+        draw_archive_header(s, unit, false);
+        s.text(pad, 100 * unit, "LOCAL HISTORY STORE UNAVAILABLE", unit, MUTED);
+        return;
+    }
+    if (state.chronicle->restore_status() !=
+        ngl::world::WorldHistoryStoreStatus::ok) {
+        draw_archive_header(s, unit, false);
+        s.text(pad, 100 * unit, "INTEGRITY ERROR", 2 * unit, INK);
+        for (const auto& line : wrap_text(
+                 "NO PARTIAL HISTORY EXPOSED. RESTORE OR REPAIR IS REQUIRED BEFORE INSPECTION.",
+                 max_chars, 4)) {
+            s.text(pad, 130 * unit, line, unit, MUTED);
+        }
+        return;
+    }
+
+    const auto& records = state.chronicle->records();
+    if (state.selected_history_record != kNoHistoryRecord) {
+        draw_archive_header(s, unit, true);
+        if (state.selected_history_record >= records.size()) {
+            s.text(pad, 100 * unit, "SELECTED REPORT IS NO LONGER AVAILABLE",
+                   unit, MUTED);
+            return;
+        }
+        const auto& record = records[state.selected_history_record];
+        int y = 88 * unit;
+        const auto write_field = [&](const std::string& label,
+                                     const std::string& value,
+                                     uint32_t color, int max_lines) {
+            if (y + 18 * unit >= bottom) return;
+            s.text(pad, y, label, unit, ACCENT);
+            y += 13 * unit;
+            for (const auto& line : wrap_text(value, max_chars, max_lines)) {
+                if (y + 9 * unit >= bottom) break;
+                s.text(pad, y, line, unit, color);
+                y += 11 * unit;
+            }
+            y += 4 * unit;
+        };
+        write_field("REPORT TYPE", history_kind_label(record.kind), INK, 1);
+        write_field("EVENT ID", record.event_id, ACCENT, 2);
+        write_field("SUBJECT ID", record.subject_id, INK, 2);
+        write_field("ACTOR LABEL / NOT AUTHENTICATED", record.actor_id, MUTED, 2);
+        write_field("REPORTED SUMMARY", record.summary, INK, 5);
+        write_field("RELATED EVENT REFERENCES",
+                    reference_preview(record.related_event_ids, 2U), MUTED, 2);
+        write_field("EVIDENCE REFERENCES / NOT VERIFIED",
+                    reference_preview(record.evidence_refs, 2U), MUTED, 2);
+        write_field("DECLARED PROVENANCE / NOT AUTHENTICATED",
+                    std::string(provenance_label(record.declared_provenance)),
+                    ACCENT, 1);
+        write_field("SUBMITTER TIME CLAIM / NOT TRUSTED",
+                    record.declared_at, MUTED, 1);
+        return;
+    }
+
+    draw_archive_header(s, unit, false);
+    if (records.empty()) {
+        s.text(pad, 112 * unit, "NO RETAINED REPORTS", 2 * unit, INK);
+        s.text(pad, 144 * unit, "THE ARCHIVE DOES NOT INVENT HISTORY", unit, MUTED);
+        return;
+    }
+
+    const auto page = ngl::world::chronicle_page(records.size(),
+                                                  state.history_page, 2U);
+    s.text(pad, 88 * unit,
+           std::to_string(records.size()) + " RETAINED REPORTS / APPEND ORDER",
+           unit, MUTED);
+    const auto layout = archive_layout(s.height, unit);
+    const int row_width = s.width - 2 * pad;
+    for (std::size_t i = page.begin; i < page.end; ++i) {
+        const std::size_t row = i - page.begin;
+        const int y = layout.list_top +
+            static_cast<int>(row) * (layout.row_height + layout.row_gap);
+        const auto& record = records[i];
+        s.rect(pad, y, row_width, layout.row_height, PANEL);
+        s.rect(pad, y, 3 * unit, layout.row_height, LINE);
+        int text_y = y + 8 * unit;
+        const std::string heading = record.event_id + " / " +
+                                    history_kind_label(record.kind);
+        for (const auto& line : wrap_text(heading, max_chars, 1)) {
+            s.text(pad + 8 * unit, text_y, line, unit, ACCENT);
+            text_y += 11 * unit;
+        }
+        for (const auto& line : wrap_text(record.summary, max_chars, 3)) {
+            if (text_y + 9 * unit >= y + layout.row_height - 30 * unit) break;
+            s.text(pad + 8 * unit, text_y, line, unit, INK);
+            text_y += 11 * unit;
+        }
+        const std::string attribution = "ACTOR " + record.actor_id +
+                                        " / SUBJECT " + record.subject_id;
+        for (const auto& line : wrap_text(attribution, max_chars, 1)) {
+            if (text_y + 9 * unit >= y + layout.row_height - 16 * unit) break;
+            s.text(pad + 8 * unit, text_y, line, unit, MUTED);
+            text_y += 11 * unit;
+        }
+        s.text(pad + 8 * unit, y + layout.row_height - 14 * unit,
+               std::string(provenance_label(record.declared_provenance)) +
+                   " / DECLARED ONLY",
+               unit, MUTED);
+    }
+
+    const int controls_y = layout.controls_top;
+    const int button_width = std::max(66 * unit, s.width / 4);
+    const auto button = [&](int x, const std::string& label, bool enabled) {
+        s.rect(x, controls_y, button_width, 34 * unit, PANEL);
+        s.rect(x, controls_y, button_width, unit, enabled ? ACCENT : LINE);
+        s.text(x + 6 * unit, controls_y + 12 * unit, label, unit,
+               enabled ? INK : MUTED);
+    };
+    button(pad, "OLDER", page.has_previous());
+    button(s.width - pad - button_width, "NEWER", page.has_next());
+    s.text(s.width / 2 - 34 * unit, controls_y + 12 * unit,
+           "PAGE " + std::to_string(page.page_index + 1U) + " OF " +
+               std::to_string(page.page_count),
+           unit, MUTED);
+}
+
 void draw_location(Surface& s, const AppState& state, int unit) {
     if (state.selected_location < 0 ||
         state.selected_location >= static_cast<int>(state.locations.size())) return;
     const auto* location = state.locations[static_cast<std::size_t>(state.selected_location)];
+    if (location->id == "evidence_archive") {
+        draw_chronicle_archive(s, state, unit);
+        draw_footer(s, unit);
+        return;
+    }
     draw_header(s, unit, true);
     const int pad = 12 * unit;
     const int max_chars = std::max(12, (s.width - 2 * pad) / (6 * unit));
@@ -347,8 +527,57 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
     const int y = static_cast<int>(AMotionEvent_getY(event, 0));
 
     if (state->selected_location >= 0) {
+        const auto* selected = state->locations[
+            static_cast<std::size_t>(state->selected_location)];
+        if (selected && selected->id == "evidence_archive") {
+            if (y <= 76 * unit) {
+                if (state->selected_history_record != kNoHistoryRecord) {
+                    state->selected_history_record = kNoHistoryRecord;
+                } else {
+                    state->selected_location = -1;
+                    state->history_page = 0;
+                }
+                draw(app, *state);
+                return 1;
+            }
+            if (state->selected_history_record == kNoHistoryRecord &&
+                state->chronicle &&
+                state->chronicle->restore_status() ==
+                    ngl::world::WorldHistoryStoreStatus::ok) {
+                const auto& records = state->chronicle->records();
+                const auto page = ngl::world::chronicle_page(
+                    records.size(), state->history_page, 2U);
+                const auto layout = archive_layout(height, unit);
+                const int button_width = std::max(66 * unit, width / 4);
+                if (y >= layout.controls_top) {
+                    if (x < width / 3 && page.has_previous()) {
+                        state->history_page = page.page_index - 1U;
+                    } else if (x >= (2 * width) / 3 && page.has_next()) {
+                        state->history_page = page.page_index + 1U;
+                    }
+                } else if (y >= layout.list_top && page.page_count > 0U) {
+                    const int first_bottom = layout.list_top + layout.row_height;
+                    std::size_t row = kNoHistoryRecord;
+                    if (y < first_bottom) {
+                        row = 0U;
+                    } else if (y >= first_bottom + layout.row_gap &&
+                               y < first_bottom + layout.row_gap +
+                                       layout.row_height) {
+                        row = 1U;
+                    }
+                    if (row < page.end - page.begin) {
+                        state->selected_history_record = page.begin + row;
+                    }
+                }
+                (void)button_width;
+            }
+            draw(app, *state);
+            return 1;
+        }
         if (y <= 76 * unit) {
             state->selected_location = -1;
+            state->history_page = 0;
+            state->selected_history_record = kNoHistoryRecord;
             draw(app, *state);
         }
         return 1;
@@ -371,6 +600,8 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
     const int index = row * 3 + col;
     if (index >= 0 && index < static_cast<int>(state->locations.size())) {
         state->selected_location = index;
+        state->history_page = 0;
+        state->selected_history_record = kNoHistoryRecord;
         draw(app, *state);
     }
     return 1;
@@ -391,7 +622,7 @@ void android_main(android_app* app) {
         LOGI("Institutional world pack failed closed");
         return;
     }
-    AppState state{std::move(*pack), {}, -1, nullptr, nullptr};
+    AppState state{std::move(*pack), {}, -1, 0U, kNoHistoryRecord, nullptr, nullptr};
     state.locations = state.pack.world.locations();
     if (app->activity && app->activity->internalDataPath) {
         const std::string history_path =
