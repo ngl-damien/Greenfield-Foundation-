@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.16)
+project(ngl_world_runtime LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(ngl_world_runtime src/world.cpp)
+target_include_directories(ngl_world_runtime PUBLIC include)
+
+add_executable(ngl_world_runtime_tests tests/world_test.cpp)
+target_link_libraries(ngl_world_runtime_tests PRIVATE ngl_world_runtime)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(ngl_world_runtime PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(ngl_world_runtime_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+enable_testing()
+add_test(NAME world_runtime_tests COMMAND ngl_world_runtime_tests)
