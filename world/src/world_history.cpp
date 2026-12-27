@@ -212,6 +212,7 @@ WorldHistoryReadResult read_history_unlocked(const std::string& path) {
             return result;
         }
     }
+    std::vector<WorldHistoryRecord> parsed_records;
     for (;;) {
         unsigned char length_bytes[4]{};
         input.read(reinterpret_cast<char*>(length_bytes), sizeof(length_bytes));
@@ -256,9 +257,12 @@ WorldHistoryReadResult read_history_unlocked(const std::string& path) {
             result.status = WorldHistoryStatus::invalid_record;
             return result;
         }
-        result.records.push_back(std::move(record));
+        parsed_records.push_back(std::move(record));
     }
     result.status = input.bad() ? WorldHistoryStatus::io_error : WorldHistoryStatus::ok;
+    if (result.status == WorldHistoryStatus::ok) {
+        result.records = std::move(parsed_records);
+    }
     return result;
 }
 
