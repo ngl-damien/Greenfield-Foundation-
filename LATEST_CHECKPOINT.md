@@ -74,3 +74,13 @@ Inspect exact-head host C++ and Android build workflows for this branch. Repair 
 - **Continuity:** exact base/head, PR dependency, test evidence, failure history, limits, and next action are preserved here.
 
 **Founder authority remains with Damien Featherstone.**
+
+## Dated integration update — native Evidence Archive Chronicle
+
+- Transplanted the existing WorldChronicle API, file store, and regression test from the separate PR #10 lineage into this current-main integration candidate. PR #10 itself remains open and diverged from the current PR #4 head; this PR contains the selected files on the current world-runtime base rather than claiming PR #10 is merged.
+- The shared C++17 runtime now builds world-history storage as part of ngl_world_runtime. Host builds still run all three CTest executables; Android CMake continues to set NGL_WORLD_BUILD_TESTS=OFF.
+- The native Evidence Archive reads the Chronicle from app->activity->internalDataPath and displays the last two retained records in append order. It labels the records as reports/submissions and provenance as declared/not authenticated. A failed restore shows an integrity error and does not expose a partial history.
+- The native UI does not append Chronicle events, create evidence, adjudicate claims, award XP, or grant authority. It is a read-only history viewer.
+- Exact updated source head after the Chronicle integration and documentation commits: 08b2007111b080572a747bb94a20af0aed09a3f5. New exact-head host and Android workflow results are pending.
+- The existing PR #10 exact-head workflow passed CTest 3/3 on its own branch, but that result is not substituted for the new integrated head. The new host workflow must pass all three tests here.
+- Next: inspect the new exact-head Android build and host CTest logs; fix compile or integration failures only if reproduced. Physical device acceptance remains NOT TESTED.
