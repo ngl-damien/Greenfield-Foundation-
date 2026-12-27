@@ -299,6 +299,8 @@ class ICRHTests(unittest.TestCase):
             ledger.close()
             with self.assertRaisesRegex(ICRHError, "closed"):
                 ledger.events()
+            with self.assertRaisesRegex(ICRHError, "closed"):
+                ledger.export()
 
 
 if __name__ == "__main__":
