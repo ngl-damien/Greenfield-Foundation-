@@ -261,6 +261,7 @@ WorldHistoryReadResult scan_unlocked(const std::string& path) {
     }
 
     std::set<std::string> event_ids;
+    std::vector<WorldHistoryEvent> parsed_records;
     for (;;) {
         unsigned char length_bytes[4]{};
         input.read(reinterpret_cast<char*>(length_bytes), sizeof(length_bytes));
@@ -317,11 +318,14 @@ WorldHistoryReadResult scan_unlocked(const std::string& path) {
             result.status = WorldHistoryStoreStatus::invalid_record;
             return result;
         }
-        result.records.push_back(std::move(event));
+        parsed_records.push_back(std::move(event));
     }
 
     result.status = input.bad() ? WorldHistoryStoreStatus::io_error
                                : WorldHistoryStoreStatus::ok;
+    if (result.status == WorldHistoryStoreStatus::ok) {
+        result.records = std::move(parsed_records);
+    }
     return result;
 }
 
