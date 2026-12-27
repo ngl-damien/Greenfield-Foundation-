@@ -1,5 +1,9 @@
+import json
+import sqlite3
+import tempfile
 import unittest
-from icrh import EventLedger, ICRHError, digest, new_event, seal_package, validate_event, verify_package
+from pathlib import Path
+from icrh import EventLedger, ICRHError, SQLiteEventLedger, digest, new_event, seal_package, validate_event, verify_package
 
 
 def event(event_type="claim.recorded", payload=None, event_id=None):
@@ -167,6 +171,94 @@ class ICRHTests(unittest.TestCase):
         second = EventLedger()
         second.ingest(package)
         self.assertEqual(second.events(), ledger.events())
+
+
+    def test_sqlite_ledger_survives_close_and_reopen(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "continuity.sqlite3")
+            first = event()
+            with SQLiteEventLedger(path) as ledger:
+                self.assertEqual(ledger.append(first), "appended")
+                self.assertEqual(ledger.events(), [first])
+            with SQLiteEventLedger(path) as reopened:
+                self.assertEqual(reopened.events(), [first])
+                self.assertEqual(verify_package(reopened.export())["event_count"], 1)
+                self.assertEqual(reopened.reconstruction_report()["record_count"], 1)
+
+    def test_sqlite_ingestion_is_idempotent_after_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "continuity.sqlite3")
+            package = seal_package([event(), event("note.recorded", {"note": "second"})])
+            with SQLiteEventLedger(path) as ledger:
+                self.assertEqual(ledger.ingest(package), {"added": 2, "duplicates": 0})
+            with SQLiteEventLedger(path) as reopened:
+                self.assertEqual(reopened.ingest(package), {"added": 0, "duplicates": 2})
+                self.assertEqual(len(reopened.events()), 2)
+
+    def test_sqlite_package_collision_is_atomic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "continuity.sqlite3")
+            first = event(event_id="44444444-4444-4444-8444-444444444444")
+            conflict = event(payload={"claim": "changed"}, event_id=first["event_id"])
+            another = event(event_id="55555555-5555-4555-8555-555555555555")
+            with SQLiteEventLedger(path) as ledger:
+                ledger.append(first)
+                with self.assertRaisesRegex(ICRHError, "package not ingested"):
+                    ledger.ingest(seal_package([another, conflict]))
+                self.assertEqual(ledger.events(), [first])
+
+    def test_sqlite_detects_modified_persisted_event(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "continuity.sqlite3")
+            with SQLiteEventLedger(path) as ledger:
+                ledger.append(event())
+            connection = sqlite3.connect(path)
+            try:
+                connection.execute(
+                    "UPDATE events SET event_json = replace(event_json, ?, ?)",
+                    ("Example claim", "Tampered claim"),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+            with SQLiteEventLedger(path) as reopened:
+                with self.assertRaisesRegex(ICRHError, "integrity"):
+                    reopened.events()
+
+    def test_sqlite_two_instances_deduplicate_the_same_event(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "continuity.sqlite3")
+            first = SQLiteEventLedger(path)
+            second = SQLiteEventLedger(path)
+            try:
+                item = event()
+                self.assertEqual(first.append(item), "appended")
+                self.assertEqual(second.append(item), "duplicate-no-op")
+                self.assertEqual(len(first.events()), 1)
+            finally:
+                first.close()
+                second.close()
+
+    def test_sqlite_rejects_newer_unknown_schema(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "future.sqlite3")
+            connection = sqlite3.connect(path)
+            try:
+                connection.execute("PRAGMA user_version = 99")
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(ICRHError, "newer"):
+                SQLiteEventLedger(path)
+
+    def test_sqlite_use_after_close_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "closed.sqlite3")
+            ledger = SQLiteEventLedger(path)
+            ledger.close()
+            ledger.close()
+            with self.assertRaisesRegex(ICRHError, "closed"):
+                ledger.events()
 
 
 if __name__ == "__main__":
