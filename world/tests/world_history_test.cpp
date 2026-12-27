@@ -259,6 +259,8 @@ int main() {
         const auto read = damaged_store.read_all();
         require(read.status == WorldHistoryStoreStatus::truncated_record,
                 "a torn chronicle tail is detected");
+        require(read.records.empty(),
+                "a failed store scan does not expose a valid prefix as complete history");
         WorldChronicle damaged(&damaged_store);
         require(damaged.restore_status() == WorldHistoryStoreStatus::truncated_record,
                 "a damaged chronicle fails closed on restore");
