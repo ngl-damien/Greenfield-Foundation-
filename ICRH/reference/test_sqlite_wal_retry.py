@@ -49,6 +49,33 @@ class WalInitializationRetryTests(unittest.TestCase):
             [0.01, 0.02],
         )
 
+    def test_retries_extended_busy_and_locked_result_codes(self):
+        extended_busy = getattr(
+            sqlite3, "SQLITE_BUSY_SNAPSHOT", sqlite3.SQLITE_BUSY | (2 << 8)
+        )
+        extended_locked = getattr(
+            sqlite3, "SQLITE_LOCKED_SHAREDCACHE", sqlite3.SQLITE_LOCKED | (1 << 8)
+        )
+        connection = FakeConnection([
+            sqlite_error("snapshot contention", extended_busy),
+            sqlite_error("shared-cache contention", extended_locked),
+            object(),
+        ])
+
+        with patch("icrh.time.monotonic", return_value=0.0), patch(
+            "icrh.time.sleep"
+        ) as sleep:
+            _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertEqual(
+            connection.statements,
+            ["PRAGMA journal_mode = WAL"] * 3,
+        )
+        self.assertEqual(
+            [call.args[0] for call in sleep.call_args_list],
+            [0.01, 0.02],
+        )
+
     def test_non_lock_operational_error_fails_without_retry(self):
         failure = sqlite_error("disk I/O error", sqlite3.SQLITE_IOERR)
         connection = FakeConnection([failure])
