@@ -122,3 +122,26 @@ The Founder-requested PR #16 priority was challenged against live Alpha-1 eviden
 - PR #5 advanced once more to `478bb1b7713b1f9147b12d29fde83e79a05d445d`. Exact-head Android run [52137803918](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52137803918) was QUEUED at the final poll. Runs 52137694339 (cancelled on intermediate head `e07ffaa...`) and 52137665469/52137658739 (queued on intermediate `d40da0...`) do not verify the current head.
 - PR #6 docs branch read-back passed: checkpoint blob `ea00fba980caed4f417fbcec021f8a508939f910`; relay blob `3e32c5a0b7a771434732ab97c36266fac3970ce9`. Both contain the active lease boundary and current Alpha-1 authorization status. PR #6 metadata reported open/draft/mergeable at head `e006b0332160a8bf2b6ac10fec07dab86a2c0e10` before this final addendum.
 - Alpha-1 Worker A lease `NGL-WA-2026-12-27-MANUAL-03` remained active at last read; no state-branch update was attempted. Stop app-path work until that run closes and its state is re-read.
+
+
+## Operational adaptation — 2026-12-27 10:37 CST
+
+This addendum supersedes older PR #5 pending-head snapshots where they conflict.
+
+### Current exact state
+- Greenfield PR #5 remains open/draft/unmerged. Its branch `feat/android-icrh-sqlite-bridge-20261227` and PR head both resolve to `3da0486cad7ed3c94fa3b0f664d5819f8d896700`.
+- Exact-head Android workflow run 52138519057 was IN_PROGRESS at the latest poll. Its `debug-apk` job had completed checkout, Java/Gradle/SDK setup, NDK/CMake/emulator install, AVD directory setup, and emulator creation; emulator startup and instrumentation tests had not yet completed. Do not claim pass or failure.
+- Run 52138632350 completed SUCCESS on `6c051ccf7da101c3f78fda4f9d85003ddeff72b6`, but its only job was `reference-tests` (Python ICRH acceptance tests). It is not Android instrumentation evidence and is not PR #5's exact head.
+- The previous exact-head Android run 52137803918 on `478bb1b...` completed CANCELLED. The prior run 52137634908 on `6f6ebc60...` completed FAILURE. These outcomes belong to older commits and must not be transferred to the current head.
+- Alpha-1 Worker A state remains revision 10 / blob `41a201d20879401437d3111d5c2964d2a0deb1d5` in the last direct read, with active lease `NGL-WA-2026-12-27-MANUAL-03` claimed 16:26:39.510Z and expiry 17:21:39.510Z. Re-read before relying on this snapshot.
+
+### Adapted next-run priorities
+1. Complete the mandatory Alpha-1 continuity relay read in consecutive bounded line ranges; the prior 94,783-character response was truncated. Track line coverage and do not claim completion until the entire file is read. This resolves the Run 003 bootstrap failure without weakening governance.
+2. Reconcile the current manifest, Worker A lease, Worker B ownership, and exact Greenfield heads.
+3. Poll PR #5 run 52138519057 and any newer run for exact head `3da0486...`. If it fails, fetch the failing job logs and diagnose only the actual failing step. Do not confuse Python reference tests with Android instrumentation.
+4. Do not touch PR #5 app paths while its active owner/lease is unresolved; do not edit PR #4 gameplay.
+5. Do not reopen PR #16. Current Alpha-1 issue is Founder trust enrollment and live signed-route integration, both fail-closed and requiring Founder-controlled authority.
+6. Avoid another documentation-only PR. Prefer an unowned, source-backed functional improvement with a narrow test and exact-head verification. Update the existing checkpoint/run record only as required for continuity.
+
+### Automation configuration limitation
+An attempt to update the saved hourly task's instructions was rejected with the message that the current plan does not support hourly schedules. No task prompt or schedule change is confirmed. The existing task was observed enabled/active at the prior peek; its hourly recurrence was not changed. Do not claim the revised prompt is installed. The operating corrections above are durable handoff guidance in this proposal branch, not a replacement for the saved task prompt.
