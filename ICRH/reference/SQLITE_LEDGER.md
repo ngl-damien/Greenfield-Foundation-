@@ -28,6 +28,12 @@ The API preserves the in-memory ledger's append, ingest, events, export, and rec
 - canonical JSON plus a per-row SHA-256 consistency check when reading retained events;
 - rejection of a database schema version newer than the implementation; automatic version-1-to-version-2 installation of append-only guards.
 
+## Cross-language canonicalization fixture
+
+`fixtures/canonical-v1.json` is a shared golden vector for a future native implementation. It records the exact UTF-8 bytes and SHA-256 values for one event, its genesis-linked chain body, and a one-event package. The Python reference test verifies every recorded byte string and digest.
+
+The current v1 canonicalization behavior is the Python serializer configuration recorded in the fixture: sorted object keys, compact separators, unescaped Unicode, non-finite numbers rejected, and UTF-8 encoding. This fixture is a compatibility contract for the covered values, not a claim that the implementation is RFC 8785/JCS or that every possible JSON numeric edge case has been standardized. A native port must pass the shared vector and add boundary vectors for any newly supported value classes before integration.
+
 ## Boundaries
 
 This is durable local persistence, **not** a production trust system. A database hash detects accidental or partial row changes relative to its stored digest; an attacker able to rewrite both the event and digest can defeat that check. SQLite does not establish event truth, actor identity, authorization, trusted time, or external evidence availability.
