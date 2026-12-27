@@ -245,3 +245,46 @@ An attempt to update the saved hourly task's instructions was rejected with the 
 
 ### Authority and self-audit
 No merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, task prompt/schedule change, or canonical world-state mutation. Alpha-1 was used only for bootstrap/steering and read-only authorization adjudication. The work adds real failure-boundary coverage and corrects a source classifier defect; it does not establish Android persistence, physical-device acceptance, authenticated identity, or production Founder authorization.
+
+## Latest Worker A execution — 2026-12-27 16:44 CST — Run 07: WAL deadline and journal-mode guarantees
+
+**Run ID:** `NGL-WA-2026-12-27-AUTO-20261227T224418Z-07`  
+**Result:** Two source-backed ICRH defects reproduced and corrected; exact-head hosted suite **45/45 PASS** on PR #13. PR remains draft/open/unmerged. Local tests NOT RUN. Additional cash cost: $0.
+
+### Bootstrap, routing and ownership
+- Completed Alpha-1 sequential bootstrap and Greenfield sequential target bootstrap. Alpha-1 remains bootstrap/steering only; Greenfield is the substantive target.
+- Read both worker state branches. Worker A state revision 25 had no active lease; claimed Worker A lease for this run. Worker B state revision 26, no lease; no Worker B state or gameplay paths changed.
+- Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. Mainline checkpoint/relay are still absent; PR #6 remains the draft continuity proposal.
+- PR #13 was open/draft and current at `38e5c9c6017b3eecddb0661d02c7fbeef7c33652` before changes. PR #9 parent remains open/draft/unmerged at `69a6818a59df1a0e52eed73de9cded2028187ef3`.
+
+### Cycle 1 — enforce retry deadline
+- Reinspection found that `_enable_wal_with_bounded_lock_retry` slept up to the remaining deadline, then could issue another SQLite call before checking whether the deadline had expired.
+- Commit `22c2d20ca98ffcaa65a1bd8fd34e5c807ca7d0dd` adds a post-backoff monotonic deadline check and preserves the original BUSY/LOCKED exception.
+- Commit `b89be29a6513b57736cc7b6e892834c97fc2c6d4` updates the deadline regression to assert no second SQLite attempt occurs after the retry budget is consumed.
+- Exact-head hosted run [52183410159](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52183410159) passed 42/42.
+
+### Cycle 2 — fail closed if SQLite refuses WAL
+- Further inspection and a local SQLite probe established that `PRAGMA journal_mode = WAL` can return a different mode without raising; `:memory:` returns `('memory',)`.
+- Test-first commit `50ca8d1450596c83224dcf7626f64dba5ebe2a31` added a real `SQLiteEventLedger(':memory:')` regression. Hosted run [52183611505](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52183611505) failed exactly because the constructor accepted the non-WAL mode.
+- Commit `70a649f656c0373b75692b12afddb48b1efa604c` now reads the PRAGMA result and raises `sqlite3.DatabaseError` unless SQLite confirms `wal`. The constructor closes the connection and propagates the error.
+- Added helper-level non-WAL response coverage and extended BUSY/LOCKED result-code tests. One intermediate run [52183674681](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52183674681) exposed a test-fixture defect (a bare object instead of a cursor row); commit `f51e38db4dd1d82f1494a1b2f9a4ddfcb4f615a1` corrected the fixture.
+- Final exact-head run [52183779441](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52183779441) **SUCCESS, 45/45**. Inspected job log confirms memory-database rejection, non-WAL helper rejection, deadline enforcement, extended BUSY/LOCKED codes, existing first-open thread/process concurrency, SQLite persistence/integrity and C++17 canonicalization all passed.
+- Final source blob: `d0315b4ea21ebc3dd48fa6b65aa2225288e9a9f7`; retry-test blob: `6b4a5f450ba1233a839530f88a9c8d177cc3fbaa`; main ICRH test blob: `f2f23819942f1a0118ad0d8e51302d9c843268b7`.
+- PR #13 title updated to 'fix(icrh): enforce WAL mode and bounded retry semantics'; exact head `f51e38db4dd1d82f1494a1b2f9a4ddfcb4f615a1`. It remains open/draft, based on PR #9; no merge.
+
+### Cross-worker and security challenge
+- Worker B PR #12 remains open/draft/unmerged at `642be5c8601e572f78b0ad2628f00ebb08304b5f`. Exact-head World runtime [52180824792](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52180824792) and Android build [52180824742](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52180824742) both passed; this is hosted build evidence, not physical-device acceptance. No Worker B paths changed.
+- PR #5 remains open/draft at `f6019e02a2aa2070c361b809abfca3122ccdfa03`; its Android run [52139214430](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139214430) failed at the earlier KVM stage. Reinspection of `IcrhStore.java` confirms Android-incompatible `JSONObject.keySet()` calls remain at lines 455 and 491. PR #5 comments still contain only prior diagnostic handoffs; no owner confirmation was observed. No PR #5 source/workflow paths were edited.
+- Alpha-1 PR #16 remains closed/unmerged; PR #18 is merged. Current trust anchor remains `NOT_ENROLLED`; the live decision route remains fail-closed and reports `SIGNED_DECISION_ROUTE_NOT_INTEGRATED` if trust is enrolled. PR #16 is superseded; no key enrollment, trust change or route activation is authorized or attempted.
+
+### Next prioritized actions
+1. Keep PR #13 and parent PR #9 unmerged pending Founder review.
+2. Resolve PR #5 source ownership; only then apply the narrow `JSONObject.keys()` compatibility correction while preserving Unicode-scalar ordering and canonical golden vectors, followed by exact-head Android instrumentation.
+3. Continue Founder-approval/write-seam work only as fail-closed design and tests until Founder-controlled key custody, proof of possession, independent custody verification and a separate Founder decision exist.
+4. Obtain physical-device install/launch/persistence acceptance; hosted APK build is not device acceptance.
+5. Keep PR #6 continuity proposal updated; do not claim mainline continuity until Founder review/merge.
+
+### Compliance and performance
+- No merge, release, deployment, external publication, spending, credentials/permissions change, key/trust operation, schedule/prompt mutation, or canonical world-state mutation.
+- Two substantive inspect/execute/verify cycles completed; a test-first failure was preserved and corrected.
+- Hosted exact-head evidence verified; local execution and physical-device acceptance remain NOT RUN/NOT TESTED.
