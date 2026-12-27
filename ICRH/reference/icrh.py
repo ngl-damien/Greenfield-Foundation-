@@ -296,7 +296,13 @@ def _enable_wal_with_bounded_lock_retry(connection: sqlite3.Connection) -> None:
     delay = 0.01
     while True:
         try:
-            connection.execute("PRAGMA journal_mode = WAL")
+            cursor = connection.execute("PRAGMA journal_mode = WAL")
+            row = cursor.fetchone()
+            mode = row[0] if row and isinstance(row[0], str) else None
+            if mode is None or mode.lower() != "wal":
+                raise sqlite3.DatabaseError(
+                    f"SQLite did not enable WAL mode (reported {mode!r})"
+                )
             return
         except sqlite3.OperationalError as exc:
             code = getattr(exc, "sqlite_errorcode", None)
