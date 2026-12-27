@@ -95,6 +95,7 @@ bool record_navigation(android_app* app, const char* screen) {
     jmethodID method = activityClass
             ? env->GetMethodID(activityClass, "recordNavigation", "(Ljava/lang/String;)Z")
             : nullptr;
+    if (env->ExceptionCheck()) env->ExceptionClear();
     jstring screenValue = method ? env->NewStringUTF(screen) : nullptr;
     if (method && screenValue) {
         const jboolean result = env->CallBooleanMethod(
@@ -165,6 +166,7 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
         };
         app->userData = reinterpret_cast<void*>(static_cast<intptr_t>(index));
         const bool saved = g_store_ready.load() && record_navigation(app, screens[index]);
+        if (!saved) g_store_ready.store(false);
         g_last_event_saved.store(saved);
         draw(app, index);
     }
