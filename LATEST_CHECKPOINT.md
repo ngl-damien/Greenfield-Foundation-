@@ -77,3 +77,11 @@ Advance No_Gas_Labs™ as a functioning, evidence-governed institution with a us
 ## Handoff
 
 The next collaborator should rehydrate from Alpha-1's governing documents and the current Greenfield main/PR state, verify the exact branch head and workflow results, then continue from the next action above. This checkpoint is a run record, not authorization to merge or deploy.
+
+
+## Dated correction — Android SDK setup default package
+
+- Exact-head workflow run [52114998266](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52114998266) failed in `Set up Android SDK` before compilation.
+- The first workflow correction removed the explicit `packages: tools platform-tools` list, but the action defaults to requesting `tools` when `packages` is omitted. The log again reports `Failed to find package 'tools'`.
+- This is a workflow configuration failure, not a C++ compile failure. The next correction explicitly requests only the supported `platform-tools` package from the setup action; NDK, CMake, Android platform, and build-tools remain installed by the following explicit `sdkmanager` command.
+- Exact failing head: `7c563c42045eb016c0a1346c2444df804b227ef4`. No APK was produced. A subsequent exact-head run is required.
