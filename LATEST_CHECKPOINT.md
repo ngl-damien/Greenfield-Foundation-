@@ -113,3 +113,40 @@ Inspect exact-head host C++ and Android build workflows for this branch. Repair 
 - Android Build workflow [52173552654](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52173552654) completed SUCCESS on that exact head. The job compiled the native C++17 world/Chronicle library and NativeActivity renderer, assembled app-debug.apk, recorded SHA-256 0d06311cac7b9fdbfd4a178b93baf1c07162d4bfab6399447ac4004087495bf8, and uploaded artifact ID 18000817792. Artifact ZIP SHA-256: 568202cf6148b9fee51581944cf42de3428778c841cc889b112a362638bad56e.
 - The earlier two non-fatal native C++ warnings were removed before bed140...; the exact-head Android build log no longer reports those main.cpp warnings.
 - The following commit updates only this checkpoint document; it does not change code. Physical Android installation/touch acceptance remains NOT TESTED. No merge/release/deployment/Founder acceptance occurred.
+
+
+## Run 7 — Chronicle becomes navigable in the native world
+
+**Run:** NGL-WB-2026-12-27-ARCHIVE-BROWSER-07  
+**Observed:** 2026-12-27 16:13–16:15 CST  
+**Current code head:** `91c8e07475255235b74ea469d0fbe971eb11f04f`  
+**PR:** #12, open/draft/unmerged  
+**Additional cash cost:** $0
+
+### Implemented
+
+- Added `WorldHistoryPage` and the pure `chronicle_page(record_count, requested_page, page_size)` projection in `world_history_view.hpp/.cpp`.
+- Page ranges are deterministic, half-open, clamped to the last valid page, and handle empty histories and zero page size without producing invalid ranges.
+- Added a fourth host CTest target, `world_history_view_tests`, covering empty history, zero page size, one/two/exact-boundary/partial pages, previous/next boundaries, out-of-range clamping, and size_t-limit arithmetic.
+- The native Evidence Archive now displays two retained reports per page, with Older/Newer controls and page count.
+- Tapping a report opens a detail view showing report kind, event ID, subject, actor label, summary, related-event references, evidence references, declared provenance, and submitter time claim.
+- Detail and list views explicitly mark actor/provenance/evidence/time as unauthenticated, unverified, declared, or untrusted. This is a report browser, not adjudication.
+- Back from a report returns to the Archive list; Back again returns to the world map. Tap targets align with the rendered page controls.
+- Browsing remains read-only: no events are appended, no evidence is created, and no XP, inventory, skills, quest progress, approval, authority, or canonical world state is changed.
+
+### Exact verification
+
+- Host workflow [52180175887](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52180175887) checked out exact world-source commit `c2c5b35ba6540c58f2b98c0aa76b3c786c5fbe08`; CMake Release configure and C++17 build passed; CTest **4/4 PASS**: `world_runtime_tests`, `institutional_world_tests`, `world_history_tests`, `world_history_view_tests`. The inspected log confirms the new test executable ran and passed.
+- Android workflow [52180324343](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52180324343) checked out UI head `2facf8390533f14c364720d410cba0c22c3fd26e` and passed Gradle debug APK assembly, checksum, and artifact upload. APK SHA-256: `5790ae5d19eb377e8a78d5918d636073ff844b1785e0160b80c628ad47ff4d19`; artifact ID `18004895522`; artifact ZIP SHA-256 `8862ecf08a77efef369fc906ae349d3b0a08313cdea6cceb58708e831c8440f8`.
+- A final native hitbox correction produced code head `91c8e07475255235b74ea469d0fbe971eb11f04f`. Exact-head Android workflow [52180449366](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52180449366) was IN_PROGRESS at this checkpoint write. Do not transfer the 2fac... pass to 91c8...; poll the latter.
+- GitHub source read-back passed for all new files and the final native renderer.
+- Local build: NOT RUN. Physical Android installation/touch acceptance: NOT TESTED.
+
+### Preserved boundaries and next action
+
+- No Chronicle submission UI or event-backed quest progression exists yet.
+- No production EvidenceVerifier, authenticated actor identity, signed authority receipt, trusted timestamp, or encrypted/tamper-resistant store is established by this viewer.
+- Offline multi-device synchronization, multiplayer, live bounded AI execution, and physical-device acceptance remain unverified.
+- Alpha-1 remains bootstrap/transition control plane; Greenfield is the substantive target under the merged routing directive. No Alpha-1 product code changed.
+- PR #12 remains draft/open/unmerged. No merge, release, deployment, external publication, spending, credential/permission change, scheduler change, key/trust operation, or protected decision occurred.
+- Next: inspect exact-head Android run 52180449366; if it passes, update PR #12's verification summary and close this run's Worker B lease. If it fails, preserve the failure and repair only the reproduced defect.
