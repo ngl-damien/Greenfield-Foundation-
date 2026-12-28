@@ -113,7 +113,7 @@ int main() {
 
     {
         std::ofstream corrupt(position_path, std::ios::binary | std::ios::trunc);
-        corrupt << "NGLPOS1\\nnot_a_catalog_location\\n";
+        corrupt << "NGLPOS1\nnot_a_catalog_location\n";
         require(static_cast<bool>(corrupt), "the corrupt position fixture is written");
     }
     const auto corrupt_position = position_store.read(pack->world);
