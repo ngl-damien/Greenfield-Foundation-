@@ -51,7 +51,7 @@ public final class NativeWorldLaunchTest {
     }
 
     @Test
-    public void nativeWorldTapMovesToAdjacentLocationAndPersists() throws Exception {
+    public void nativeWorldNavigationMovesAlongReachablePathsAndRejectsTeleport() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.deleteFile("ngl-world-position.dat");
         File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
@@ -59,44 +59,74 @@ public final class NativeWorldLaunchTest {
         try (ActivityScenario<ObjectiveEntryActivity> scenario =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
             waitForPositionFile(positionFile);
-            assertValidPositionRecord(readFile(positionFile), "guild_hall");
+            byte[] guildHallRecord = readFile(positionFile);
+            assertValidPositionRecord(guildHallRecord, "guild_hall");
             assertActivityRemainsLive(scenario, "NativeActivity must be live before movement");
 
-            final int[] window = new int[4];
-            scenario.onActivity(activity -> {
-                View content = activity.findViewById(android.R.id.content);
-                assertNotNull("NativeActivity content view must exist", content);
-                int[] origin = new int[2];
-                content.getLocationOnScreen(origin);
-                window[0] = content.getWidth();
-                window[1] = content.getHeight();
-                window[2] = origin[0];
-                window[3] = origin[1];
-            });
-            assertTrue("Native window width must be available", window[0] > 0);
-            assertTrue("Native window height must be available", window[1] > 0);
-
-            // Match the native 3x3 map geometry in draw_world_map()/handle_input().
-            int unit = Math.max(1, Math.min(window[0] / 360, window[1] / 640));
-            int pad = 8 * unit;
-            int top = 98 * unit;
-            int footerY = window[1] - 48 * unit;
-            int availableHeight = footerY - top - 8 * unit;
-            int gap = 6 * unit;
-            int cardWidth = (window[0] - 2 * pad - 2 * gap) / 3;
-            int cardHeight = (availableHeight - 2 * gap) / 3;
-
-            // Research Observatory is row 0, column 0 and is adjacent to Guild Hall.
-            float screenX = window[2] + pad + cardWidth / 2.0f;
-            float screenY = window[3] + top + cardHeight / 2.0f;
+            int[] window = readNativeWindowMetrics(scenario);
             UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
             assertNotNull("UiAutomation must be available for cross-window touch injection", automation);
-            injectTap(automation, screenX, screenY);
 
+            // Guild Hall -> Research Observatory (left): a reachable horizontal move.
+            tapMapCard(automation, window, 0, 0);
             waitForPositionLocation(positionFile, "research_observatory");
-            assertValidPositionRecord(readFile(positionFile), "research_observatory");
-            assertActivityRemainsLive(scenario, "NativeActivity must remain live after player movement");
+            byte[] observatoryRecord = readFile(positionFile);
+            assertValidPositionRecord(observatoryRecord, "research_observatory");
+
+            // Research Observatory -> Guild Hall (right): retrace the same corridor.
+            tapMapCard(automation, window, 0, 1);
+            waitForPositionLocation(positionFile, "guild_hall");
+            byte[] returnedGuildHallRecord = readFile(positionFile);
+            assertValidPositionRecord(returnedGuildHallRecord, "guild_hall");
+
+            // Moonshot Field is not adjacent to Guild Hall; a touch must not teleport.
+            tapMapCard(automation, window, 2, 2);
+            SystemClock.sleep(250);
+            assertArrayEquals(
+                    "A non-adjacent Moonshot Field tap must leave the persisted Guild Hall position unchanged",
+                    returnedGuildHallRecord, readFile(positionFile));
+            assertValidPositionRecord(readFile(positionFile), "guild_hall");
+
+            // Guild Hall -> Evidence Archive (down): a second, vertical adjacent move.
+            tapMapCard(automation, window, 1, 1);
+            waitForPositionLocation(positionFile, "evidence_archive");
+            assertValidPositionRecord(readFile(positionFile), "evidence_archive");
+            assertActivityRemainsLive(scenario, "NativeActivity must remain live after route traversal");
         }
+    }
+
+    private static int[] readNativeWindowMetrics(
+            ActivityScenario<ObjectiveEntryActivity> scenario) {
+        final int[] window = new int[4];
+        scenario.onActivity(activity -> {
+            View content = activity.findViewById(android.R.id.content);
+            assertNotNull("NativeActivity content view must exist", content);
+            int[] origin = new int[2];
+            content.getLocationOnScreen(origin);
+            window[0] = content.getWidth();
+            window[1] = content.getHeight();
+            window[2] = origin[0];
+            window[3] = origin[1];
+        });
+        assertTrue("Native window width must be available", window[0] > 0);
+        assertTrue("Native window height must be available", window[1] > 0);
+        return window;
+    }
+
+    private static void tapMapCard(UiAutomation automation, int[] window, int row, int column) {
+        assertTrue("Map row must be within the 3-by-3 world", row >= 0 && row < 3);
+        assertTrue("Map column must be within the 3-by-3 world", column >= 0 && column < 3);
+        int unit = Math.max(1, Math.min(window[0] / 360, window[1] / 640));
+        int pad = 8 * unit;
+        int top = 98 * unit;
+        int footerY = window[1] - 48 * unit;
+        int availableHeight = footerY - top - 8 * unit;
+        int gap = 6 * unit;
+        int cardWidth = (window[0] - 2 * pad - 2 * gap) / 3;
+        int cardHeight = (availableHeight - 2 * gap) / 3;
+        float screenX = window[2] + pad + column * (cardWidth + gap) + cardWidth / 2.0f;
+        float screenY = window[3] + top + row * (cardHeight + gap) + cardHeight / 2.0f;
+        injectTap(automation, screenX, screenY);
     }
 
     /**
@@ -109,14 +139,14 @@ public final class NativeWorldLaunchTest {
                 .getString("expectedPositionHex");
         assertNotNull("Host must pass the exact pre-restart position bytes", expectedHex);
         byte[] expectedRecord = fromHex(expectedHex);
-        assertValidPositionRecord(expectedRecord, "research_observatory");
+        assertValidPositionRecord(expectedRecord, "evidence_archive");
 
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
         assertTrue("The world-position record must still exist after host force-stop, before relaunch",
                 positionFile.isFile() && positionFile.length() > 0);
         byte[] preLaunchRecord = readFile(positionFile);
-        assertValidPositionRecord(preLaunchRecord, "research_observatory");
+        assertValidPositionRecord(preLaunchRecord, "evidence_archive");
         assertArrayEquals(
                 "The exact non-default world-position record must survive process death before startup",
                 expectedRecord, preLaunchRecord);
@@ -125,7 +155,7 @@ public final class NativeWorldLaunchTest {
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
             waitForPositionFile(positionFile);
             byte[] restoredRecord = readFile(positionFile);
-            assertValidPositionRecord(restoredRecord, "research_observatory");
+            assertValidPositionRecord(restoredRecord, "evidence_archive");
             assertArrayEquals(
                     "Native startup must preserve the moved location after process relaunch",
                     expectedRecord, restoredRecord);
