@@ -360,3 +360,35 @@ The first Android exact-head workflow [52204233966](https://github.com/ngl-damie
 Retry workflow [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) is IN_PROGRESS at SDK installation. No instrumentation result, APK checksum, or artifact upload is yet established. Local tests NOT RUN. The next run must poll this exact head and continue from its terminal result.
 
 Alpha-1 Worker A state is revision 34 with lease released; immutable run record and addendum are on the canonical Alpha-1 state branch. PR #15 and its parent chain remain open/draft/unmerged.
+
+## Worker A Run 11 — Android instrumentation input-injection repair (2026-12-28)
+
+**Run ID:** `NGL-WA-2026-12-27-AUTO-20261228T024140Z-11`  
+**Status at checkpoint:** Test-harness repair committed; exact-head Android workflow still IN_PROGRESS at emulator startup. No passing Android instrumentation or APK artifact is claimed.
+
+### Cycle 1 — reproduce and adjudicate the failure
+- Fresh Alpha-1 and Greenfield bootstrap completed; Alpha-1 remains steering/control-plane only and Greenfield is the substantive target. Greenfield root AGENTS/README/ARCHITECTURE/IMPLEMENTATION-PLAN were read in order. Greenfield main still has no root checkpoint or continuity relay; PR #6 remains the draft continuity proposal.
+- Worker A state branch was rehydrated at revision 34 with no active lease; Worker B state revision 31 was read-only. Greenfield PR #16 is Worker B's gameplay/objective-content proposal; no Worker B paths were edited.
+- PR #15 exact prior head `3b3272eb5205effe94f89cb38a4a4e9078345183`; prior Android run [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) reached the emulator and executed 16 instrumentation tests. Fifteen passed; `nativeWorkspaceCardTapPersistsThroughJniBridge` failed with `IllegalArgumentException: Targeted input event injection ... was not directed at a window owned by uid 10209`. APK assembly/checksum/upload were skipped.
+- Android API documentation confirms `Instrumentation.sendPointerSync()` targets only a window owned by the instrumented app, while `UiAutomation.injectInputEvent()` supports cross-window injection. The failure is therefore consistent with the test using the narrower API for the NativeActivity window; no app-runtime defect is established by this exception.
+
+### Cycle 2 — bounded test-harness repair
+- Updated only `app/src/androidTest/java/com/nogaslabs/greenfield/IcrhStoreInstrumentedTest.java` on existing Worker A PR #15 branch `fix/android-json-object-keys-compat-20261228-run10`.
+- Commit: `f0a63459366ff3f067a81d971936af6482c6766c`; new test blob: `0686eb7330b50f5c2e2b19a8f52723e87a053874`.
+- Replaced both `sendPointerSync` calls with `UiAutomation.injectInputEvent`, explicitly set `InputDevice.SOURCE_TOUCHSCREEN`, asserted successful injection, recycled MotionEvents in `finally`, and used a fresh monotonic ACTION_UP timestamp. No production app source, gameplay source, or workflow was changed.
+- Fetched the file back: confirms UiAutomation injection is present, no `sendPointerSync` remains, touch source is explicit, and both events are recycled.
+- Exact-head Android workflow [52211699464](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52211699464) was queued and then observed IN_PROGRESS at emulator startup after SDK/NDK/CMake setup, AVD creation, KVM access, and entry into emulator startup. Instrumentation, APK assembly, checksum and upload remained pending at the last poll. Local Gradle tests NOT RUN.
+- PR #15 received diagnostic handoff comment [8137090517](https://github.com/ngl-damien/Greenfield-Foundation-/pull/15#issuecomment-8137090517).
+
+### Founder authorization re-adjudication
+- Alpha-1 historical PR #16 is closed/unmerged; PR #18 is merged. The old self-signing allegation is superseded and must not be revived as if still active.
+- Fresh Alpha-1 main source still shows `docs/authority/founder.pub.json` status `NOT_ENROLLED`; `authorizationEvent()` loads host-configured trust, verifies the signature and consumes the durable nonce. The live `/api/decisions/choose` route still returns fail-closed authorization status before mutation.
+- Founder-controlled key custody/proof of possession and a separate Founder decision remain prerequisites. No key, trust, credential, or permission operation occurred.
+
+### Next action
+1. Poll exact-head Android run 52211699464 to terminal state.
+2. Require all 16 instrumentation tests to pass, then separately inspect APK assembly, SHA-256 and artifact upload.
+3. If another failure occurs, preserve its exact stack/log and repair only the demonstrated defect; do not weaken assertions.
+4. Keep PR #15 and its parent chain open/unmerged pending Founder review; retain Worker B ownership of PR #16 gameplay work.
+
+**Boundaries:** no merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, task prompt/schedule mutation, or canonical world-state mutation. Additional cash cost: $0.
