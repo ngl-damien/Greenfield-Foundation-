@@ -103,15 +103,15 @@ int main() {
         std::ifstream saved(position_path, std::ios::binary);
         const std::string bytes((std::istreambuf_iterator<char>(saved)),
                                 std::istreambuf_iterator<char>());
-        require(bytes.rfind("NGLPOS2\\n", 0) == 0 &&
-                    bytes.size() > std::string("NGLPOS2\\n").size() + 8U,
+        require(bytes.rfind("NGLPOS2\n", 0) == 0 &&
+                    bytes.size() > std::string("NGLPOS2\n").size() + 8U,
                 "new position checkpoints carry the version-2 checksum envelope");
     }
 
     const std::string legacy_path = position_path + ".legacy";
     {
         std::ofstream legacy(legacy_path, std::ios::binary | std::ios::trunc);
-        legacy << "NGLPOS1\\nevidence_archive\\n";
+        legacy << "NGLPOS1\nevidence_archive\n";
     }
     const auto legacy_position = FileWorldPositionStore(legacy_path).read(pack->world);
     require(legacy_position.status == WorldPositionStoreStatus::ok &&
@@ -167,7 +167,7 @@ int main() {
             "corrupt or unknown saved locations fail closed without a partial value");
     {
         std::ofstream corrupt_checksum(position_path, std::ios::binary | std::ios::trunc);
-        corrupt_checksum << "NGLPOS2\\nevidence_archive\\n00000000\\n";
+        corrupt_checksum << "NGLPOS2\nevidence_archive\n00000000\n";
     }
     const auto checksum_mismatch = position_store.read(pack->world);
     require(checksum_mismatch.status == WorldPositionStoreStatus::invalid_record &&
