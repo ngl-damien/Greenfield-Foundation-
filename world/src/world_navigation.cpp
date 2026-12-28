@@ -130,22 +130,24 @@ WorldPositionReadResult FileWorldPositionStore::read(
         ? sizeof(kPositionMagic) : sizeof(kLegacyPositionMagic);
     const auto payload_begin = bytes.begin() + static_cast<std::ptrdiff_t>(magic_size);
     const auto payload_end = bytes.end() - 1;
-    const auto separator = std::find(payload_begin, payload_end, '\n');
+
+    if (legacy_format) {
+        const std::string location_id(payload_begin, payload_end);
+        if (!valid_location_id(location_id, world)) {
+            return {WorldPositionStoreStatus::invalid_record, {}};
+        }
+        return {WorldPositionStoreStatus::ok, location_id};
+    }
+
+    const auto separator = std::find(payload_begin, payload_end, '\\n');
     if (separator == payload_end) {
         return {WorldPositionStoreStatus::invalid_record, {}};
     }
     const std::string location_id(payload_begin, separator);
-    if (!valid_location_id(location_id, world)) {
-        return {WorldPositionStoreStatus::invalid_record, {}};
-    }
-
-    if (current_format) {
-        const std::string supplied_checksum(separator + 1, payload_end);
-        if (supplied_checksum.size() != kChecksumHexBytes ||
-            supplied_checksum != checksum_hex(location_id)) {
-            return {WorldPositionStoreStatus::invalid_record, {}};
-        }
-    } else if (std::find(separator + 1, payload_end, '\n') != payload_end) {
+    const std::string supplied_checksum(separator + 1, payload_end);
+    if (!valid_location_id(location_id, world) ||
+        supplied_checksum.size() != kChecksumHexBytes ||
+        supplied_checksum != checksum_hex(location_id)) {
         return {WorldPositionStoreStatus::invalid_record, {}};
     }
     return {WorldPositionStoreStatus::ok, location_id};
