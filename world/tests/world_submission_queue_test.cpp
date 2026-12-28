@@ -24,10 +24,12 @@ int main() {
             "second report is queued");
     PendingObjectiveReport first;
     require(queue.peek_front(first), "the oldest report can be inspected without removal");
-    require(first.event_id == "event-a" && first.content == "first",
+    require(first.event_id == "event-a" && first.content == "first" &&
+                first.declared_at == "time-a",
             "the front report keeps its stable id and content");
     PendingObjectiveReport retry;
-    require(queue.peek_front(retry) && retry.event_id == first.event_id,
+    require(queue.peek_front(retry) && retry.event_id == first.event_id &&
+                retry.declared_at == first.declared_at,
             "retry inspection preserves the same idempotency key");
     require(queue.size() == 2U, "inspection does not remove pending work");
     require(queue.pop_front(), "successful commit acknowledges the front report");
