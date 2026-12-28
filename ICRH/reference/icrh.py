@@ -306,7 +306,13 @@ def _enable_wal_with_bounded_lock_retry(connection: sqlite3.Connection) -> None:
             return
         except sqlite3.OperationalError as exc:
             code = getattr(exc, "sqlite_errorcode", None)
-            busy_codes = (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+            # SQLite result-code constants are absent from older Python
+            # sqlite3 modules. SQLite's primary BUSY/LOCKED codes are stable
+            # (5 and 6), so retain the message fallback on those runtimes.
+            busy_codes = (
+                getattr(sqlite3, "SQLITE_BUSY", 5),
+                getattr(sqlite3, "SQLITE_LOCKED", 6),
+            )
             if code is not None:
                 # An available SQLite result code is authoritative. Do not
                 # retry a non-BUSY/LOCKED failure merely because its message
