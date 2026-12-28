@@ -37,4 +37,31 @@ private:
     std::map<std::string, std::set<std::string>> adjacency_;
 };
 
+
+enum class WorldPositionStoreStatus {
+    ok,
+    not_found,
+    invalid_record,
+    io_error
+};
+
+struct WorldPositionReadResult {
+    WorldPositionStoreStatus status = WorldPositionStoreStatus::not_found;
+    std::string location_id;
+};
+
+// Persists only the player's last selected map location for local resume.
+// This is a UI preference, never proof of a physical visit or gameplay activity.
+class FileWorldPositionStore {
+public:
+    explicit FileWorldPositionStore(std::string path);
+    WorldPositionReadResult read(const InstitutionalWorldCatalog& world) const;
+    WorldPositionStoreStatus write(
+        const std::string& location_id,
+        const InstitutionalWorldCatalog& world) const;
+
+private:
+    std::string path_;
+};
+
 } // namespace ngl::world
