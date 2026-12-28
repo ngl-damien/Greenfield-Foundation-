@@ -99,7 +99,7 @@ bool has_nul(const std::string& value) {
 bool valid_event(const WorldHistoryEvent& event) {
     const auto kind = static_cast<std::uint32_t>(event.kind);
     const auto provenance = static_cast<std::uint32_t>(event.declared_provenance);
-    if (kind > static_cast<std::uint32_t>(WorldHistoryKind::correction_submitted) ||
+    if (kind > static_cast<std::uint32_t>(WorldHistoryKind::objective_report_acknowledged) ||
         provenance > static_cast<std::uint32_t>(WorldHistoryProvenance::unknown) ||
         event.event_id.empty() || event.event_id.size() > 128U || has_nul(event.event_id) ||
         event.actor_id.empty() || event.actor_id.size() > 128U || has_nul(event.actor_id) ||
