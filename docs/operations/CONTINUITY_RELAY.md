@@ -347,3 +347,29 @@ Alpha-1 PR #16 remains closed/unmerged; PR #18 is merged. The current server sti
 - Local `bash -n` PASS. Synthetic tests PASS for exact ABI selection, malformed ABI fail-closed skip, and no-match fail-closed skip. Exact-head workflow 52233613598 IN_PROGRESS at last poll.
 - Alpha-1 PR #16 remains closed/unmerged; PR #18 merged. Trust anchor remains NOT_ENROLLED; live signed-decision route fail-closed. No key/trust action.
 - Next: inspect workflow 52233613598 and its artifact; Worker B repairs renderer on PR #17; Worker A stays within PR #15 Java/test/workflow ownership. No merges, deployments, spending, publication, or protected authority changes.
+
+
+## Run 15 checkpoint — 2026-12-28 08:38–08:46 UTC
+
+### Repository routing and current evidence
+- Alpha-1 remains steering/control plane; Greenfield Foundation remains the native Android/MMORPG implementation target.
+- Alpha-1 main observed at `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`. Historical Alpha-1 PR #16 is closed/unmerged; PR #18 is merged. Open issue #17 is stale relative to current main and remains a security follow-up, not authorization to enroll a trust anchor.
+- Alpha-1 `game/server.mjs` still routes `/api/decisions/choose` through `dispositionAuthorizationStatus()` and returns 503 `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`. Current tests in `test/game-decisions.test.mjs` and `test/game-server.test.mjs` assert fail-closed behavior and no decision mutation. `authorizationEvent` exists but is not integrated at the live mutation boundary. Founder trust remains `NOT_ENROLLED`; no key or trust changes.
+- Greenfield PR #18 remains open/draft at exact head `6f1e4f6926e924a36a41a5d116656cfdbf8069aa`, based on PR #17. Exact-head World runtime run [52248070721](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52248070721) passed 9/9 CTest suites; Android build run [52248070697](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52248070697) passed. Android instrumentation and physical-device acceptance were not run for PR #18.
+- PR #13 (ICRH SQLite/WAL) remains draft/open at `40f75aebe074d1ece39a4e976b595377ad5ffef4`; exact-head hosted run [52197008681](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52197008681) passed 47/47. Its current branch already contains the malformed-type and evidence-ID fail-closed guards; no duplicate patch was made.
+
+### Worker A Run 15 implementation
+- Created draft child PR [#19](https://github.com/ngl-damien/Greenfield-Foundation-/pull/19), based on PR #18 exact head `6f1e4f6926e924a36a41a5d116656cfdbf8069aa`.
+- Branch: `test/android-native-world-launch-20261228-run15`.
+- Commit `cc71328be67ac5883613d5eeb162c4f1098d7863`: enabled AndroidJUnitRunner and AndroidX instrumentation dependencies.
+- Commit `db726c59732b5f079f89cf7fa770ef212bfb64e4`: added `NativeWorldLaunchTest`, checking initial native launch, default spawn-position persistence, attached/live NativeActivity, and activity/window recreation.
+- Commit `8971802ec3ad6da891ca21a293696b9c511412e0`: replaced build-only Android CI with emulator-backed `:app:connectedDebugAndroidTest`, always-run logcat/emulator/test-report capture, ABI-specific native symbolization, APK build and checksum artifact steps.
+- Exact-head workflow [52259280322](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52259280322) started at 08:44:20 UTC. At checkpoint time, Gradle setup and Android SDK setup passed; NDK/CMake/emulator installation was in progress. Instrumentation, diagnostics, APK checksum and artifact upload remain pending. No pass is claimed.
+- No Worker B C++ source was changed. No merge, release, deployment, key enrollment, external credential change, or spending.
+
+### Next prioritized steps
+1. Poll workflow 52259280322 to terminal state and inspect exact test output/diagnostic artifact.
+2. If test fails, fix only the demonstrated test-harness or runtime defect on PR #19; do not weaken liveness or persistence assertions.
+3. If it passes, verify the single native launch/recreation test, APK checksum and uploaded artifacts; then coordinate physical-device acceptance.
+4. Reconcile PR #19 with PR #18 only after both exact-head CI and Worker B ownership review; do not merge.
+5. Continue Alpha-1 founder authorization only after Founder-controlled trust/key custody and live-route integration can be independently demonstrated. Keep fail-closed route intact meanwhile.
