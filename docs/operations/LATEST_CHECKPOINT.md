@@ -683,3 +683,33 @@ No merge, release, deployment, external publication, spending, credential/permis
 - Greenfield PR #21 remains draft/open/unmerged at `c4b40fd513f11cb97c0bb13020180ebf92375164`. Workflow [52288650425](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52288650425) has completed helper tests, SDK/NDK/CMake/emulator install, AVD creation, KVM and emulator startup; native Android instrumentation is now **IN_PROGRESS**. Both instrumentation results and post-build APK steps remain pending.
 - No Android pass is claimed for the new process-death test. Next run must inspect exact JUnit XML and force-stop/pidof/relaunch behavior before updating acceptance status.
 
+
+
+## Worker A Run 12 — 2026-12-28 12:35 UTC — repair process-restart acceptance orchestration
+
+### Rehydration and exact failure evidence
+- Completed Alpha-1 sequential bootstrap, including the full continuity relay in bounded ranges, Above-and-Beyond Protocol, transition directive, manifest, and both worker seed states. Greenfield root AGENTS → README → ARCHITECTURE → IMPLEMENTATION-PLAN were read sequentially. Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`; PR #6 continuity remains proposed/open/draft/unmerged.
+- Worker A state branch exists. Rehydrated revision 53 and released lease; claimed revision 54 for run `NGL-WA-2026-12-28-AUTO-20261228T1235Z-12` using the exact current blob SHA.
+- PR #21 exact prior head `c4b40fd513f11cb97c0bb13020180ebf92375164`; workflow [52288650425](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52288650425) FAILURE. Hosted helper tests, emulator startup, APK assembly, packaged APK install/launch, checksum, and uploads passed. APK SHA-256 `85f02d73c24c031449301f7780537a8fcbf4a96da1a96b20469ec990932e052e`; APK artifact #18046519704; diagnostics artifact #18047042707 (ZIP SHA-256 `8f3ccf3c90a4ff1f4840c323d78ac40a45bed392a7d278c94b1e2687e8b5d414`).
+- JUnit XML recorded 1 test / 1 failure with an empty failure body; instrumentation status was `INSTRUMENTATION_FAILED` / `Process crashed`. Logcat shows the target app force-stop sequence immediately before instrumentation terminated, but no causal Java/native stack. Treat the test-harness interaction as the leading hypothesis, not a proven Android platform cause.
+
+### Cycle 1 — challenge the old test design
+- The prior test invoked `am force-stop` from inside the active instrumentation process using `UiAutomation.executeShellCommand`. The host log shows the target app process was stopped while the instrumentation run was still active; the runner then failed without a useful stack. This does not prove a product renderer defect.
+- Rechecked Worker B PR #18 and its owned C++ paths. No C++ source changes are needed or authorized for this test-harness failure.
+
+### Cycle 2 — implement host-orchestrated restart
+- Updated PR #21 branch `test/android-apk-install-launch-20261228-run17`.
+- Test commit: `f4a1c7ffbfcee135b0ad7e984bb753a1c5bae23a`; test blob `745273637d48643bb708cb21674ed7c1dfbf091a`.
+- CI commit: `64c7da13f1246cd7b054ef23c915430e73d5ef7c`; workflow blob `2bc7b5f788f65c19e2d2674c2c2d31c070166ca5`.
+- Removed the in-test force-stop. Stage 1 now validates and stores the exact initial NGLPOS2 position record in app-private SharedPreferences, then exits instrumentation. The workflow force-stops the app from the host and requires `pidof` to return empty. Stage 2 starts a separate filtered instrumentation invocation, launches the app, and compares the restored position bytes with the saved baseline. Initial-stage and restart-stage JUnit outputs are preserved separately in diagnostics.
+- Both changed files were fetched back from GitHub. Source read-back confirms the test contains no force-stop command and the workflow performs host-side force-stop between the two filtered test invocations.
+
+### Cycle 3 — exact-head verification
+- PR #21 remains OPEN/DRAFT/UNMERGED, base `fix/android-diagnostics-empty-pc-guard-run11`, head `64c7da13f1246cd7b054ef23c915430e73d5ef7c`.
+- New exact-head workflow [52296594835](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52296594835) is IN_PROGRESS. Native symbolization and APK helper tests passed; Java passed; Gradle setup was running at last poll. The new two-stage instrumentation has not executed; no process-restart pass is claimed.
+- Local Android/Gradle tests were NOT RUN. Physical-device acceptance remains NOT TESTED.
+
+### Authority and next action
+- Alpha-1 historical PR #16 remains closed/unmerged and superseded; PR #18 remains merged. Founder trust is NOT_ENROLLED and the live signed decision route remains fail-closed with `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`. No key, credential, permission, trust, merge, release, deployment, external publication, or spending action occurred.
+- Next: poll workflow 52296594835; inspect both stage JUnit outputs, host force-stop PID assertion, second-stage restored-byte assertion, APK checksum and artifacts. Repair only a reproduced failure. Keep PR #21 and PR #6 unmerged.
+- Additional cash cost: $0. Procedural deviation: initial repository search occurred before the mandatory bootstrap; those observations were discarded and the baseline restarted. This run does not claim perfect procedural compliance.
