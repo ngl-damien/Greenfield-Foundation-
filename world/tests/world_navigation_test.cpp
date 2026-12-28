@@ -1,9 +1,12 @@
 #include "ngl/world.hpp"
 #include "ngl/world_navigation.hpp"
 
+#include <cstdio>
+#include <fstream>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <unistd.h>
 
 using namespace ngl::world;
 
@@ -69,6 +72,56 @@ int main() {
             "the incomplete fixture is valid");
     require(!WorldNavigation::create(incomplete).has_value(),
             "a partial catalog cannot silently become the canonical nine-location map");
+
+    const std::string position_path =
+        "/tmp/ngl-world-position-test-" +
+        std::to_string(static_cast<long long>(::getpid())) + ".dat";
+    std::remove(position_path.c_str());
+    std::remove((position_path + ".tmp").c_str());
+    FileWorldPositionStore position_store(position_path);
+    const auto missing_position = position_store.read(pack->world);
+    require(missing_position.status == WorldPositionStoreStatus::not_found,
+            "a first launch has no saved location and uses the catalog spawn");
+
+    auto resumable_navigation = WorldNavigation::create(pack->world);
+    require(resumable_navigation.has_value(), "a fresh navigation session is available");
+    require(position_store.write(resumable_navigation->current_location(), pack->world) ==
+                WorldPositionStoreStatus::ok,
+            "the initial spawn can be saved as a local resume preference");
+    require(resumable_navigation->move_to("evidence_archive"),
+            "the player can enter the adjacent Archive before saving position");
+    require(position_store.write(resumable_navigation->current_location(), pack->world) ==
+                WorldPositionStoreStatus::ok,
+            "successful movement can update the local resume preference");
+
+    const auto saved_position = position_store.read(pack->world);
+    require(saved_position.status == WorldPositionStoreStatus::ok &&
+                saved_position.location_id == "evidence_archive",
+            "the store returns the last valid institutional location");
+    auto resumed_navigation =
+        WorldNavigation::create(pack->world, saved_position.location_id);
+    require(resumed_navigation.has_value() &&
+                resumed_navigation->current_location() == "evidence_archive",
+            "a new process can resume at the last saved location");
+    require(position_store.write("unknown_location", pack->world) ==
+                WorldPositionStoreStatus::invalid_record,
+            "unknown locations cannot be persisted as a valid resume point");
+    const auto after_rejected_write = position_store.read(pack->world);
+    require(after_rejected_write.status == WorldPositionStoreStatus::ok &&
+                after_rejected_write.location_id == "evidence_archive",
+            "a rejected location write leaves the previous checkpoint intact");
+
+    {
+        std::ofstream corrupt(position_path, std::ios::binary | std::ios::trunc);
+        corrupt << "NGLPOS1\\nnot_a_catalog_location\\n";
+        require(static_cast<bool>(corrupt), "the corrupt position fixture is written");
+    }
+    const auto corrupt_position = position_store.read(pack->world);
+    require(corrupt_position.status == WorldPositionStoreStatus::invalid_record &&
+                corrupt_position.location_id.empty(),
+            "corrupt or unknown saved locations fail closed without a partial value");
+    std::remove(position_path.c_str());
+    std::remove((position_path + ".tmp").c_str());
 
     // Movement is deliberately independent of EventLedger and grants no reward.
     EventLedger ledger(pack->quests);
