@@ -61,8 +61,9 @@ run_helper "$test_apk" "$target_package" "$test_method" "$expected_hex" "$output
 grep -Fq '<install>' "$adb_log"
 grep -Fq '<-r>' "$adb_log"
 grep -Fq '<expectedPositionHex>' "$adb_log"
-grep -Fq '<$expected_hex>' "$adb_log"
-grep -Fq 'Android process-restart instrumentation passed.' "$output_file"
+grep -Fq "<$expected_hex>" "$adb_log"
+grep -Fq 'OK (1 test)' "$output_file"
+grep -Fq 'INSTRUMENTATION_CODE: -1' "$output_file"
 
 expect_failure() {
   local label="$1"
