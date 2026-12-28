@@ -31,6 +31,7 @@ import org.junit.runner.RunWith;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
@@ -55,6 +56,15 @@ public final class IcrhStoreInstrumentedTest {
     @After
     public void tearDown() {
         context.deleteDatabase(databaseName);
+    }
+
+    @Test
+    public void nativeStoreReadinessBridgeResolvesThroughApplicationClassLoader() throws Exception {
+        Method bridge = GreenfieldActivity.class.getDeclaredMethod(
+                "nativeSetStoreReady", boolean.class);
+        bridge.setAccessible(true);
+        bridge.invoke(null, true);
+        bridge.invoke(null, false);
     }
 
     @Test
