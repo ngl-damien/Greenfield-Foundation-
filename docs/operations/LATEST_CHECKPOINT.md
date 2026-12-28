@@ -441,3 +441,41 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 5. Preserve Worker B ownership and the fail-closed Founder trust boundary.
 
 **Process deviation:** The Worker A state lease was not claimed before the implementation commits. The state branch showed no active lease at rehydration and no competing write was observed; this deviation is recorded rather than hidden. Additional cash cost: $0.
+
+## Worker A Run 13 — Android crash localization and diagnostics repair (2026-12-28)
+
+**Run ID:** NGL-WA-2026-12-27-AUTO-20261228T0445Z-13  
+**Status:** Android crash site symbolicated; diagnostics workflow repaired on PR #15; exact-head Android rerun pending. No instrumentation pass, APK, or physical-device acceptance is claimed.
+
+### Cycle 1 — fresh state and ownership reconciliation
+- Completed Alpha-1's sequential bootstrap: root AGENTS, shared scheduler protocol, Charter, Featherstonian Paradox, complete continuity relay, Above-and-Beyond Protocol, transition directive, manifest and both worker seed records.
+- Greenfield root AGENTS was the first target-repository operation; then README, Architecture and Implementation Plan were read in the prescribed order. Greenfield main remains a3af93c3d77300e418a844014c61de9c30c3c58a. No canonical Greenfield checkpoint/relay exists on main; PR #6 remains the proposed continuity carrier.
+- Current active ownership: Worker A PR #15 owns Android Java/test/workflow paths; Worker B PR #17 owns the gameplay C++ main.cpp path. No C++ file was changed by Worker A.
+- Alpha-1 PR #16 is CLOSED/UNMERGED; PR #18 is MERGED at 213f3b5c7771da24b36f9ce6ebdde871d22e4602. Current game/server.mjs commit f7cb11031331a8fafe6ab5a6cb3d93992d880cc6 loads the trust anchor and the /api/decisions/choose route fails closed through dispositionAuthorizationStatus. Even an enrolled anchor currently returns SIGNED_DECISION_ROUTE_NOT_INTEGRATED; no key/trust action was attempted.
+
+### Cycle 2 — inspect exact Android failure artifact
+- PR #15 exact pre-repair head: 338cd4eebfa91715d354f49c34ed72719e3b2861; Android run [52218356088](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52218356088) FAILED. Job 161478210447 executed 17 instrumentation tests: 16 passed, 1 failed; APK steps skipped.
+- Downloaded diagnostics artifact 18017779687, ZIP SHA-256 a26dd02205374651732faa0f93f2f85aab3a1da691e513c4707f648318834795.
+- Logcat confirms SIGSEGV / SEGV_MAPERR at fault address 0x76413c485000. The x86_64 unstripped library build ID is c8a213c5a8e3b27ea47486e16023bd96834af439; addr2line maps PC 0x27db5 to Surface::rect() at app/src/main/cpp/main.cpp:65, reached from the initial full-screen draw() fill at line 121. The intermediate frames are std::fill_n/std::fill.
+- The prior JNI method-resolution message does not appear in this run's filtered logcat, and the native symbol table contains Java_com_nogaslabs_greenfield_GreenfieldActivity_nativeSetStoreReady. This supports that the loader repair removed the earlier JNI lookup symptom, but the test report does not independently prove the dedicated JNI regression passed. The precise invalid-buffer cause remains unknown because buffer format/stride/bits were not logged.
+
+### Cycle 3 — repair the diagnostics workflow
+- Job logs exposed a separate deterministic shell syntax defect in the diagnostics step: syntax error near unexpected token fi at the unmatched fi after the native-symbolization loop.
+- Commit 5ba827f32a0651ae68db12067183afad82e9d655 removed the unmatched terminator.
+- An intermediate attempt d5900de820e2f10526d3c7ab37221442b91c2a43 added a missing-build-directory guard but placed the closing fi inside the nested loop; this was corrected immediately in commit 5d2ce8b38086bc644798388e483eac1c94dfa81c.
+- Final workflow blob: ef018171c69facbd78877ebcb27b8595c6b19d0f. The final block now guards a missing CMake intermediates directory, closes the addr2line conditional and both loops correctly, and writes actual newlines in the symbolization report. Reconstructed final diagnostics shell block passed local bash -n (not a full workflow execution).
+- Superseded run [52226493347](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52226493347) was cancelled by the subsequent correction. New exact-head run [52226720762](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52226720762) is IN_PROGRESS at SDK/NDK installation; instrumentation and final diagnostics-step outcome remain pending.
+
+### Cross-worker handoff and authority
+- Posted PR #15 comment [8139438945](https://github.com/ngl-damien/Greenfield-Foundation-/pull/15#issuecomment-8139438945) with artifact, symbolicated crash site, CI defect and exact-head rerun.
+- Posted PR #17 comment [8139439477](https://github.com/ngl-damien/Greenfield-Foundation-/pull/17#issuecomment-8139439477) handing Worker B the C++ crash site and suggested buffer metadata/format/stride checks. Worker B owns the same main.cpp; Worker A did not edit it.
+- Android NDK documents ANativeWindow_Buffer.bits, format, width, height, and pixel-based stride (which may be greater than width); ANativeWindow_lock returns the writable surface. See https://developer.android.com/ndk/reference/struct/a-native-window-buffer and https://developer.android.com/ndk/reference/group/a-native-window.
+- No merge, release, deployment, spending, external publication, credential/permission change, key/trust enrollment, task prompt/schedule change, or canonical game/world mutation. Local Android/NDK/Gradle tests NOT RUN. Additional cash cost: $0.
+
+### Next actions
+1. Inspect exact-head Android run 52226720762 to terminal status; confirm the diagnostics step now succeeds and preserve the new artifact.
+2. Worker B: diagnose/fix the Surface::rect crash on PR #17's owned C++ branch using observed buffer metadata and regression tests; do not infer the pixel format without observation.
+3. Worker A: continue PR #15 only on its owned Java/test/workflow paths; re-run Android instrumentation after Worker B's C++ repair is integrated into a verified branch.
+4. Keep Alpha-1 Founder authorization fail-closed until Founder-controlled trust custody/proof and separate authorization prerequisites are satisfied.
+
+**Process deviation:** The Worker A lease was claimed after the first diagnostics repair rather than before all writes. This late claim is disclosed in the run record; no competing lease was observed. Compliance and performance are assessed separately. Additional cash cost: $0.
