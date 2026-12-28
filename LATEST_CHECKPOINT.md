@@ -214,3 +214,57 @@ The new `world_navigation_tests` target covers:
 ### Limits and next action
 
 The world now supports deterministic movement, but it is not yet a full real-time MMORPG. Position is not persisted across process restarts; no map transition is evidence of a physical visit. The next gameplay step is to connect location interactions to authenticated, evidence-verified activity events only after the actor and verifier boundaries exist. Physical-device acceptance remains the immediate usability gate.
+
+
+## Run 9 — persist the player's last institutional location
+
+**Run ID:** NGL-WB-2026-12-27-AUTO-1810-09  
+**Current application/PR branch:** `work/native-institutional-world-chronicle-20261227-run06`  
+**Current code/test head:** `4ec3bb1a6d8b511ff862ccd6f30ef9c963c305f9`  
+**PR:** #12 — open, draft, unmerged  
+**Additional cash cost:** $0
+
+### Founder-facing capability
+
+The native world now remembers the player's last selected institutional location across application process restarts. Returning to No_Gas_Labs™ resumes at that location instead of silently resetting the map to Guild Hall.
+
+This is a local navigation checkpoint only. The interface labels it **POSITION SAVED / NOT VISIT EVIDENCE**. It does not prove a physical visit, create a Chronicle record, complete a quest, award XP, change inventory, or grant authority.
+
+### Implementation
+
+- Added `FileWorldPositionStore` to the shared C++17 world runtime.
+- Uses a bounded versioned record containing only a catalog location ID.
+- Validates the record against the current institutional world catalog before restoring it.
+- Writes to a sibling temporary file, fsyncs the file, atomically renames it, and fsyncs the parent directory.
+- Rejects unknown, malformed, oversized, or corrupt locations; the app falls back to Guild Hall without trusting or automatically overwriting a corrupt record.
+- Saves only after accepted adjacent movement; first launch stores the Guild Hall spawn.
+- Uses Android's app-private `internalDataPath`; no external-storage permission or network access is added.
+- The position store is separate from the Chronicle and quest EventLedger.
+
+### Regression coverage
+
+The `world_navigation_tests` target now covers:
+- first-launch missing state;
+- valid location write/read and a newly constructed navigation instance restoring that location;
+- rejected unknown-location writes preserving the prior valid checkpoint;
+- corrupt/unknown saved locations returning no partial location;
+- a separate writer process exiting before a new process reads and restores its saved location;
+- existing movement constraints and unchanged XP/inventory/quest projections.
+
+### Exact-head hosted verification
+
+- World Runtime workflow [52193718825](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52193718825) — **SUCCESS**, CMake Release configure and C++17 build passed; CTest **5/5 PASS**. The inspected log confirms `world_navigation_tests` ran and passed with the separate-process restart case.
+- Android build workflow [52193540141](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52193540141) — **SUCCESS** on application code head `7d2089dc429947f2502252eb12711c3a57189e6d`. The subsequent `4ec3bb1` commit changes only the host navigation test; a fresh Android build for that latest test-only head is being run separately.
+- APK SHA-256 on the verified application code head: `e2d59d8984e3c4775cb82f9a7bef4186b4553f23c5b6fa434c46ecf30e2e9b34`; artifact ID `18008989023`. Artifact ZIP digest: `b5d5c4976752319af3c6d33e96be00f22ade709718fbf28c7ca8a04e8768bc5d`.
+- Local build/tests: **NOT RUN**. Physical Android installation, lifecycle acceptance, and Founder acceptance: **NOT TESTED**.
+
+### Changed paths
+
+- `world/include/ngl/world_navigation.hpp`
+- `world/src/world_navigation.cpp`
+- `world/tests/world_navigation_test.cpp`
+- `app/src/main/cpp/main.cpp`
+
+### Limits and next action
+
+This does not yet persist Chronicle events or synchronize a player across devices. The local position file is not authenticated and is not a source of evidence. Next: complete the latest-head Android build, then test installation, force-stop/process restart, and restoration on the supported physical phone when device access is available. Keep all gameplay progression behind the independent evidence verifier and authenticated actor boundary.
