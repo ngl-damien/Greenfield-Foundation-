@@ -1,5 +1,6 @@
 #include "ngl/world_submission_queue.hpp"
 
+#include <atomic>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -41,18 +42,21 @@ int main() {
     constexpr int thread_count = 8;
     constexpr int reports_per_thread = 8;
     std::vector<std::thread> workers;
+    std::atomic<bool> all_accepted{true};
     for (int worker = 0; worker < thread_count; ++worker) {
-        workers.emplace_back([worker, &queue]() {
+        workers.emplace_back([worker, &queue, &all_accepted]() {
             for (int item = 0; item < reports_per_thread; ++item) {
                 const auto id = std::to_string(worker) + "-" + std::to_string(item);
                 if (!queue.enqueue({"quest", "objective", id})) {
-                    throw std::runtime_error("concurrent enqueue unexpectedly rejected");
+                    all_accepted.store(false, std::memory_order_relaxed);
                 }
             }
         });
     }
     for (auto& worker : workers) worker.join();
 
+    require(all_accepted.load(std::memory_order_relaxed),
+            "concurrent enqueue accepts all entries within capacity");
     const auto concurrent = queue.take_all();
     require(concurrent.size() ==
                 static_cast<std::size_t>(thread_count * reports_per_thread),
