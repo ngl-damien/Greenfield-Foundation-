@@ -627,3 +627,37 @@ No merge, release, deployment, external publication, spending, credential/permis
 - Worker A Alpha-1 state lease claimed for Run 19; final immutable run record and lease release are to be written on canonical Worker A state branch. No merges, releases, deployments, spending, credential/permission changes, external publication or canonical game-state mutation. Additional cost $0.
 
 **Next:** poll 52334480003; require touch-driven Research Observatory transition, checksum, host process disappearance, second instrumentation JUnit success and exact byte equality after relaunch. Then verify packaged APK smoke, SHA-256 and artifacts. Physical-device acceptance remains pending.
+
+
+## Worker A Run 11 relay — 2026-12-28 22:36 UTC
+
+**Resume point:** Greenfield PR #22, branch `test/android-nondefault-position-restart-20261228-run19`, exact head `eed6e8d2e3b53b9f9a51d5609340bdb3ae901a6a`; Worker B PR #18 base/head `5fd7aa49cf1142c2d7b8795f4d92f0a3161b976f`. PR #22 is draft/open/unmerged and mergeable. Greenfield main `a3af93c3d77300e418a844014c61de9c30c3c58a` remains unchanged.
+
+### What changed this run
+
+1. Android movement acceptance now covers Guild Hall → Research Observatory → Guild Hall, rejects a non-adjacent Moonshot Field tap without changing exact persisted bytes, then moves down to Evidence Archive. Commit `7a2b018b6a574b2d705038389d07fbcdf7a39c50`; Java blob `a1ad0e812a171298af8da3fa81972db2df7646d9`.
+2. CI runs the new route test and captures/validates the final Evidence Archive NGLPOS2 record before process termination. Restart test expects exact Evidence Archive bytes pre-launch and post-launch. Checksum `f3a69bc9`. Commit `b1350cdb68fd820dfe351bf75181a165d9dc8108`; workflow blob `9ae78d89e5c0fd6a42515290d4b1cf9323ec2e6d`.
+3. Added a valid Evidence Archive fixture to the world-position validator regression; 6 cases total. Commit `eed6e8d2e3b53b9f9a51d5609340bdb3ae901a6a`; test blob `0908af4dc15e4c1f8ae5196fb25ce4271a6f3cf6`.
+
+### Evidence
+
+- Prior head [52350989608](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52350989608) SUCCESS: Research Observatory touch movement 1/1, process-death restart 1/1, exact bytes, force-stop/PID absence, APK smoke/checksum/artifact. APK SHA-256 `c44547ea4dc48979630c05518280910cb64e3580103e813a7b7a9a2e430a5d10`, artifact `18068631955`.
+- New exact-head run [52402029259](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52402029259) IN_PROGRESS at last poll. Four helper suites passed, including NGLPOS2 record suite 6 cases. Java/Gradle/SDK/NDK/CMake/emulator/KVM setup passed; native movement and process-restart instrumentation was running. Do not claim new route/restart pass until terminal logs confirm.
+- No local Gradle/Android test or physical-device test was run in the connector-only environment.
+
+### Rechecked authority boundary
+
+Alpha-1 Issue #17 source reconciliation comment [8166823142](https://github.com/ngl-damien/No-Gas-Labs-Alpha-1/issues/17): current main `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`; authority helper `136a20739e9a619096443d89d3d8ff3b4053297b` uses host trust and durable nonce consumption; server `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` does not call `authorizationEvent` and keeps the signed Decision route fail-closed; trust anchor `b3e805c2e7233ff866db1aabe004c0859fe7cde1` remains `NOT_ENROLLED`. PR #16 historical self-signing allegation is superseded by merged PR #18. PR #441 is stale (22 ahead / 1,370 behind current main). No key generation, enrollment or trust change.
+
+### Process deviation / quarantine
+
+Before the required sequential bootstrap completed in this automation turn, changes were made to Alpha-1 PR #848 (test helper labels, WebView readiness, Browser diagnostics, PR description/relay). Once the transition directive was read, Alpha-1 product edits stopped. PR #848 remains draft/open/unmerged; do not merge or treat those changes as authoritative without Founder review. Future Worker A product implementation belongs in Greenfield; Alpha-1 is bootstrap/transition control-plane only.
+
+### Next
+
+1. Poll 52402029259; inspect movement route, no-teleport byte equality, Evidence Archive baseline/checksum, force-stop/PID, restart JUnit and APK SHA/artifact.
+2. Fix only a source-backed failure on the exact head; keep PR #22 draft/open/unmerged.
+3. Review/quarantine PR #848 with Founder oversight; no merge.
+4. Continue physical-device acceptance separately. Worker A run ID `NGL-WA-2026-12-28-AUTO-20261228T223642Z-11`, state revision 74, lease active at relay append.
+
+No Worker B C++ or state files were modified. No merge, release, deployment, spending, external publication, credentials, trust, permissions, canonical game state, XP, evidence, or scheduler mutation. Additional cash cost: $0.
