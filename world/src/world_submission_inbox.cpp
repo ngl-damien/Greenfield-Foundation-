@@ -127,7 +127,8 @@ WorldHistoryStoreStatus DurableObjectiveReportInbox::load_pending_unlocked(
         }
         if (event.kind == WorldHistoryKind::objective_report_pending) {
             if (event.event_id.rfind(kPendingPrefix, 0U) != 0U ||
-                event.event_id.size() <= 2U || event.event_id.size() > 128U) {
+                event.event_id.size() <= 2U || event.event_id.size() > 128U ||
+                !event.related_event_ids.empty() || !event.evidence_refs.empty()) {
                 return WorldHistoryStoreStatus::invalid_record;
             }
             PendingObjectiveReport report;
@@ -150,6 +151,7 @@ WorldHistoryStoreStatus DurableObjectiveReportInbox::load_pending_unlocked(
                 event.event_id != std::string(kAcknowledgedPrefix) +
                     event.related_event_ids[0].substr(2U) ||
                 event.summary != "Chronicle acknowledgement recorded." ||
+                !event.evidence_refs.empty() ||
                 !acknowledged.insert(event.related_event_ids[0]).second) {
                 return WorldHistoryStoreStatus::invalid_record;
             }
@@ -218,6 +220,11 @@ ObjectiveReportInboxStatus DurableObjectiveReportInbox::acknowledge(
         return ObjectiveReportInboxStatus::invalid_input;
     }
     std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<PendingObjectiveReport> current_pending;
+    const auto validated = load_pending_unlocked(current_pending);
+    if (validated != WorldHistoryStoreStatus::ok) {
+        return ObjectiveReportInboxStatus::storage_error;
+    }
     const auto loaded = store_->read_all();
     if (loaded.status != WorldHistoryStoreStatus::ok) {
         return ObjectiveReportInboxStatus::storage_error;
