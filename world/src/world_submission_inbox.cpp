@@ -67,18 +67,14 @@ ObjectiveReportInboxStatus DurableObjectiveReportInbox::enqueue(
     if (!store_ || !valid_report(report)) return ObjectiveReportInboxStatus::invalid_input;
     std::lock_guard<std::mutex> lock(mutex_);
     std::vector<PendingObjectiveReport> pending;
-    const auto loaded = load_pending_unlocked(pending);
+    std::vector<WorldHistoryEvent> journal_records;
+    const auto loaded = load_pending_unlocked(pending, &journal_records);
     if (loaded != WorldHistoryStoreStatus::ok &&
         loaded != WorldHistoryStoreStatus::not_found) {
         return ObjectiveReportInboxStatus::storage_error;
     }
     const auto candidate = pending_event(report);
-    const auto existing = store_->read_all();
-    if (existing.status != WorldHistoryStoreStatus::ok &&
-        existing.status != WorldHistoryStoreStatus::not_found) {
-        return ObjectiveReportInboxStatus::storage_error;
-    }
-    for (const auto& prior : existing.records) {
+    for (const auto& prior : journal_records) {
         if (prior.event_id == candidate.event_id) {
             const bool identical =
                 prior.actor_id == candidate.actor_id &&
@@ -112,14 +108,17 @@ ObjectiveReportInboxStatus DurableObjectiveReportInbox::enqueue(
 }
 
 WorldHistoryStoreStatus DurableObjectiveReportInbox::load_pending_unlocked(
-    std::vector<PendingObjectiveReport>& pending) const {
+    std::vector<PendingObjectiveReport>& pending,
+    std::vector<WorldHistoryEvent>* journal_records) const {
     pending.clear();
+    if (journal_records) journal_records->clear();
     if (!store_) return WorldHistoryStoreStatus::io_error;
     const auto loaded = store_->read_all();
     if (loaded.status == WorldHistoryStoreStatus::not_found) {
         return WorldHistoryStoreStatus::ok;
     }
     if (loaded.status != WorldHistoryStoreStatus::ok) return loaded.status;
+    if (journal_records) *journal_records = loaded.records;
 
     std::map<std::string, PendingObjectiveReport> by_pending_record;
     std::set<std::string> acknowledged;
@@ -217,18 +216,15 @@ ObjectiveReportInboxStatus DurableObjectiveReportInbox::acknowledge(
     }
     std::lock_guard<std::mutex> lock(mutex_);
     std::vector<PendingObjectiveReport> current_pending;
-    const auto validated = load_pending_unlocked(current_pending);
+    std::vector<WorldHistoryEvent> journal_records;
+    const auto validated = load_pending_unlocked(current_pending, &journal_records);
     if (validated != WorldHistoryStoreStatus::ok) {
-        return ObjectiveReportInboxStatus::storage_error;
-    }
-    const auto loaded = store_->read_all();
-    if (loaded.status != WorldHistoryStoreStatus::ok) {
         return ObjectiveReportInboxStatus::storage_error;
     }
     const std::string wanted_pending = pending_id(event_id);
     const std::string wanted_ack = acknowledged_id(event_id);
     const WorldHistoryEvent* pending_event_ptr = nullptr;
-    for (const auto& event : loaded.records) {
+    for (const auto& event : journal_records) {
         if (event.event_id == wanted_pending &&
             event.kind == WorldHistoryKind::objective_report_pending) {
             pending_event_ptr = &event;
