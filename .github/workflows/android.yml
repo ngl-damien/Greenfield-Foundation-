@@ -114,16 +114,22 @@ jobs:
             if [ -z "$device_abilist" ]; then device_abilist=UNKNOWN; fi
             printf 'Device primary ABI: %s\nDevice supported ABI list: %s\n' "$device_abi" "$device_abilist" > android-test-diagnostics/native-symbolization.txt
             if [[ "$device_abi" =~ ^[A-Za-z0-9_-]+$ ]]; then
+              symbol_count=0
               while IFS= read -r -d '' symbol; do
+                symbol_count=$((symbol_count + 1))
                 cp --parents "$symbol" android-test-diagnostics/
                 printf '\n## %s\n' "$symbol" >> android-test-diagnostics/native-symbolization.txt
                 "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -n "$symbol" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
-                grep -Eo 'pc [0-9a-f]+' android-test-diagnostics/logcat-filtered.txt | awk '{print "0x"$2}' | sort -u |
-                  while read -r address; do
-                    printf '%s ' "$address" >> android-test-diagnostics/native-symbolization.txt
-                    "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line" -C -f -i -e "$symbol" "$address" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
-                  done
+                pc_addresses="$( (grep -Eo 'pc [0-9a-f]+' android-test-diagnostics/logcat-filtered.txt || true) | awk '{print "0x"$2}' | sort -u)"
+                while IFS= read -r address; do
+                  [ -n "$address" ] || continue
+                  printf '%s ' "$address" >> android-test-diagnostics/native-symbolization.txt
+                  "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line" -C -f -i -e "$symbol" "$address" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
+                done <<< "$pc_addresses"
               done < <(find app/build/intermediates/cxx -type f -path "*/obj/$device_abi/libngl_native.so" -print0)
+              if [ "$symbol_count" -eq 0 ]; then
+                printf 'No unstripped libngl_native.so matched emulator ABI %s; symbolization unavailable.\n' "$device_abi" >> android-test-diagnostics/native-symbolization.txt
+              fi
             else
               printf 'Device primary ABI unavailable or malformed; symbolization skipped to avoid cross-ABI false mappings.\n' >> android-test-diagnostics/native-symbolization.txt
             fi
