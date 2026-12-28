@@ -115,13 +115,12 @@ WorldHistoryStoreStatus DurableObjectiveReportInbox::load_pending_unlocked(
     if (journal_records) journal_records->clear();
     if (journal_exists) *journal_exists = false;
     if (!store_) return WorldHistoryStoreStatus::io_error;
-    const auto loaded = store_->read_all();
+    auto loaded = store_->read_all();
     if (loaded.status == WorldHistoryStoreStatus::not_found) {
         return WorldHistoryStoreStatus::ok;
     }
     if (loaded.status != WorldHistoryStoreStatus::ok) return loaded.status;
     if (journal_exists) *journal_exists = true;
-    if (journal_records) *journal_records = loaded.records;
 
     std::map<std::string, PendingObjectiveReport> by_pending_record;
     std::set<std::string> acknowledged;
@@ -195,6 +194,7 @@ WorldHistoryStoreStatus DurableObjectiveReportInbox::load_pending_unlocked(
         ordered.push_back(found->second);
     }
     pending = std::move(ordered);
+    if (journal_records) *journal_records = std::move(loaded.records);
     return WorldHistoryStoreStatus::ok;
 }
 
