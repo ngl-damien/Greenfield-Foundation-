@@ -321,3 +321,26 @@ No merge, release, deployment, external publication, spending, credential/permis
 3. Keep PR #13 and PR #9 open for Founder review; do not merge.
 4. Continue read-only review of the fail-closed Founder approval/write seam; Founder-controlled key custody/proof of possession and a separate Founder decision remain prerequisites.
 5. Keep Worker B's native world/Chronicle work separate; physical-device acceptance remains outstanding.
+
+
+## Run 10 — Android ICRH platform API compatibility repair (2026-12-28)
+
+**Founder-facing outcome:** The Android ICRH bridge's Java compilation blocker is repaired on a dedicated child proposal. Both unsupported `JSONObject.keySet()` calls were replaced with a platform-supported `JSONObject.keys()` iterator. Unicode code-point sorting and the shared canonical-v1 golden vectors remain unchanged. Added an instrumentation regression for missing and unexpected event fields.
+
+**Exact proposal:** [PR #15](https://github.com/ngl-damien/Greenfield-Foundation-/pull/15), branch `fix/android-json-object-keys-compat-20261228-run10`, head `3b3272eb5205effe94f89cb38a4a4e9078345183`, child of PR #8 branch `fix/android-ci-maven-429-retry-20261227-run02` at `58c7a427396d8e3ec65a99f4c28f6e6970c59836`.
+
+**Commits and files:**
+- `46d4090e95ac5aa71139e75de4e267eba6a04a11` — `IcrhStore.java` uses a shared `objectKeys(JSONObject)` iterator helper for exact-key validation and canonicalization.
+- `3b3272eb5205effe94f89cb38a4a4e9078345183` — adds `appendRejectsMissingAndUnexpectedEventKeys` instrumentation regression.
+- Source blob: `9871b486554b24f62987e9264b1d711348d84e4c`; test blob: `aef53914e2ccace3635b9dbc83d0856831037db6`.
+- GitHub read-back confirms no remaining `keySet()` calls in the repaired source and confirms the new test is present.
+
+**Exact-head hosted verification:** Android workflow [52204233966](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204233966) is IN_PROGRESS at the emulator startup step. SDK install, AVD creation, KVM permission, and entry into emulator startup have passed; instrumentation, APK assembly, checksum, and artifact upload have NOT YET RUN. Local Gradle/Android tests NOT RUN. Do not call this a passing Android build.
+
+**Security/authority adjudication:** Alpha-1 PR #16 is CLOSED/UNMERGED; PR #18 is MERGED at `213f3b5c7771da24b36f9ce6ebdde871d22e4602`. The historical self-signing allegation is superseded. Current trust anchor remains `NOT_ENROLLED`; live signed decision route remains fail-closed and requires Founder-controlled custody/proof of possession and separate authorization. No key/trust operation.
+
+**Cross-worker:** Worker B PR #12 remains separate and unmerged; no gameplay files or Worker B state were changed. Physical-device acceptance remains unknown/not tested.
+
+**Remaining:** PR #15 and parent PRs #8/#7/#5 are open/draft/unmerged. Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. PR #6 continuity is itself a proposal; no mainline continuity claim. No merge, release, deployment, external publication, spending, credential/permission change, or protected action. Additional cash cost: $0.
+
+**Next action:** Poll workflow 52204233966 through the instrumentation step. If it passes, inspect its log for all test methods, then verify APK assembly, SHA-256, and artifact upload. If it fails, preserve and diagnose the exact failing step.
