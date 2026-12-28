@@ -69,9 +69,30 @@ ObjectiveReportInboxStatus DurableObjectiveReportInbox::enqueue(
         loaded != WorldHistoryStoreStatus::not_found) {
         return ObjectiveReportInboxStatus::storage_error;
     }
+    const auto candidate = pending_event(report);
+    const auto existing = store_->read_all();
+    if (existing.status != WorldHistoryStoreStatus::ok &&
+        existing.status != WorldHistoryStoreStatus::not_found) {
+        return ObjectiveReportInboxStatus::storage_error;
+    }
+    for (const auto& prior : existing.records) {
+        if (prior.event_id == candidate.event_id) {
+            const bool identical =
+                prior.actor_id == candidate.actor_id &&
+                prior.subject_id == candidate.subject_id &&
+                prior.kind == candidate.kind &&
+                prior.summary == candidate.summary &&
+                prior.related_event_ids == candidate.related_event_ids &&
+                prior.evidence_refs == candidate.evidence_refs &&
+                prior.declared_at == candidate.declared_at &&
+                prior.declared_provenance == candidate.declared_provenance;
+            return identical ? ObjectiveReportInboxStatus::replayed
+                             : ObjectiveReportInboxStatus::event_id_conflict;
+        }
+    }
     if (pending.size() >= kMaxPending) return ObjectiveReportInboxStatus::queue_full;
 
-    const auto stored = store_->append(pending_event(report));
+    const auto stored = store_->append(candidate);
     if (stored == WorldHistoryStoreAppendStatus::appended) {
         return ObjectiveReportInboxStatus::accepted;
     }
@@ -125,6 +146,10 @@ WorldHistoryStoreStatus DurableObjectiveReportInbox::load_pending_unlocked(
             if (event.event_id.rfind(kAcknowledgedPrefix, 0U) != 0U ||
                 event.event_id.size() <= 2U || event.related_event_ids.size() != 1U ||
                 event.related_event_ids[0].rfind(kPendingPrefix, 0U) != 0U ||
+                event.related_event_ids[0].size() <= 2U ||
+                event.event_id != std::string(kAcknowledgedPrefix) +
+                    event.related_event_ids[0].substr(2U) ||
+                event.summary != "Chronicle acknowledgement recorded." ||
                 !acknowledged.insert(event.related_event_ids[0]).second) {
                 return WorldHistoryStoreStatus::invalid_record;
             }
@@ -134,7 +159,20 @@ WorldHistoryStoreStatus DurableObjectiveReportInbox::load_pending_unlocked(
     }
 
     for (const auto& id : acknowledged) {
-        if (by_pending_record.find(id) == by_pending_record.end()) {
+        const auto pending_record = by_pending_record.find(id);
+        if (pending_record == by_pending_record.end()) {
+            return WorldHistoryStoreStatus::invalid_record;
+        }
+        const auto ack_record = std::find_if(
+            loaded.records.begin(), loaded.records.end(),
+            [&](const WorldHistoryEvent& event) {
+                return event.kind == WorldHistoryKind::objective_report_acknowledged &&
+                       event.related_event_ids.size() == 1U &&
+                       event.related_event_ids[0] == id;
+            });
+        if (ack_record == loaded.records.end() ||
+            ack_record->subject_id != pending_record->second.quest_id + "|" +
+                                          pending_record->second.objective_id) {
             return WorldHistoryStoreStatus::invalid_record;
         }
     }
@@ -187,18 +225,12 @@ ObjectiveReportInboxStatus DurableObjectiveReportInbox::acknowledge(
     const std::string wanted_pending = pending_id(event_id);
     const std::string wanted_ack = acknowledged_id(event_id);
     const WorldHistoryEvent* pending_event_ptr = nullptr;
-    bool already_acknowledged = false;
     for (const auto& event : loaded.records) {
         if (event.event_id == wanted_pending &&
             event.kind == WorldHistoryKind::objective_report_pending) {
             pending_event_ptr = &event;
         }
-        if (event.event_id == wanted_ack &&
-            event.kind == WorldHistoryKind::objective_report_acknowledged) {
-            already_acknowledged = true;
-        }
     }
-    if (already_acknowledged) return ObjectiveReportInboxStatus::replayed;
     if (!pending_event_ptr) return ObjectiveReportInboxStatus::invalid_input;
 
     WorldHistoryEvent ack;
