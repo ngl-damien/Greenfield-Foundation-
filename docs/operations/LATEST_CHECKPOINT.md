@@ -960,3 +960,16 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 - Alpha-1 security recheck: PR #16 remains closed/unmerged and its self-signing allegation is superseded by merged #18. Current `authorizationEvent()` loads host trust and consumes nonce, but live `/api/decisions/choose` remains fail-closed because it does not invoke the helper. Founder trust remains `NOT_ENROLLED`; no key/custody/enrollment changes.
 - No merge, release, deployment, external publication, spending, or authority/permission changes.
 - Next prioritized work: design Android instrumentation acceptance for the actual Research Observatory report-entry → durable inbox → Chronicle/acknowledgement path, without modifying Worker B's C++ ownership; continue server authorization mapping only with Worker B coordination and preserve fail-closed trust.
+
+
+## Worker A Run 12 extension — Android objective-report acceptance (2026-12-28)
+
+- Rechecked PR #18 / PR #22 and Worker B state. Worker B lease remains released; no Worker B source or state was changed.
+- Created test-only child PR [#23](https://github.com/ngl-damien/Greenfield-Foundation-/pull/23) from PR #22 exact head `eed6e8d2e3b53b9f9a51d5609340bdb3ae901a6a`.
+- Branch: `test/android-objective-report-acceptance-20261228-run12`; exact head `ff885247cc06bea4747797a6d8800ffe44e81d7f`; one commit ahead / zero behind PR #22; one changed file: `app/src/androidTest/java/com/nogaslabs/greenfield/NativeWorldLaunchTest.java`.
+- The extended Android route test navigates to Research Observatory, opens the real objective report dialog, submits a synthetic report through the UI/JNI callback, and validates NGLCHR2 inbox pending + acknowledgement records and the Chronicle proposal record, including frame CRCs, event linkage, actor/provenance, and exact report content.
+- The host-orchestrated restart test reads both journals before relaunch, then requires byte-identical journals after relaunch to prove acknowledged replay does not duplicate the report.
+- No production Java, JNI, C++, inbox/Chronicle runtime, workflow, Worker B ownership, quest completion, XP, or canonical game state changed.
+- Exact-head Android workflow [52411962393](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52411962393) is **IN_PROGRESS** at last observation; emulator started, instrumentation step 15 running. No pass/fail result is claimed yet. Logs are not available until the job completes.
+- PR #23 remains draft/open/unmerged. The connector reports `mergeable=false`; branch comparison shows one commit ahead and zero behind PR #22. No merge attempted.
+- Next action: inspect workflow 52411962393 to terminal status. If failed, inspect instrumentation diagnostics and correct only test code. If passed, retain exact-head evidence. Physical-device acceptance remains untested.
