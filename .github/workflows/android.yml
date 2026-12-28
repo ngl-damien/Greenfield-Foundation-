@@ -117,7 +117,6 @@ jobs:
                     done
                 fi
               done
-          fi
           if [ -f /tmp/ngl-emulator.log ]; then
             cp /tmp/ngl-emulator.log android-test-diagnostics/emulator.log
           fi
