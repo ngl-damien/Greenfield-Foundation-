@@ -173,7 +173,7 @@ jobs:
             "$expected_position_hex" \
             "$restart_output"
           if [ ! -s "$restart_output" ] ||
-             ! grep -Eq 'OK \\([0-9]+ tests?\\)' "$restart_output" ||
+             ! grep -Eq 'OK \([0-9]+ tests?\)' "$restart_output" ||
              grep -q 'FAILURES!!!' "$restart_output"; then
             echo "::error::The restart-stage evidence file does not contain a clean JUnit success summary."
             exit 1
