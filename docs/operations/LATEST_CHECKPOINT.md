@@ -763,3 +763,13 @@ A second review challenged whether the repaired host-to-runner baseline handoff 
 - Earlier exact-head workflow [52306724735](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52306724735) remains IN_PROGRESS on superseded head `8ba333acabc3111c3b525ecc16669346f4adf68b`; its result must not be attributed to the current head.
 - Android Developers documents that `am instrument -w` waits for the runner and that `-e <NAME> <VALUE>` passes instrumentation arguments; this supports the direct runner invocation syntax, but does not substitute for hosted execution evidence: https://developer.android.com/studio/test/command-line.
 - Next: poll 52307072496 to terminal state; inspect host capture, PID absence, runner discovery, JUnit summary, pre-launch record existence, exact post-launch bytes, APK smoke test, checksum and artifacts. No Android process-restart pass is claimed yet.
+
+
+### Worker A Run 13 closeout — 2026-12-28 13:43 UTC
+
+- Worker A state revision **58** is persisted on Alpha-1 branch `state/greenfield-transition-worker-a`; state commit `9902b483332d7873d474b145eda19c8a944e303d`; lease **RELEASED**.
+- Immutable run record `NGL-WA-2026-12-28-AUTO-20261228T1335Z-13.json` commit `58c7e1704ef7e75fd96f6f42535318ca621b5685`; addendum commit `43b3a42858c85e4e30647e6c728fd96efbe8d33c`.
+- Greenfield PR #6 latest checkpoint commit `c19c4eb1e1b3ce02277c59d0ed9f8decd12c0dd7`; relay commit `c7fd78abaa9529828c976e2ebaff73271eee1f94`. Both were fetched back and contain Run 13 evidence.
+- PR #21 exact head `2369a2b28fd8edab74e006c65e41786d129d4598`; workflow [52307072496](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52307072496) remains IN_PROGRESS. SDK/NDK/CMake/AVD/KVM steps have passed; emulator startup is in progress. Instrumentation and APK steps remain pending. Earlier run 52306724735 remains IN_PROGRESS on superseded head `8ba333acabc3111c3b525ecc16669346f4adf68b`; no result transferred.
+- Exact source read-back confirmed test blob `aa525f8d0cb3c678cd71daec0ebb6ec773e9bc61` and workflow blob `32fb3aee4fc0fbde36bbafa50f88fef5e6bc7afd`. No local Android tests or physical-device tests were run. No process-restart pass is claimed.
+- Next: poll current-head workflow 52307072496; inspect the host-captured bytes, force-stop/PID check, direct instrumentation output, pre-launch file existence and byte equality after launch, then APK checksum/artifacts. Keep PR #21 and #6 draft/open/unmerged. Additional cost $0.
