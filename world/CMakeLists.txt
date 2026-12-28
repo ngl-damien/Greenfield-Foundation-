@@ -70,7 +70,7 @@ if(NGL_WORLD_BUILD_TESTS)
     add_test(NAME world_submission_queue_tests COMMAND ngl_world_submission_queue_tests)
 
     add_executable(ngl_world_submission_inbox_tests tests/world_submission_inbox_test.cpp)
-    target_link_libraries(ngl_world_submission_inbox_tests PRIVATE ngl_world_runtime)
+    target_link_libraries(ngl_world_submission_inbox_tests PRIVATE ngl_world_runtime Threads::Threads)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(ngl_world_submission_inbox_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
