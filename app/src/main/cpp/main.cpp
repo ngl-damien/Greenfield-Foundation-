@@ -942,10 +942,10 @@ Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport
     if (!state || state_handle == 0 ||
         state_handle != g_active_state_handle) return;
 
-    const PendingObjectiveReport report{
+    const PendingObjectiveReport pending_report{
         next_local_report_id(), quest, objective, content, device_time_claim()};
     const auto queued = state->pending_reports
-        ? state->pending_reports->enqueue(report)
+        ? state->pending_reports->enqueue(pending_report)
         : ObjectiveReportInboxStatus::storage_error;
     if (queued == ObjectiveReportInboxStatus::queue_full) {
         state->submission_queue_full.store(true, std::memory_order_release);
