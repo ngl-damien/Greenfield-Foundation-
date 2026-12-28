@@ -2,22 +2,27 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 <androidTest-apk> <target-package> <test-class#method> <expected-position-hex> <output-file>" >&2
+  echo "Usage: $0 <androidTest-apk> <target-apk> <target-package> <test-class#method> <expected-position-hex> <output-file>" >&2
   exit 2
 }
 
-[[ "$#" -eq 5 ]] || usage
+[[ "$#" -eq 6 ]] || usage
 
 test_apk="$1"
-target_package="$2"
-test_method="$3"
-expected_position_hex="$4"
-output_file="$5"
+target_apk="$2"
+target_package="$3"
+test_method="$4"
+expected_position_hex="$5"
+output_file="$6"
 adb_bin="${ADB_BIN:-adb}"
 timeout_seconds="${NGL_ADB_TIMEOUT_SECONDS:-120}"
 
 if [[ ! -s "$test_apk" ]]; then
   echo "::error::Android instrumentation APK is missing or empty: $test_apk" >&2
+  exit 1
+fi
+if [[ ! -s "$target_apk" ]]; then
+  echo "::error::Android target APK is missing or empty: $target_apk" >&2
   exit 1
 fi
 if [[ ! "$target_package" =~ ^[A-Za-z0-9._]+$ ]]; then
@@ -35,7 +40,13 @@ fi
 
 mkdir -p "$(dirname -- "$output_file")"
 
-echo "Installing the already-built Android instrumentation APK: $test_apk"
+# connectedDebugAndroidTest removes both the target and test packages after its
+# run on this AGP version. Reinstall both APKs before invoking instrumentation
+# directly; installing only the test APK leaves no target package to attach to.
+echo "Installing the Android target APK: $target_apk"
+timeout "$timeout_seconds" "$adb_bin" install -r "$target_apk"
+
+echo "Installing the Android instrumentation APK: $test_apk"
 timeout "$timeout_seconds" "$adb_bin" install -r "$test_apk"
 
 echo "Inspecting installed instrumentation runners targeting $target_package"
