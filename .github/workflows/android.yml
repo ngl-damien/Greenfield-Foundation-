@@ -21,6 +21,9 @@ jobs:
       - name: Test packaged APK install and launch helper
         shell: bash
         run: bash scripts/ci/test-android-apk-install-launch.sh
+      - name: Test Android instrumentation APK install and runner discovery
+        shell: bash
+        run: bash scripts/ci/test-android-instrumentation-runner.sh
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -123,25 +126,20 @@ jobs:
           fi
           echo "Verified no app PID remains after force-stop."
 
-          echo "Stage 4: run the installed instrumentation APK directly, without a second Gradle install."
-          instrumentation_components="$(adb shell pm list instrumentation | tr -d '\r' | awk -v target="(target=$app_package)" 'index($0, target) { sub(/^instrumentation:/, ""); sub(/ .*/, ""); print }')"
-          instrumentation_count="$(printf '%s\n' "$instrumentation_components" | sed '/^[[:space:]]*$/d' | wc -l | tr -d ' ')"
-          if [ "$instrumentation_count" -ne 1 ]; then
-            echo "::error::Expected exactly one installed instrumentation runner for $app_package; found $instrumentation_count."
-            printf '%s\n' "$instrumentation_components"
+          echo "Stage 4: reinstall the generated test APK because Gradle's connected test task removes its runner after completion."
+          mapfile -d '' test_apks < <(find app/build/outputs/apk -type f -path '*/androidTest/*' -name '*.apk' -print0)
+          if [ "${#test_apks[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one generated Android instrumentation APK; found ${#test_apks[@]}."
+            find app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
-          instrumentation_component="$(printf '%s\n' "$instrumentation_components" | sed -n '1p')"
-          mkdir -p android-test-diagnostics/restart-stage-results
           restart_output="android-test-diagnostics/restart-stage-instrumentation.txt"
-          adb shell am instrument -w \
-            -e class "$test_class#nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch" \
-            -e expectedPositionHex "$expected_position_hex" \
-            "$instrumentation_component" 2>&1 | tee "$restart_output"
-          if grep -q 'FAILURES!!!' "$restart_output" || ! grep -Eq 'OK \([0-9]+ tests?\)' "$restart_output" || ! grep -q 'INSTRUMENTATION_CODE: -1' "$restart_output"; then
-            echo "::error::Host-orchestrated process-restart instrumentation did not report a clean JUnit success."
-            exit 1
-          fi
+          bash scripts/ci/android-instrumentation-runner.sh \
+            "${test_apks[0]}" \
+            "$app_package" \
+            "$test_class#nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch" \
+            "$expected_position_hex" \
+            "$restart_output"
       - name: Capture Android instrumentation diagnostics
         if: always()
         shell: bash
