@@ -100,11 +100,12 @@ jobs:
         run: |
           mkdir -p android-test-diagnostics
           adb logcat -d -v threadtime | grep -E 'AndroidRuntime|FATAL EXCEPTION|Fatal signal|libc|com\.nogaslabs\.greenfield' > android-test-diagnostics/logcat-filtered.txt || true
+          if [ -d app/build/intermediates/cxx ]; then
             mkdir -p android-test-diagnostics/native-symbols
             find app/build/intermediates/cxx -type f -name libngl_native.so -print0 |
               while IFS= read -r -d '' symbol; do
                 cp --parents "$symbol" android-test-diagnostics/native-symbols/
-                printf '\\n## %s\\n' "$symbol" >> android-test-diagnostics/native-symbolization.txt
+                printf '\n## %s\n' "$symbol" >> android-test-diagnostics/native-symbolization.txt
                 "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -n "$symbol" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
                 "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -D --defined-only "$symbol" |
                   grep -E 'nativeSetStoreReady|ANativeActivity_onCreate' >> android-test-diagnostics/native-symbolization.txt || true
@@ -114,6 +115,7 @@ jobs:
                     while read -r address; do
                       printf '%s ' "$address" >> android-test-diagnostics/native-symbolization.txt
                       "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line" -C -f -i -e "$symbol" "$address" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
+          fi
                     done
                 fi
               done
