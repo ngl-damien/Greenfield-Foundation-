@@ -35,7 +35,8 @@ public:
 
 private:
     WorldHistoryStoreStatus load_pending_unlocked(
-        std::vector<PendingObjectiveReport>& pending) const;
+        std::vector<PendingObjectiveReport>& pending,
+        std::vector<WorldHistoryEvent>* journal_records = nullptr) const;
 
     WorldHistoryStore* store_ = nullptr;
     mutable std::mutex mutex_;
