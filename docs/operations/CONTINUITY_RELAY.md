@@ -255,3 +255,14 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - Rechecked Alpha-1 PR #16 closed/unmerged and PR #18 merged. Current trust anchor blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` says `NOT_ENROLLED`; `authorizationEvent()` re-verifies host-loaded trust and consumes the nonce, but the live server route remains fail-closed/not integrated. No key/trust operation.
 - Process correction: an initial lease update was mistakenly written to the duplicate Worker A state mirror on Greenfield's state branch. It was immediately restored to its pre-run revision-8 content; canonical Worker A state/lease is maintained on Alpha-1's state branch. No Greenfield source was changed by that correction.
 - **Next:** poll 52204233966 through Android instrumentation and APK upload; record exact test count/result, APK digest/artifact if produced, or exact blocker if not. Then append a final run record, update only Alpha-1 Worker A state with exact-blob-SHA concurrency, release the lease, and preserve PR #15 as draft/unmerged.
+
+
+### 2026-12-28 — Run 10 test-fixture correction and retry
+
+- Exact-head workflow [52204233966](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204233966) passed SDK, AVD, KVM, emulator startup, and main app Java compilation. It failed at `:app:compileDebugAndroidTestJavaWithJavac` before instrumentation due to inherited malformed escaping in five existing test literals (lines 94, 96–97, 105, 107). APK steps were skipped.
+- The failure was inspected in the retained job log. It was not the original `JSONObject.keySet()` application compile failure: that application source compiled successfully after the iterator repair.
+- Corrected the five test literals in commit `30e92b32d421b8099523041a2afad91cb334739b`; test blob `615dc830cfe776fa5812709db7c8153643370257`. The malformed-surrogate input remains constructed as a literal backslash followed by `uD800`.
+- PR #15 current exact head: `30e92b32d421b8099523041a2afad91cb334739b`; branch remains draft/open/unmerged, based on PR #8 branch head `58c7a427396d8e3ec65a99f4c28f6e6970c59836`.
+- Retry workflow [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) is IN_PROGRESS; no instrumentation or APK pass claimed yet.
+- Greenfield main rechecked unchanged at `a3af93c3d77300e418a844014c61de9c30c3c58a`. PR #6 remains a proposal. Worker B PR #12/state were read-only. Alpha-1 PR #16 remains superseded by merged #18; trust anchor NOT_ENROLLED; no key/trust action.
+- Next: inspect retry run through instrumentation and APK upload; preserve any failure and only claim verified test/artifact evidence from that exact head.
