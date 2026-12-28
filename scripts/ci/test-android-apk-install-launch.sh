@@ -17,6 +17,7 @@ cat > "$fake_adb" <<'ADB'
 set -euo pipefail
 if [[ "$1" == install ]]; then
   [[ "${FAKE_ADB_INSTALL_FAIL:-0}" != 1 ]] || exit 41
+  if [[ "${FAKE_ADB_INSTALL_HANG:-0}" == 1 ]]; then sleep 2; fi
   [[ -s "${3:-}" ]] || exit 42
   exit 0
 fi
@@ -68,9 +69,10 @@ if bash "$helper" "$empty_apk" "$package" "$component"; then
   exit 1
 fi
 expect_failure "install failure" FAKE_ADB_INSTALL_FAIL=1
+expect_failure "ADB install timeout" NGL_ADB_TIMEOUT_SECONDS=0.1 FAKE_ADB_INSTALL_HANG=1
 expect_failure "launch failure" FAKE_ADB_LAUNCH_FAIL=1
 expect_failure "launch status not ok" FAKE_ADB_LAUNCH_BAD_STATUS=1
 expect_failure "process exited after launch" FAKE_ADB_NO_PID=1
 expect_failure "fatal runtime signal" FAKE_ADB_CRASH_LOG=1
 
-echo "android APK install/launch smoke tests: 8 cases passed"
+echo "android APK install/launch smoke tests: 9 cases passed"
