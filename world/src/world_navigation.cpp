@@ -139,7 +139,7 @@ WorldPositionReadResult FileWorldPositionStore::read(
         return {WorldPositionStoreStatus::ok, location_id};
     }
 
-    const auto separator = std::find(payload_begin, payload_end, '\\n');
+    const auto separator = std::find(payload_begin, payload_end, '\n');
     if (separator == payload_end) {
         return {WorldPositionStoreStatus::invalid_record, {}};
     }
