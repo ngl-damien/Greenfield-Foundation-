@@ -155,7 +155,7 @@ jobs:
       - name: Verify packaged APK installs and launches on emulator
         if: always() && steps.assemble_apk.outcome == 'success'
         shell: bash
-        run: bash scripts/ci/android-apk-install-launch.sh app/build/outputs/apk/debug/app-debug.apk com.nogaslabs.greenfield.debug com.nogaslabs.greenfield.debug/.ObjectiveEntryActivity
+        run: bash scripts/ci/android-apk-install-launch.sh app/build/outputs/apk/debug/app-debug.apk com.nogaslabs.greenfield.debug com.nogaslabs.greenfield.debug/com.nogaslabs.greenfield.ObjectiveEntryActivity
       - name: Record APK checksum
         if: always()
         run: |
