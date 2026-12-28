@@ -61,10 +61,10 @@ int main() {
         changed.content = "Different payload under the same event ID.";
         require(restarted.enqueue(changed) == ObjectiveReportInboxStatus::event_id_conflict,
                 "reusing an event ID with different content is a conflict");
-        require(restarted.enqueue(report("whitespace-only", " \\n\\t")) ==
+        require(restarted.enqueue(report("whitespace-only", " \n\t")) ==
                     ObjectiveReportInboxStatus::invalid_input,
                 "whitespace-only reports are rejected");
-        require(restarted.enqueue(report("embedded-nul", std::string("bad\\0payload", 11U))) ==
+        require(restarted.enqueue(report("embedded-nul", std::string("bad\0payload", 11U))) ==
                     ObjectiveReportInboxStatus::invalid_input,
                 "embedded NUL bytes are rejected");
         PendingObjectiveReport restored;
