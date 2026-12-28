@@ -146,40 +146,40 @@ std::optional<InstitutionalWorldPack> make_ngl_institutional_world_pack() {
     // of approval, external publication, physical travel, or task completion.
     const std::vector<QuestDefinition> definitions = {
         {"guild_council", {
-            {"position_brief", {15, "council-brief", 1}},
-            {"dissent_record", {20, "dissent-record", 1}}
+            {"position_brief", {15, "council-brief", 1}, "Write a position brief", "State the question, current position, supporting reasons, assumptions, and unresolved unknowns."},
+            {"dissent_record", {20, "dissent-record", 1}, "Preserve a dissenting view", "Identify the challenged claim, strongest counterargument, supporting basis, and unresolved disagreement."}
         }},
         {"evidence-archive", {
-            {"index-artifact", {25, "archive-token", 1}},
-            {"cross-check-source", {40, "verified-seal", 1}}
+            {"index-artifact", {25, "archive-token", 1}, "Index a source artifact", "Record a stable artifact identifier, resolving source URI, content digest, and declared provenance without treating the declaration as authentication."},
+            {"cross-check-source", {40, "verified-seal", 1}, "Cross-check artifact against source", "Compare the artifact with its cited source and retain the method, matching passages, discrepancies, and limitations."}
         }},
         {"decision_packet", {
-            {"decision_basis_packet", {20, "decision-dossier", 1}},
-            {"counterargument_record", {25, "counterargument", 1}}
+            {"decision_basis_packet", {20, "decision-dossier", 1}, "Prepare a decision basis", "Describe the issue, available options, evidence, uncertainty, and consequences without recording Founder approval."},
+            {"counterargument_record", {25, "counterargument", 1}, "Record the strongest counterargument", "State the strongest objection, its assumptions, supporting evidence, and what observation could change the assessment."}
         }},
         {"rae_reproducibility", {
-            {"artifact_manifest", {25, "artifact-manifest", 1}},
-            {"reproduction_receipt", {35, "reproducibility-seal", 1}}
+            {"artifact_manifest", {25, "artifact-manifest", 1}, "Create an artifact manifest", "List each artifact, source lineage, content digest, version, and reproduction dependency."},
+            {"reproduction_receipt", {35, "reproducibility-seal", 1}, "Record a reproduction attempt", "Preserve steps, environment, expected result, observed result, and any failure without converting a report into verified success."}
         }},
         {"research_dossier", {
-            {"prior_work_review", {20, "literature-map", 1}},
-            {"falsifiable_hypothesis", {30, "hypothesis-card", 1}}
+            {"prior_work_review", {20, "literature-map", 1}, "Review prior work", "Summarize relevant sources, methods, findings, dates, and limitations with resolving references."},
+            {"falsifiable_hypothesis", {30, "hypothesis-card", 1}, "Write a falsifiable hypothesis", "State a testable prediction, measurable outcome, scope, and observation that would disconfirm it."}
         }},
         {"publication_draft", {
-            {"publication_draft_artifact", {15, "publication-draft", 1}},
-            {"claim_check_record", {25, "fact-check", 1}}
+            {"publication_draft_artifact", {15, "publication-draft", 1}, "Prepare a publication draft", "Record title, intended audience, thesis, draft text, source references, and explicit draft status."},
+            {"claim_check_record", {25, "fact-check", 1}, "Check publication claims", "List material factual claims with supporting sources, contrary evidence, and unresolved verification gaps."}
         }},
         {"moonshot_challenge", {
-            {"moonshot_proposal", {25, "moonshot-blueprint", 1}},
-            {"disconfirmation_test", {40, "challenge-mark", 1}}
+            {"moonshot_proposal", {25, "moonshot-blueprint", 1}, "Define a moonshot proposal", "State the ambitious outcome, assumptions, milestones, dependencies, risks, and cheapest meaningful falsification test."},
+            {"disconfirmation_test", {40, "challenge-mark", 1}, "Design a disconfirmation test", "Specify a test that could show the proposal is wrong and retain both positive and negative observed outcomes."}
         }},
         {"fundamentals_study", {
-            {"fundamentals_explanation", {15, "knowledge-notes", 1}},
-            {"demonstration_artifact", {30, "demonstration", 1}}
+            {"fundamentals_explanation", {15, "knowledge-notes", 1}, "Explain a fundamental concept", "Provide a plain-language explanation, precise technical definition, example, and stated limits."},
+            {"demonstration_artifact", {30, "demonstration", 1}, "Produce a reproducible demonstration", "Retain the worked example or exercise, inputs, steps, outputs, and enough detail for independent reproduction."}
         }},
         {"capability_handoff", {
-            {"capability_step_record", {20, "capability-token", 1}},
-            {"handoff_evidence", {30, "handoff-kit", 1}}
+            {"capability_step_record", {20, "capability-token", 1}, "Record a capability step", "Describe the specific step attempted, required inputs, produced output, evidence reference, and known limitations."},
+            {"handoff_evidence", {30, "handoff-kit", 1}, "Document a handoff attempt", "Link the exact artifact and transfer event, record any recipient acknowledgement as an attributed claim, and preserve refusal or failure outcomes."}
         }}
     };
 
