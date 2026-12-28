@@ -469,9 +469,17 @@ void draw_location(Surface& s, const AppState& state, int unit) {
             write_section("QUEST", quest->id, ACCENT, 1);
             for (const auto& objective : quest->objectives) {
                 if (y + 18 * unit >= bottom) break;
-                const std::string objective_text = objective.id + "  CATALOG REWARD " +
-                    std::to_string(objective.reward.xp) + " XP";
-                write_section("OBJECTIVE", objective_text, INK, 1);
+                const std::string objective_text = objective.title.empty()
+                    ? objective.id : objective.title;
+                write_section("OBJECTIVE", objective_text, INK, 2);
+                if (!objective.acceptance_criteria.empty()) {
+                    write_section("ACCEPTANCE CRITERIA",
+                                   objective.acceptance_criteria, MUTED, 3);
+                }
+                write_section("CATALOG REWARD",
+                               std::to_string(objective.reward.xp) + " XP / " +
+                                   objective.reward.item_id,
+                               ACCENT, 1);
             }
         }
     }
