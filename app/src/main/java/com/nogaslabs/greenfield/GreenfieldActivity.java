@@ -5,6 +5,12 @@ import android.os.Bundle;
 
 /** Java platform bridge for the C++ NativeActivity and app-private ICRH store. */
 public final class GreenfieldActivity extends NativeActivity {
+    static {
+        // NativeActivity loads the entry point, but JNI methods on this Java
+        // subclass must also be associated with its application class loader.
+        System.loadLibrary("ngl_native");
+    }
+
     private IcrhStore store;
 
     private static native void nativeSetStoreReady(boolean ready);
