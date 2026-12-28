@@ -105,7 +105,15 @@ jobs:
             cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/initial-stage-results/
           fi
 
-          echo "Stage 2: terminate the app from the host after instrumentation has exited."
+          echo "Stage 2: capture the exact persisted record outside the app process."
+          expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat | od -An -v -tx1 | tr -d ' \n')"
+          if [[ ! "$expected_position_hex" =~ ^([[:xdigit:]]{2})+$ ]]; then
+            echo "::error::The host could not capture a valid non-empty world-position record."
+            exit 1
+          fi
+          echo "Captured ${#expected_position_hex} hexadecimal characters from the app-private position record."
+
+          echo "Stage 3: terminate the app from the host after instrumentation has exited."
           adb shell am force-stop "$app_package"
           sleep 1
           remaining_process="$(adb shell pidof "$app_package" 2>/dev/null | tr -d '\r\n' || true)"
@@ -115,11 +123,24 @@ jobs:
           fi
           echo "Verified no app PID remains after force-stop."
 
-          echo "Stage 3: start a new instrumentation process and verify exact persisted bytes."
-          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$test_class#nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch"
+          echo "Stage 4: run the installed instrumentation APK directly, without a second Gradle install."
+          instrumentation_components="$(adb shell pm list instrumentation | tr -d '\r' | awk -v target="(target=$app_package)" 'index($0, target) { sub(/^instrumentation:/, ""); sub(/ .*/, ""); print }')"
+          instrumentation_count="$(printf '%s\n' "$instrumentation_components" | sed '/^[[:space:]]*$/d' | wc -l | tr -d ' ')"
+          if [ "$instrumentation_count" -ne 1 ]; then
+            echo "::error::Expected exactly one installed instrumentation runner for $app_package; found $instrumentation_count."
+            printf '%s\n' "$instrumentation_components"
+            exit 1
+          fi
+          instrumentation_component="$(printf '%s\n' "$instrumentation_components" | sed -n '1p')"
           mkdir -p android-test-diagnostics/restart-stage-results
-          if [ -d app/build/outputs/androidTest-results/connected/debug ]; then
-            cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/restart-stage-results/
+          restart_output="android-test-diagnostics/restart-stage-instrumentation.txt"
+          adb shell am instrument -w \
+            -e class "$test_class#nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch" \
+            -e expectedPositionHex "$expected_position_hex" \
+            "$instrumentation_component" 2>&1 | tee "$restart_output"
+          if grep -q 'FAILURES!!!' "$restart_output" || ! grep -Eq 'OK \\([0-9]+ tests?\\)' "$restart_output" || ! grep -q 'INSTRUMENTATION_CODE: -1' "$restart_output"; then
+            echo "::error::Host-orchestrated process-restart instrumentation did not report a clean JUnit success."
+            exit 1
           fi
       - name: Capture Android instrumentation diagnostics
         if: always()
