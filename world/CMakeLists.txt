@@ -15,6 +15,7 @@ add_library(ngl_world_runtime
     src/world_history_view.cpp
     src/world_navigation.cpp
     src/world_submission.cpp
+    src/world_submission_inbox.cpp
 )
 target_include_directories(ngl_world_runtime PUBLIC include)
 
@@ -67,6 +68,13 @@ if(NGL_WORLD_BUILD_TESTS)
         target_compile_options(ngl_world_submission_queue_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME world_submission_queue_tests COMMAND ngl_world_submission_queue_tests)
+
+    add_executable(ngl_world_submission_inbox_tests tests/world_submission_inbox_test.cpp)
+    target_link_libraries(ngl_world_submission_inbox_tests PRIVATE ngl_world_runtime)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(ngl_world_submission_inbox_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME world_submission_inbox_tests COMMAND ngl_world_submission_inbox_tests)
 
     add_executable(ngl_world_submission_tests tests/world_submission_test.cpp)
     target_link_libraries(ngl_world_submission_tests PRIVATE ngl_world_runtime)
