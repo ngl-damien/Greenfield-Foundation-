@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 <androidTest-apk> <target-apk> <target-package> <test-class#method> <expected-position-hex> <output-file>" >&2
+  echo "Usage: $0 <androidTest-apk> <target-apk> <target-package> <test-class#method> <expected-position-hex|-> <output-file>" >&2
   exit 2
 }
 
