@@ -335,3 +335,15 @@ Cross-worker evidence was handed to Worker B on PR #17 in comment [8139439477](h
 Alpha-1 PR #16 remains closed/unmerged; PR #18 is merged. The current server still returns SIGNED_DECISION_ROUTE_NOT_INTEGRATED even if a trust anchor is enrolled, so the live Founder decision route remains fail-closed. No keys or trust were changed. No merge/release/deployment/spending/credential/permission/scheduler/authority action occurred. Additional cash cost $0.
 
 **Next:** inspect run 52226720762 to terminal status and its diagnostics artifact; Worker B should repair the native surface access defect on its owned PR #17 branch after confirming buffer metadata; Worker A should continue only the separate PR #15 Java/test/workflow scope. The current Greenfield continuity PR remains draft/open/unmerged, so these files are proposed continuity, not mainline state.
+
+
+### 2026-12-28 05:38 UTC — Worker A Run 14 — ABI-specific crash symbolization
+
+- Fresh Alpha-1/Greenfield bootstrap completed in prescribed order; Worker A claimed Alpha-1 state lease before source/checkpoint writes. Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`; Alpha-1 main remains `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`.
+- PR #15 exact prior head `5d2ce8b38086bc644798388e483eac1c94dfa81c`; workflow 52226720762 FAILED: 17 tests, 16 passed, 1 failed. JNI class-loader regression passed; native workspace tap test crashed. Diagnostic artifact 18022108835, ZIP SHA-256 `289bbe6fd780a754900997193fa419b2cd913e73cb70c28105155eee3f12d92d`, was downloaded and inspected.
+- Unstripped x86_64 build ID `c8a213c5a8e3b27ea47486e16023bd96834af439`; SIGSEGV/SEGV_MAPERR maps to `Surface::rect()` in `main.cpp:65`, reached from `draw()` line 121. The exact invalid-buffer condition remains UNKNOWN.
+- PR #17 and PR #18 are Worker B-owned; both current source refs still have the unguarded `Surface::rect` pixel write. Worker A did not edit C++.
+- Fixed diagnostics in PR #15 commit `c4dee6d4573fd9ea32272abcf7039ebcd4c0afa6`: query device ABI, symbolicate only matching unstripped library, record ABI list, and skip with explicit reason on malformed/missing ABI. Workflow blob `47ccf3d4d9dd1d00558a0e7854aa5f83114a7af0`.
+- Local `bash -n` PASS. Synthetic tests PASS for exact ABI selection, malformed ABI fail-closed skip, and no-match fail-closed skip. Exact-head workflow 52233613598 IN_PROGRESS at last poll.
+- Alpha-1 PR #16 remains closed/unmerged; PR #18 merged. Trust anchor remains NOT_ENROLLED; live signed-decision route fail-closed. No key/trust action.
+- Next: inspect workflow 52233613598 and its artifact; Worker B repairs renderer on PR #17; Worker A stays within PR #15 Java/test/workflow ownership. No merges, deployments, spending, publication, or protected authority changes.
