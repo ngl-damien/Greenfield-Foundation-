@@ -178,25 +178,18 @@ WorldHistoryStoreStatus DurableObjectiveReportInbox::load_pending_unlocked(
             return WorldHistoryStoreStatus::invalid_record;
         }
     }
-    for (auto& entry : by_pending_record) {
-        if (acknowledged.find(entry.first) == acknowledged.end()) {
-            pending.push_back(std::move(entry.second));
-        }
+    // Reconstruct in journal append order, not map key order. Copy from the
+    // validated map only once so no moved-from payload can enter the queue.
+    std::vector<PendingObjectiveReport> ordered;
+    ordered.reserve(by_pending_record.size());
+    for (const auto& event : loaded.records) {
+        if (event.kind != WorldHistoryKind::objective_report_pending ||
+            acknowledged.find(event.event_id) != acknowledged.end()) continue;
+        const auto found = by_pending_record.find(event.event_id);
+        if (found == by_pending_record.end()) return WorldHistoryStoreStatus::invalid_record;
+        ordered.push_back(found->second);
     }
-    // FileWorldHistoryStore returns append order. Reconstruct it explicitly by
-    // replaying the journal order rather than relying on map key ordering.
-    if (!pending.empty()) {
-        std::vector<PendingObjectiveReport> ordered;
-        ordered.reserve(pending.size());
-        for (const auto& event : loaded.records) {
-            if (event.kind != WorldHistoryKind::objective_report_pending ||
-                acknowledged.find(event.event_id) != acknowledged.end()) continue;
-            const auto found = by_pending_record.find(event.event_id);
-            if (found == by_pending_record.end()) return WorldHistoryStoreStatus::invalid_record;
-            ordered.push_back(found->second);
-        }
-        pending = std::move(ordered);
-    }
+    pending = std::move(ordered);
     return WorldHistoryStoreStatus::ok;
 }
 
