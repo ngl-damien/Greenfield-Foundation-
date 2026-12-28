@@ -173,6 +173,16 @@ int main() {
     }
     remove_store(path);
 
+    const auto missing_path = temporary_path();
+    {
+        FileWorldHistoryStore missing_store(missing_path);
+        DurableObjectiveReportInbox missing_inbox(&missing_store);
+        require(missing_inbox.acknowledge("missing-report", "2026-12-28T07:02:00Z") ==
+                    ObjectiveReportInboxStatus::storage_error,
+                "acknowledgement against a missing journal remains a storage error");
+    }
+    remove_store(missing_path);
+
     const auto capacity_path = temporary_path();
     {
         FileWorldHistoryStore store(capacity_path);
