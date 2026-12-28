@@ -392,3 +392,14 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 4. Keep PR #15 and its parent chain open/unmerged pending Founder review; retain Worker B ownership of PR #16 gameplay work.
 
 **Boundaries:** no merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, task prompt/schedule mutation, or canonical world-state mutation. Additional cash cost: $0.
+
+
+### Run 11 verification correction — 2026-12-28
+
+- Exact-head workflow [52211699464](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52211699464) completed FAILURE. Setup (SDK/NDK/CMake/AVD/KVM/emulator) passed; all 16 instrumentation tests executed, 15 passed and `nativeWorkspaceCardTapPersistsThroughJniBridge` failed again. APK assembly/checksum/upload skipped.
+- The job log contains the failed test name and summary but no exception stack, AndroidRuntime crash details, or JUnit/HTML reports. The failed run returned zero artifacts. The UiAutomation test change is therefore NOT verified as a fix; root cause remains UNKNOWN.
+- Added failure diagnostics to `.github/workflows/android.yml` on PR #15: commit `98d0f78bce6e2154e65b4f23405e343d7618143c` adds an always-run capture/upload for filtered logcat, emulator log, HTML reports and XML test results; commit `c451391bdba84fa8524a3356afcaeaa10ac6f9e4` corrects the package regex. Workflow blob read-back: `e2b83df2e563ae0e049dcf414e6b9bfe4aea8d8c`.
+- New exact-head workflow [52212343156](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52212343156) started; at last poll SDK setup was in progress. Instrumentation and diagnostic artifact upload remain pending.
+- Immutable run record correction is preserved in Alpha-1 Worker A `...-ADDENDUM-01.json`; the original run record remains unchanged.
+
+**Next:** inspect workflow 52212343156 to terminal state. If instrumentation fails, inspect the new diagnostic artifact before any further source edit. If all 16 tests pass, separately verify APK checksum and artifact. No assertion weakening, merge, release, deployment, spending, or Founder-authority change.
