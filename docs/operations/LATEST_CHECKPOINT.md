@@ -586,3 +586,10 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 4. Preserve Worker B ownership of `main.cpp` and the native renderer.
 5. Keep PR #6, #19 and #20 open/draft/unmerged pending exact-head verification and Founder review.
 - Additional cash cost: $0.
+
+
+### Worker A Run 16 hosted CI progress — 2026-12-28 09:49 UTC
+- Exact-head PR #20 workflow [52269108327](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52269108327) is running on `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`.
+- The new `Test Android native crash-address extraction` step **PASSED**. Java, Gradle, Android SDK, NDK/CMake/emulator install, emulator creation and KVM steps also passed.
+- Emulator startup remains **IN_PROGRESS**. Native instrumentation, diagnostics capture, APK checksum and artifact upload remain pending. No overall workflow pass is claimed.
+- PR #20 remains draft/open/unmerged. The next worker must inspect the terminal result and diagnostics artifact, not infer success from the helper step.
