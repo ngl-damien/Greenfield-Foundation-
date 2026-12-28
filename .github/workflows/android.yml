@@ -99,7 +99,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p android-test-diagnostics
-          adb logcat -d -v threadtime | grep -E 'AndroidRuntime|FATAL EXCEPTION|Fatal signal|libc|com\\.nogaslabs\\.greenfield' > android-test-diagnostics/logcat-filtered.txt || true
+          adb logcat -d -v threadtime | grep -E 'AndroidRuntime|FATAL EXCEPTION|Fatal signal|libc|com\.nogaslabs\.greenfield' > android-test-diagnostics/logcat-filtered.txt || true
           if [ -f /tmp/ngl-emulator.log ]; then
             cp /tmp/ngl-emulator.log android-test-diagnostics/emulator.log
           fi
