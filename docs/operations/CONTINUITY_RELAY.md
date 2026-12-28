@@ -675,3 +675,11 @@ No Worker B C++ or state files were modified. No merge, release, deployment, spe
 - Interpretation: emulator-backed route traversal, non-adjacent rejection, and Evidence Archive process-death persistence are verified on this exact head. Physical Moto G Play acceptance remains NOT TESTED. PR #22 remains open/draft/unmerged; Greenfield main unchanged.
 - Alpha-1: Issue #17 current-source reconciliation comment `8166823142`; PR #848 process-deviation quarantine comment `8166878939`. PR #848 remains open/draft/unmerged pending Founder review; no further Alpha-1 product edits. PR #16 historical allegation remains superseded by PR #18. Founder trust remains NOT_ENROLLED; live server signed decision route remains fail-closed.
 - Next: progress toward physical-device acceptance; then test real objective/report submission and durable inbox behavior without treating submission as adjudication, evidence, quest completion or XP. Keep Worker B source/state ownership intact. No merge, deployment, spending, key/trust/permission or scheduler change.
+
+
+### Worker A Run 11 state closeout
+
+- Alpha-1 Worker A state revision **76**, lease **RELEASED**; current run status **EXACT-HEAD ANDROID MULTI-LOCATION/NO-TELEPORT/PROCESS-RESTART ACCEPTANCE PASS**.
+- Immutable run record commit `dc00919f00e4e0e7592ddbb62502ee46b29cea59`; blob `6d19158f1eff2fc5d502467cff80bb6e52a30de2`.
+- Verification addendum commit `5dbdca6ec4518af7fd0cec2c0b1d278277f065e6`; blob `17b690f0dad5ff913216cbcb5d5ee64eac60b8e4`.
+- Final state commit `4ff1766a640ebb63dc6d3fb9f090775650159886`; blob `215029188d89b2254a4719ed89132fb628011d30`. All three artifacts fetched back and checked; lease released for the next scheduled run.
