@@ -1,9 +1,11 @@
 #include "ngl/world_navigation.hpp"
 #include "ngl/world.hpp"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <iterator>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -13,7 +15,7 @@
 namespace ngl::world {
 
 namespace {
-constexpr char kPositionMagic[] = {'N', 'G', 'L', 'P', 'O', 'S', '1', '\\n'};
+constexpr char kPositionMagic[] = {'N', 'G', 'L', 'P', 'O', 'S', '1', '\n'};
 constexpr std::size_t kMaximumLocationIdBytes = 64U;
 constexpr std::size_t kMaximumPositionBytes =
     sizeof(kPositionMagic) + kMaximumLocationIdBytes + 1U;
@@ -78,15 +80,15 @@ WorldPositionReadResult FileWorldPositionStore::read(
     if (bytes.size() <= sizeof(kPositionMagic) ||
         !std::equal(std::begin(kPositionMagic), std::end(kPositionMagic),
                     bytes.begin()) ||
-        bytes.back() != '\\n') {
+        bytes.back() != '\n') {
         return {WorldPositionStoreStatus::invalid_record, {}};
     }
     const std::string location_id(
         bytes.begin() + static_cast<std::ptrdiff_t>(sizeof(kPositionMagic)),
         bytes.end() - 1);
     if (location_id.empty() || location_id.size() > kMaximumLocationIdBytes ||
-        location_id.find('\\n') != std::string::npos ||
-        location_id.find('\\0') != std::string::npos ||
+        location_id.find('\n') != std::string::npos ||
+        location_id.find('\0') != std::string::npos ||
         !world.find_location(location_id)) {
         return {WorldPositionStoreStatus::invalid_record, {}};
     }
@@ -98,15 +100,15 @@ WorldPositionStoreStatus FileWorldPositionStore::write(
     const InstitutionalWorldCatalog& world) const {
     if (path_.empty()) return WorldPositionStoreStatus::io_error;
     if (location_id.empty() || location_id.size() > kMaximumLocationIdBytes ||
-        location_id.find('\\n') != std::string::npos ||
-        location_id.find('\\0') != std::string::npos ||
+        location_id.find('\n') != std::string::npos ||
+        location_id.find('\0') != std::string::npos ||
         !world.find_location(location_id)) {
         return WorldPositionStoreStatus::invalid_record;
     }
 
     std::string bytes(kPositionMagic, kPositionMagic + sizeof(kPositionMagic));
     bytes += location_id;
-    bytes += '\\n';
+    bytes += '\n';
     const std::string temporary_path = path_ + ".tmp";
     const int fd = ::open(temporary_path.c_str(),
                           O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
