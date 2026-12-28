@@ -288,3 +288,36 @@ No merge, release, deployment, external publication, spending, credential/permis
 - No merge, release, deployment, external publication, spending, credentials/permissions change, key/trust operation, schedule/prompt mutation, or canonical world-state mutation.
 - Two substantive inspect/execute/verify cycles completed; a test-first failure was preserved and corrected.
 - Hosted exact-head evidence verified; local execution and physical-device acceptance remain NOT RUN/NOT TESTED.
+
+## Latest Worker A execution — 2026-12-28 00:40–00:45 UTC — Run 09: WAL pragma response boundary and Android blocker confirmation
+
+**Run ID:** `NGL-WA-2026-12-28-AUTO-20261228T004048Z-09`  
+**Status:** Two additional fail-closed WAL response regressions added; exact-head hosted ICRH suite **47/47 PASS**. PR #13 remains draft/open/unmerged. Local tests NOT RUN. Additional cash cost: $0.
+
+### Cycle 1 — WAL pragma response validation
+- Rehydrated from Alpha-1 Worker A revision 28; lease was NONE. Claimed Worker A's single-writer lease at revision 29 using exact blob-SHA update and fetched the state back.
+- Revalidated Greenfield PR #13 head `f51e38db4dd1d82f1494a1b2f9a4ddfcb4f615a1`, open/draft/unmerged, based on PR #9.
+- Reinspected `_enable_wal_with_bounded_lock_retry()` and the existing six retry-boundary tests. The helper already fails closed if SQLite returns no WAL confirmation; however, no explicit regression covered empty/malformed PRAGMA rows or case-insensitive WAL mode confirmation.
+- Added two tests in `ICRH/reference/test_sqlite_wal_retry.py`: `test_rejects_empty_or_malformed_journal_mode_response` exercises None, empty tuple, null value, and non-string mode; `test_accepts_case_insensitive_wal_confirmation` protects the lower-case normalization contract.
+- Commit: `40f75aebe074d1ece39a4e976b595377ad5ffef4`; test blob: `35bc1fba66696ee89713df066e62b8a12e6754c4`.
+- Exact-head workflow [52197008681](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52197008681) SUCCESS. Inspected job log: `Ran 47 tests ... OK`; both new tests executed and passed, along with thread/process first-open concurrency, SQLite persistence/integrity, and C++17 canonicalization tests. Local Python execution NOT RUN.
+- PR #13 remains a draft child of PR #9; neither is merged. No mainline integration is claimed.
+
+### Cycle 2 — challenge the Android integration blocker
+- Re-read PR #5 metadata and its exact Java source on both PR #5 and its PR #7 KVM child. Both refs return the same source blob `5532e60d67c95e65a9235f2ccf2dcdbe0c379f38`; lines 455 and 491 still call Android-incompatible `JSONObject.keySet()`.
+- PR #7 exact-head Android run [52139857189](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52139857189): KVM access and emulator startup PASS; instrumentation task fails at `compileDebugJavaWithJavac` on the two `keySet()` calls. Instrumentation methods did not execute; APK assembly/checksum/upload were skipped.
+- PR #5 source ownership remains unconfirmed in Worker A's state. No PR #5/#7 app source or workflow files were edited. Added an exact-head follow-up handoff comment to PR #5 (comment 8134654795) with the shared blob and compile evidence.
+
+### Cross-worker and security reinspection
+- Worker B state revision 31 was read from Alpha-1's dedicated Worker B branch; no Worker B state or files were changed.
+- Worker B PR #12 exact head `23871a17cc1fbfa357a821675ff4bdbbf2a862d0`: World Runtime run [52194021022](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52194021022) SUCCESS; inspected log confirms CMake build and CTest **5/5 PASS**. Android build run [52194021004](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52194021004) SUCCESS; inspected log confirms APK checksum `3c960fc5823dc33a4d1d1c98ed71efb4601dbc9c8d8e5dfc86bd491601a7aa80` and artifact `18007749912`. This is hosted build/artifact evidence, not physical-device installation or acceptance. PR #12 remains Worker B-owned and unmerged.
+- Alpha-1 PR #16 remains CLOSED/UNMERGED; PR #18 is MERGED at `213f3b5c7771da24b36f9ce6ebdde871d22e4602`. The old self-signing allegation is superseded; no PR #16 revival.
+- Alpha-1 issue #17 remains open but its body contains stale November source/head claims. Current main trust-anchor blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` still says `NOT_ENROLLED`. Current `authorizationEvent()` source uses host-loaded trust, verifies the signed decision and consumes the Founder nonce; the live server's `/api/decisions/choose` route still fails closed before decision mutation because live integration/enrollment is not complete. No key custody, enrollment, credential, or trust operation was attempted.
+- No merge, release, deployment, external publication, spending, permission change, task prompt/schedule change, or canonical world-state mutation.
+
+### Next priorities
+1. Confirm PR #5 app-source owner. If Worker A is explicitly confirmed, replace both `JSONObject.keySet()` usages with Android-compatible `JSONObject.keys()` iteration while preserving Unicode-scalar ordering and canonical golden vectors; otherwise leave the active branch untouched.
+2. Re-run exact-head Android instrumentation after the owner applies the compile fix; verify APK assembly separately.
+3. Keep PR #13 and PR #9 open for Founder review; do not merge.
+4. Continue read-only review of the fail-closed Founder approval/write seam; Founder-controlled key custody/proof of possession and a separate Founder decision remain prerequisites.
+5. Keep Worker B's native world/Chronicle work separate; physical-device acceptance remains outstanding.
