@@ -696,36 +696,35 @@ void process_pending_reports(AppState& state) {
         state.last_notice = "REPORT QUEUE FULL / TRY AGAIN";
         should_redraw = true;
     }
-    const auto pending = state.pending_reports.take_all();
-    for (const auto& report : pending) {
-        bool retained = false;
-        if (state.chronicle &&
-            state.chronicle->restore_status() ==
+    PendingObjectiveReport report;
+    while (state.pending_reports.peek_front(report)) {
+        if (!state.chronicle ||
+            state.chronicle->restore_status() !=
                 ngl::world::WorldHistoryStoreStatus::ok) {
-            for (int attempt = 0; attempt < 8; ++attempt) {
-                const auto result = ngl::world::submit_objective_report(
-                    *state.chronicle, state.pack.quests,
-                    report.quest_id, report.objective_id,
-                    next_local_report_id(), "local-device-session",
-                    report.content, device_time_claim());
-                if (result.status ==
-                        ngl::world::ObjectiveReportSubmissionStatus::accepted ||
-                    result.status ==
-                        ngl::world::ObjectiveReportSubmissionStatus::replayed) {
-                    retained = true;
-                    break;
-                }
-                if (result.status !=
-                    ngl::world::ObjectiveReportSubmissionStatus::event_id_conflict) {
-                    break;
-                }
-            }
+            state.last_notice = "REPORT PENDING / ARCHIVE UNAVAILABLE";
+            should_redraw = true;
+            break;
         }
-        state.last_notice = retained
-            ? "REPORT RETAINED / UNVERIFIED / NO XP"
-            : "REPORT NOT SAVED / CHECK CONTENT OR ARCHIVE";
+        const auto result = ngl::world::submit_objective_report(
+            *state.chronicle, state.pack.quests,
+            report.quest_id, report.objective_id,
+            report.event_id, "local-device-session",
+            report.content, device_time_claim());
+        if (result.status ==
+                ngl::world::ObjectiveReportSubmissionStatus::accepted ||
+            result.status ==
+                ngl::world::ObjectiveReportSubmissionStatus::replayed) {
+            state.pending_reports.pop_front();
+            state.last_notice = "REPORT RETAINED / UNVERIFIED / NO XP";
+            should_redraw = true;
+            continue;
+        }
+        // Keep the same front item and event ID. A later wake retries it;
+        // exact replay is safe if storage committed before an error surfaced.
+        state.last_notice = "REPORT PENDING / STORAGE ERROR / RETRY ON WAKE";
+        should_redraw = true;
+        break;
     }
-    if (!pending.empty()) should_redraw = true;
     if (should_redraw) {
         state.redraw_requested.store(true, std::memory_order_release);
     }
@@ -896,7 +895,7 @@ Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport
         state_handle != g_active_state_handle) return;
 
     const bool queued = state->pending_reports.enqueue(
-        PendingObjectiveReport{quest, objective, content});
+        PendingObjectiveReport{next_local_report_id(), quest, objective, content});
     if (!queued) {
         state->submission_queue_full.store(true, std::memory_order_release);
     }
