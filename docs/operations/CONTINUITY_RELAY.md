@@ -683,3 +683,30 @@ No Worker B C++ or state files were modified. No merge, release, deployment, spe
 - Immutable run record commit `dc00919f00e4e0e7592ddbb62502ee46b29cea59`; blob `6d19158f1eff2fc5d502467cff80bb6e52a30de2`.
 - Verification addendum commit `5dbdca6ec4518af7fd0cec2c0b1d278277f065e6`; blob `17b690f0dad5ff913216cbcb5d5ee64eac60b8e4`.
 - Final state commit `4ff1766a640ebb63dc6d3fb9f090775650159886`; blob `215029188d89b2254a4719ed89132fb628011d30`. All three artifacts fetched back and checked; lease released for the next scheduled run.
+
+
+## Worker A Run 12 handoff — 2026-12-28
+
+**Current workstream:** PR #13, ICRH SQLite WAL initialization retry compatibility.
+
+**Exact head:** `f7b0636f7fcf94deec6d897563bed48b836e6c8a`  
+**Exact-head CI:** [52410716899](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52410716899) — SUCCESS, 50/50. Log inspected; Python 3.12.16; all three legacy-module tests discovered and passed.
+
+**Source changes**
+- Legacy Python sqlite3 may lack module constants `SQLITE_BUSY` and `SQLITE_LOCKED`; fallback now uses stable base codes 5 and 6.
+- Legacy message classification now accepts only exact SQLite database/table/schema lock diagnostics, rejecting misleading substring matches.
+- Regressions cover absent constants, recognized lock messages, unrelated operational errors, and “database is not locked”.
+
+**Commits**
+- `7263bd29b39b9fb4ea942bbfc6025fd6c5125b86`
+- `0368c028846ac108b25a1791221f90b6d3dc319a`
+- `82db4b95da02165bfef1fbf2a60c3f3d2a17091c`
+- `7bdf36ab36cf2b5603c56b0906d4d04a42df898b`
+- `83fa8c46b6f5b8925830cad0e75e3dc509c0596f`
+- `f7b0636f7fcf94deec6d897563bed48b836e6c8a`
+
+**Limitations:** hosted Python 3.12.16 only; no real Python 3.10 interpreter run. Local tests not run. PR #13 remains draft/open/unmerged, child of PR #9; no merge or mainline integration.
+
+**Security reconciliation:** Alpha-1 issue #17 was freshly updated on 2026-12-28. PR #16 self-signing allegation is superseded (closed/unmerged #16, merged #18). Current live gap is `game/server.mjs` not invoking host-trust `authorizationEvent()` at the signed decision mutation boundary; route remains fail-closed and Founder trust remains `NOT_ENROLLED`. Do not change server/runtime code without Worker B coordination or enroll/provision any key.
+
+**Next work:** build test-only Android acceptance for player report submission at Research Observatory, including durable inbox and Chronicle acknowledgement/restart evidence. Worker B owns C++ runtime; Worker A may extend instrumentation/host verification only after rechecking branch state and nested instructions. Preserve the report as unverified history; no XP or objective completion claims.
