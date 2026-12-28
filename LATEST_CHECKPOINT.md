@@ -337,3 +337,45 @@ PR #16 remains draft/open/unmerged. Alpha-1 remains the steering/control-plane r
 Next: physically test the native dialog and Archive round-trip on the supported phone; then introduce authenticated actor/session provenance and independent artifact verification before connecting any report to deterministic progression. Do not convert report submission into quest completion.
 
 No merge, release, deployment, external publication, spending, credential/permission change, key/trust action, scheduler mutation, or protected authority transition. Additional cash cost: $0.
+
+
+## Worker B Run 12 — serialize Android objective-report writes on the NativeActivity event loop
+
+**Run date:** 2026-12-28  
+**PR candidate:** child of Greenfield PR #16; branch `fix/world-report-main-thread-queue-20261228-run12`  
+**Implementation:** proposed, not yet hosted-verified or merged.
+
+### Defect identified from source
+The objective-report JNI callback ran on the Java UI thread and directly mutated `WorldChronicle` and `AppState::last_notice`, while the NativeActivity event loop reads those same objects during rendering and handles Chronicle navigation. This creates a cross-thread data race around retained-history state and UI state. The callback also carried a raw `AppState*` as a Java long; a delayed callback after NativeActivity teardown could dereference a stale pointer.
+
+### Bounded repair
+- Added `world_submission_queue.hpp`: a thread-safe, FIFO, 64-entry bounded handoff queue.
+- JNI now validates an opaque, monotonically allocated per-activity handle under a registry mutex and enqueues only the report payload. It no longer mutates the Chronicle or non-atomic UI fields.
+- Stale callbacks are rejected after activity teardown; monotonic handles avoid pointer-address reuse/ABA.
+- The NativeActivity event loop drains queued submissions and is now the only thread that mutates `WorldChronicle` or `last_notice`.
+- Queue-full feedback crosses threads through an atomic flag and is rendered on the NativeActivity event loop.
+- Added host regression coverage for FIFO order, empty drain, capacity rejection, boundedness, concurrent enqueue from eight threads, no lost accepted entries, and distinct event preservation.
+- No quest completion, XP, inventory, evidence certification, identity, approval, authority, or canonical progression is created by the queue.
+
+### Changed paths
+- `app/src/main/cpp/main.cpp`
+- `world/include/ngl/world_submission_queue.hpp`
+- `world/tests/world_submission_queue_test.cpp`
+- `world/CMakeLists.txt`
+
+### Verification state
+- GitHub source read-back completed for all four changed paths.
+- Compare against PR #16 head `b0db62f74ebe168a3f51bec4dbb4f9d145a8c49c`: 5 commits ahead, 0 behind; four changed paths.
+- Hosted CMake/CTest and Android build/instrumentation: NOT YET RUN on this candidate at checkpoint time.
+- Local CMake/CTest/Gradle: NOT RUN in the connector-only execution environment.
+- Physical-device acceptance: NOT TESTED.
+- The queue test is designed to be included in the existing host CTest suite; its execution result must be observed from the exact candidate workflow before claiming it passed.
+
+### Ownership and limits
+- Worker A's PR #15 owns the separate ICRH Android Java bridge and test harness paths; no PR #15 paths were changed.
+- Worker B retains the objective-report/world runtime ownership in PR #16 and this child.
+- Alpha-1 remains bootstrap/steering only; no Alpha-1 product code changed.
+- No merge, release, deployment, external publication, spending, credentials, permissions, key/trust, scheduler, or protected authority action occurred.
+
+### Next action
+Open a draft child PR, inspect exact-head World Runtime and Android workflows through terminal status, repair any attributable build/test failure without weakening assertions, and keep the candidate unmerged for Founder review.
