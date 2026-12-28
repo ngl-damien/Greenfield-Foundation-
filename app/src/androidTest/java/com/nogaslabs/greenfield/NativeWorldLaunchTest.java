@@ -76,8 +76,11 @@ public final class NativeWorldLaunchTest {
 
         // ActivityScenario.close() closes the Activity but leaves its process available.
         // Force-stop through UiAutomation to exercise a genuine application-process restart.
-        executeShellCommand("am force-stop " + context.getPackageName());
-        SystemClock.sleep(500);
+        String remainingProcess = executeShellCommand(
+                "am force-stop " + context.getPackageName()
+                        + " && sleep 1 && (pidof " + context.getPackageName() + " || true)").trim();
+        assertTrue("Force-stop must terminate the original application process",
+                remainingProcess.isEmpty());
 
         try (ActivityScenario<ObjectiveEntryActivity> relaunched =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
@@ -131,16 +134,19 @@ public final class NativeWorldLaunchTest {
         return String.format(Locale.ROOT, "%08x", value);
     }
 
-    private static void executeShellCommand(String command) throws IOException {
+    private static String executeShellCommand(String command) throws IOException {
         ParcelFileDescriptor descriptor = InstrumentationRegistry.getInstrumentation()
                 .getUiAutomation().executeShellCommand(command);
-        try (ParcelFileDescriptor.AutoCloseInputStream output =
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (ParcelFileDescriptor.AutoCloseInputStream input =
                      new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
             byte[] buffer = new byte[256];
-            while (output.read(buffer) != -1) {
-                // Drain the command output so the shell process can finish cleanly.
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
             }
         }
+        return new String(output.toByteArray(), StandardCharsets.UTF_8);
     }
 
     private static void assertActivityRemainsLive(
