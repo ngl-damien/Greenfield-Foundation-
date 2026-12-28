@@ -5,9 +5,9 @@
   "task_id": "6ac307e1e9bc8191ae21d22f94743802",
   "task_title": "Build NGL MMORPG",
   "role": "Primary MMORPG gameplay, world/runtime, player capability and completion ledger",
-  "state_revision": 4,
+  "state_revision": 5,
   "state_branch": "state/greenfield-transition-worker-b",
-  "transition_status": "PR4_INSTITUTIONAL_QUEST_PACK_RETAINED; PR10_CHRONICLE_HARDENED; EXACT_HEAD_HOSTED_TESTS_PASS; HANDOFF",
+  "transition_status": "LOCAL_WORLD_POSITION_CHECKPOINT_IMPLEMENTED; CTEST_5_OF_5_PASS; ANDROID_APK_BUILD_PASS_ON_LATEST_PR_HEAD; PR12_OPEN_DRAFT_UNMERGED",
   "phase": "HANDOFF",
   "observed_on": "2026-12-27",
   "source_repository": {
@@ -24,7 +24,7 @@
     "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
     "work_branch": "feat/world-runtime-evidence-progression-20261227-wayfinder",
     "work_pr": 4,
-    "work_pr_status": "OPEN_DRAFT_UNMERGED; PARENT_RESTORED_TO_GAMEPLAY_SCOPE",
+    "work_pr_status": "OPEN_DRAFT_UNMERGED; CTEST_5_OF_5_PASS_ON_CODE_TEST_HEAD; ANDROID_APK_BUILD_PASS_ON_LATEST_PR_HEAD; PHYSICAL_DEVICE_NOT_TESTED",
     "base_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
     "latest_workflow_run": 52166852730,
     "latest_workflow_result": "PASS; CMAKE_CONFIGURE_PASS; CPP17_BUILD_PASS; CTEST_2_OF_2_PASS",
@@ -40,7 +40,13 @@
       "latest_workflow_run": 52166762232,
       "workflow_result": "PASS; CMAKE_CONFIGURE_PASS; CPP17_BUILD_PASS; CTEST_3_OF_3_PASS",
       "scope": "APPEND_ONLY_NON_PROGRESSION_CHRONICLE_WITH_DECLARED_PROVENANCE_AND_SEVEN_EVENT_KINDS"
-    }
+    },
+    "work_head": "23871a17cc1fbfa357a821675ff4bdbbf2a862d0",
+    "latest_pr_head": "23871a17cc1fbfa357a821675ff4bdbbf2a862d0",
+    "latest_world_runtime_run": 52193718825,
+    "latest_android_run": 52194015326,
+    "latest_apk_sha256": "9dc4251d882dc7a8589e622a7732f8197800ef036c27f7b5980dce77ca8f89d9",
+    "latest_apk_artifact_id": 18008922819
   },
   "scheduler_observation": {
     "recurrence": "HOURLY_LAST_RECORDED",
@@ -50,11 +56,7 @@
     "schedule_modified": false
   },
   "lease": {
-    "status": "NONE",
-    "run_id": null,
-    "claimed_at": null,
-    "expires_at": null,
-    "released_at": "2026-12-28T00:19:00Z"
+    "status": "NONE"
   },
   "previous_run": {
     "run_id": "NGL-WB-2026-12-27-AUTO-1217-03",
@@ -94,21 +96,26 @@
     "code_and_test_head": "4ec3bb1a6d8b511ff862ccd6f30ef9c963c305f9",
     "app_code_head": "ef07b5a1925b38b4340216c30b6300a79d9588ac",
     "world_runtime_workflow": 52193718825,
-    "android_workflow": 52193821141,
-    "apk_sha256": "e6f0db6499bcb391f5d3a390603dcdb7ed20816aab1ad05a76918853dfe2288f",
-    "artifact_id": 18009476703,
+    "world_runtime_result": "SUCCESS; CTEST_5_OF_5_PASS; LOG_INSPECTED",
+    "android_workflow": 52194015326,
+    "android_result": "SUCCESS; NDK_BUILD; GRADLE_APK_ASSEMBLY; CHECKSUM; ARTIFACT_UPLOAD",
+    "apk_sha256": "9dc4251d882dc7a8589e622a7732f8197800ef036c27f7b5980dce77ca8f89d9",
+    "artifact_id": 18008922819,
     "physical_device": "NOT_TESTED"
   },
-  "last_run_record": "https://github.com/ngl-damien/No-Gas-Labs-Alpha-1/blob/state/greenfield-transition-worker-b/docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-1810-09.json",
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-1810-09.json",
   "last_checkpoint": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/12",
   "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/12",
   "blockers": [
     "NO_PHYSICAL_ANDROID_INSTALLATION_FORCE_STOP_RELAUNCH_OR_TOUCH_ACCEPTANCE",
-    "LOCAL_POSITION_CHECKPOINT_IS_NOT_AUTHENTICATED_OR_VISIT_EVIDENCE",
+    "LOCAL_POSITION_CHECKPOINT_IS_NOT_AUTHENTICATED_AND_IS_NOT_VISIT_EVIDENCE",
     "NATIVE_CHRONICLE_VIEW_IS_READ_ONLY; NO_EVENT_SUBMISSION_UI",
     "NO_PRODUCTION_EVIDENCE_VERIFIER_OR_AUTHENTICATED_ACTOR_IDENTITY",
     "NO_OFFLINE_MULTI_DEVICE_SYNCHRONIZATION_OR_DISTRIBUTED_MULTIPLAYER",
-    "NO_LIVE_BOUNDED_LLM_NPC_EXECUTION"
+    "NO_LIVE_BOUNDED_LLM_NPC_EXECUTION",
+    "ALPHA1_PR842_BROWSER_QUEST_BOARD_AND_ANDROID_FAILURES_REMAIN",
+    "WORKER_A_PR5_ANDROID_JSONOBJECT_KEYSET_COMPILATION_BLOCKER"
   ],
-  "next_action": "Physical-device install and force-stop/relaunch acceptance for the local position checkpoint; then authenticated, evidence-verified Chronicle interactions before progression."
+  "next_action": "Obtain physical-device install, adjacent-location navigation, force-stop/relaunch and restoration acceptance. Then prioritize authenticated, independently evidence-verified Chronicle interactions before any progression; local saved position must never count as a visit or accomplishment.",
+  "last_run_addendum": "docs/operations/hourly-agents/run-records/worker-b/NGL-WB-2026-12-27-AUTO-1810-09-ADDENDUM-02.json"
 }
