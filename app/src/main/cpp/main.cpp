@@ -4,6 +4,7 @@
 #include "ngl/world_navigation.hpp"
 #include "ngl/world_submission.hpp"
 #include "ngl/world_submission_queue.hpp"
+#include "ngl/rgba_surface.hpp"
 
 #include <android_native_app_glue.h>
 #include <android/log.h>
@@ -81,13 +82,8 @@ struct Surface {
     int stride = 0;
 
     void rect(int x, int y, int w, int h, uint32_t color) {
-        const int x0 = std::max(0, x);
-        const int y0 = std::max(0, y);
-        const int x1 = std::min(width, x + w);
-        const int y1 = std::min(height, y + h);
-        for (int py = y0; py < y1; ++py) {
-            std::fill(pixels + py * stride + x0, pixels + py * stride + x1, color);
-        }
+        ngl::world::fill_rgba8888_rect(
+            pixels, width, height, stride, x, y, w, h, color);
     }
 
     void text(int x, int y, const std::string& value, int scale, uint32_t color) {
@@ -125,6 +121,7 @@ struct AppState {
     std::atomic<bool> submission_queue_full{false};
     android_app* app = nullptr;
     std::atomic<bool> redraw_requested{false};
+    bool surface_error_logged = false;
     std::vector<ObjectiveHitbox> objective_hitboxes;
     std::string last_notice;
     InstitutionalWorldPack pack;
@@ -575,14 +572,33 @@ const char* provenance_label(ngl::world::WorldHistoryProvenance provenance) {
 void draw(android_app* app, AppState& state) {
     if (!app->window) return;
     ANativeWindow_Buffer buffer{};
-    if (ANativeWindow_lock(app->window, &buffer, nullptr) != 0) return;
+    const int32_t lock_result = ANativeWindow_lock(app->window, &buffer, nullptr);
+    if (lock_result != 0) {
+        LOGI("Native surface lock failed: %d", lock_result);
+        return;
+    }
+    const bool format_ok = buffer.format == WINDOW_FORMAT_RGBA_8888;
+    const bool layout_ok = ngl::world::rgba8888_surface_metadata_valid(
+        buffer.bits, buffer.width, buffer.height, buffer.stride);
+    if (!format_ok || !layout_ok) {
+        if (!state.surface_error_logged) {
+            LOGI("Native surface rejected: bits=%p width=%d height=%d stride=%d format=%d",
+                 buffer.bits, buffer.width, buffer.height, buffer.stride, buffer.format);
+            state.surface_error_logged = true;
+        }
+        const int32_t post_result = ANativeWindow_unlockAndPost(app->window);
+        if (post_result != 0) LOGI("Native surface release failed: %d", post_result);
+        return;
+    }
+    state.surface_error_logged = false;
     Surface surface{static_cast<uint32_t*>(buffer.bits), buffer.width, buffer.height,
                     buffer.stride};
     surface.rect(0, 0, surface.width, surface.height, BG);
     const int unit = ui_scale(surface.width, surface.height);
     if (state.selected_location < 0) draw_world_map(surface, state, unit);
     else draw_location(surface, state, unit);
-    ANativeWindow_unlockAndPost(app->window);
+    const int32_t post_result = ANativeWindow_unlockAndPost(app->window);
+    if (post_result != 0) LOGI("Native surface post failed: %d", post_result);
 }
 
 std::string java_string_to_utf8(JNIEnv* env, jstring value) {
@@ -877,6 +893,14 @@ void handle_command(android_app* app, int32_t command) {
     auto* state = static_cast<AppState*>(app->userData);
     if (!state) return;
     if (command == APP_CMD_INIT_WINDOW || command == APP_CMD_WINDOW_RESIZED) {
+        if (app->window) {
+            const int32_t geometry_result = ANativeWindow_setBuffersGeometry(
+                app->window, 0, 0, WINDOW_FORMAT_RGBA_8888);
+            if (geometry_result != 0) {
+                LOGI("Could not request RGBA_8888 native surface: %d", geometry_result);
+                return;
+            }
+        }
         draw(app, *state);
     }
 }
