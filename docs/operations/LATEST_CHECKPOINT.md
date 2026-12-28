@@ -344,3 +344,11 @@ No merge, release, deployment, external publication, spending, credential/permis
 **Remaining:** PR #15 and parent PRs #8/#7/#5 are open/draft/unmerged. Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. PR #6 continuity is itself a proposal; no mainline continuity claim. No merge, release, deployment, external publication, spending, credential/permission change, or protected action. Additional cash cost: $0.
 
 **Next action:** Poll workflow 52204233966 through the instrumentation step. If it passes, inspect its log for all test methods, then verify APK assembly, SHA-256, and artifact upload. If it fails, preserve and diagnose the exact failing step.
+
+### Run 10 verification correction — inherited instrumentation-source syntax defect
+
+The first exact-head run [52204233966](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204233966) established that the application Java source now compiles past the former `JSONObject.keySet()` errors. It then failed before any instrumentation method executed because five pre-existing string literals in the inherited test source were over-escaped and did not compile as Java. The compiler identified lines 94, 96–97, 105, and 107.
+
+Corrected those five Java literals in commit `30e92b32d421b8099523041a2afad91cb334739b` (test blob `615dc830cfe776fa5812709db7c8153643370257`). The correction restores normal Java escaped-quote strings and the intended backslash-plus-`uD800` malformed-surrogate test input; it does not change the canonicalization algorithm or expected golden bytes.
+
+Retry exact-head Android workflow [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) is now IN_PROGRESS. SDK/AVD/KVM/emulator and instrumentation outcomes are pending at this append. Do not infer a pass.
