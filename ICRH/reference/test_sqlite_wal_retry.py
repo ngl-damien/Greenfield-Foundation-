@@ -200,5 +200,21 @@ class WalInitializationRetryTests(unittest.TestCase):
         sleep.assert_not_called()
 
 
+    def test_legacy_sqlite_module_does_not_retry_misleading_locked_substring(self):
+        failure = sqlite_error("database is not locked")
+        connection = FakeConnection([failure])
+        legacy_sqlite = SimpleNamespace(OperationalError=sqlite3.OperationalError)
+
+        with patch("icrh.sqlite3", legacy_sqlite), patch(
+            "icrh.time.monotonic", return_value=0.0
+        ), patch("icrh.time.sleep") as sleep:
+            with self.assertRaises(sqlite3.OperationalError) as raised:
+                _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertIs(raised.exception, failure)
+        self.assertEqual(len(connection.statements), 1)
+        sleep.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
