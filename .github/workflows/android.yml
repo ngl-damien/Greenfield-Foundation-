@@ -126,7 +126,13 @@ jobs:
           fi
           echo "Verified no app PID remains after force-stop."
 
-          echo "Stage 4: reinstall the generated test APK because Gradle's connected test task removes its runner after completion."
+          echo "Stage 4: reinstall the target and instrumentation APKs because Gradle's connected test task removes both packages after completion."
+          target_apk="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -s "$target_apk" ]; then
+            echo "::error::Expected the connected-test build to produce the target APK at $target_apk."
+            find app/build/outputs/apk -type f -name '*.apk' -print
+            exit 1
+          fi
           mapfile -d '' test_apks < <(find app/build/outputs/apk -type f -path '*/androidTest/*' -name '*.apk' -print0)
           if [ "${#test_apks[@]}" -ne 1 ]; then
             echo "::error::Expected exactly one generated Android instrumentation APK; found ${#test_apks[@]}."
@@ -136,6 +142,7 @@ jobs:
           restart_output="android-test-diagnostics/restart-stage-instrumentation.txt"
           bash scripts/ci/android-instrumentation-runner.sh \
             "${test_apks[0]}" \
+            "$target_apk" \
             "$app_package" \
             "$test_class#nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch" \
             "$expected_position_hex" \
