@@ -184,5 +184,21 @@ class WalInitializationRetryTests(unittest.TestCase):
         sleep.assert_called_once_with(0.01)
 
 
+    def test_legacy_sqlite_module_without_result_code_constants_does_not_retry_other_errors(self):
+        failure = sqlite_error("disk I/O error")
+        connection = FakeConnection([failure])
+        legacy_sqlite = SimpleNamespace(OperationalError=sqlite3.OperationalError)
+
+        with patch("icrh.sqlite3", legacy_sqlite), patch(
+            "icrh.time.monotonic", return_value=0.0
+        ), patch("icrh.time.sleep") as sleep:
+            with self.assertRaises(sqlite3.OperationalError) as raised:
+                _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertIs(raised.exception, failure)
+        self.assertEqual(len(connection.statements), 1)
+        sleep.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
