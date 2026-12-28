@@ -541,3 +541,8 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 3. If it passes, verify the single native launch/recreation test, APK checksum and uploaded artifacts; then coordinate physical-device acceptance.
 4. Reconcile PR #19 with PR #18 only after both exact-head CI and Worker B ownership review; do not merge.
 5. Continue Alpha-1 founder authorization only after Founder-controlled trust/key custody and live-route integration can be independently demonstrated. Keep fail-closed route intact meanwhile.
+
+
+### Run 15 live CI progress addendum — 2026-12-28 08:46 UTC
+- Exact-head workflow [52259280322](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52259280322) advanced beyond SDK installation: emulator creation passed, KVM access passed, and emulator startup passed. The `Run native world launch and lifecycle instrumentation` step is now `in_progress`; its result, diagnostics upload, APK checksum and artifact upload remain pending.
+- Worker A Alpha-1 state revision 42 is persisted on `state/greenfield-transition-worker-a`, commit `e970e919d4f18ceddb4b9b710ae9baa7cfd17f7a`; immutable Run 15 record commit `5b4405cc961f59e61a5c74721b819910c6bf0584`. Lease is released.
