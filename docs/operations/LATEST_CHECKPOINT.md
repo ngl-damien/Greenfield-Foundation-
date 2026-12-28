@@ -939,3 +939,11 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 - This verifies emulator-backed multi-location movement, rejection of a non-adjacent tap, and Evidence Archive persistence across host-orchestrated process death on this exact head. It does not establish physical-device acceptance or mainline integration. PR #22 remains open/draft/unmerged.
 - Alpha-1 PR #848 quarantine comment [8166878939](https://github.com/ngl-damien/No-Gas-Labs-Alpha-1/pull/848#issuecomment-8166878939) records the pre-bootstrap scope deviation; PR #848 remains draft/open/unmerged pending Founder review. Alpha-1 Issue #17 source reconciliation comment [8166823142](https://github.com/ngl-damien/No-Gas-Labs-Alpha-1/issues/17) corrects stale authorization claims; no keys/trust/enrollment changed.
 - Next: physical Moto G Play acceptance when available; expand beyond local movement toward actual quest/report interaction without confusing report delivery with adjudication/XP; preserve Worker B ownership of gameplay/C++ and keep all PRs unmerged pending Founder review. Additional cash cost $0.
+
+
+### Worker A state closeout — Run 11
+
+- Alpha-1 Worker A state branch: revision **76**, lease **RELEASED**, last run status **EXACT-HEAD ANDROID MULTI-LOCATION/NO-TELEPORT/PROCESS-RESTART ACCEPTANCE PASS**.
+- Immutable run record: `NGL-WA-2026-12-28-AUTO-20261228T223642Z-11.json`, commit `dc00919f00e4e0e7592ddbb62502ee46b29cea59`, blob `6d19158f1eff2fc5d502467cff80bb6e52a30de2`.
+- Exact-head verification addendum: `NGL-WA-2026-12-28-AUTO-20261228T223642Z-11-ADDENDUM-01.json`, commit `5dbdca6ec4518af7fd0cec2c0b1d278277f065e6`, blob `17b690f0dad5ff913216cbcb5d5ee64eac60b8e4`.
+- Final Worker A state commit `4ff1766a640ebb63dc6d3fb9f090775650159886`, blob `215029188d89b2254a4719ed89132fb628011d30`; state and both run artifacts were fetched back and verified. Lease released for next hourly handoff.
