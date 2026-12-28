@@ -108,3 +108,8 @@ The native renderer's current source also explicitly initializes its app-private
 store handles and contains no unused character-conversion locals; the hosted Android
 build on the preceding source revision reported and this branch corrected those two
 compiler warnings. Re-run both host and Android checks on the final branch head.
+
+
+## Human-readable institutional objectives
+
+Every objective now carries a Founder-readable title and explicit acceptance criteria in addition to its stable ID and catalog-owned reward. The native location screen displays the actual work description and the conditions for preparing an artifact. These criteria describe what a player must produce; they do not certify that the work exists, is correct, is approved, or is complete. Rewards remain inaccessible until the existing independent evidence-verification and retained-event path accepts the corresponding activity. Decision Chamber criteria explicitly exclude Founder approval, TownSquare criteria preserve draft-versus-publication status, and Moonshot criteria require disconfirmation attempts to retain negative outcomes.
