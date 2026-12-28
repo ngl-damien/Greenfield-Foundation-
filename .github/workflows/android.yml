@@ -24,6 +24,9 @@ jobs:
       - name: Test Android instrumentation APK install and runner discovery
         shell: bash
         run: bash scripts/ci/test-android-instrumentation-runner.sh
+      - name: Test NGL world-position record byte encoding
+        shell: bash
+        run: bash scripts/ci/test-android-world-position-record.sh
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -143,12 +146,12 @@ jobs:
             expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat 2>/tmp/ngl-position-capture.err | od -An -v -tx1 | tr -d ' \n')"
             capture_status=$?
             set -e
-            if [[ "$capture_status" -eq 0 && "$expected_position_hex" =~ ^4e474c504f53320a72657365617263685f6f627365727661746f72790ac09179eb0a$ ]]; then
+            if [[ "$capture_status" -eq 0 ]] && bash scripts/ci/validate-world-position-record.sh "$expected_position_hex" research_observatory c09179eb; then
               break
             fi
             sleep 0.5
           done
-          if [[ ! "$expected_position_hex" =~ ^4e474c504f53320a72657365617263685f6f627365727661746f72790ac09179eb0a$ ]]; then
+          if ! bash scripts/ci/validate-world-position-record.sh "$expected_position_hex" research_observatory c09179eb; then
             echo "::error::Expected a valid NGLPOS2 research_observatory position record after movement."
             echo "Captured hex length: ${#expected_position_hex}"
             printf 'Captured hex: %s\n' "$expected_position_hex"
