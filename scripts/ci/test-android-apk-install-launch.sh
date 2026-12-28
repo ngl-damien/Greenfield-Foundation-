@@ -56,7 +56,10 @@ expect_failure() {
   fi
 }
 
-expect_failure "missing APK" bash "$helper" "$tmp_dir/missing.apk" "$package" "$component"
+if bash "$helper" "$tmp_dir/missing.apk" "$package" "$component"; then
+  echo "Expected failure: missing APK" >&2
+  exit 1
+fi
 expect_failure "install failure" FAKE_ADB_INSTALL_FAIL=1
 expect_failure "launch failure" FAKE_ADB_LAUNCH_FAIL=1
 expect_failure "process exited after launch" FAKE_ADB_NO_PID=1
