@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <sys/wait.h>
 #include <unistd.h>
 
 using namespace ngl::world;
@@ -37,24 +38,29 @@ int main() {
     const auto path = temporary_path();
     const auto original = report("report-001", "A falsifiable hypothesis with a measurable outcome.");
 
-    {
-        FileWorldHistoryStore store(path);
-        DurableObjectiveReportInbox inbox(&store);
-        require(inbox.enqueue(original) == ObjectiveReportInboxStatus::accepted,
-                "enqueue durably accepts a new report");
-        require(inbox.enqueue(original) == ObjectiveReportInboxStatus::replayed,
-                "exact enqueue retry is idempotent");
-        auto changed = original;
-        changed.content = "Different payload under the same event ID.";
-        require(inbox.enqueue(changed) == ObjectiveReportInboxStatus::event_id_conflict,
-                "reusing an event ID with different content is a conflict");
+    const pid_t writer = ::fork();
+    require(writer >= 0, "a separate process is created for the durable enqueue");
+    if (writer == 0) {
+        FileWorldHistoryStore child_store(path);
+        DurableObjectiveReportInbox child_inbox(&child_store);
+        ::_exit(child_inbox.enqueue(original) == ObjectiveReportInboxStatus::accepted ? 0 : 11);
     }
+    int writer_status = 0;
+    require(::waitpid(writer, &writer_status, 0) == writer &&
+                WIFEXITED(writer_status) && WEXITSTATUS(writer_status) == 0,
+            "the child process durably enqueues the report and exits");
 
-    // A new store and inbox instance represent process restart. The report must
-    // remain pending with the original ID, content, objective and time claim.
+    // A new process/store/inbox reconstructs the pending report after the
+    // writer has exited, preserving the exact retry payload.
     {
         FileWorldHistoryStore restarted_store(path);
         DurableObjectiveReportInbox restarted(&restarted_store);
+        require(restarted.enqueue(original) == ObjectiveReportInboxStatus::replayed,
+                "exact retry after process restart is idempotent");
+        auto changed = original;
+        changed.content = "Different payload under the same event ID.";
+        require(restarted.enqueue(changed) == ObjectiveReportInboxStatus::event_id_conflict,
+                "reusing an event ID with different content is a conflict");
         PendingObjectiveReport restored;
         bool found = false;
         require(restarted.peek_front(restored, found) == WorldHistoryStoreStatus::ok && found,
@@ -85,6 +91,9 @@ int main() {
                         ObjectiveReportInboxStatus::accepted,
                     "inbox accepts reports up to its fixed capacity");
         }
+        require(inbox.enqueue(report("capacity-0", "bounded report")) ==
+                    ObjectiveReportInboxStatus::replayed,
+                "an exact retry remains replayable even when the inbox is full");
         require(inbox.enqueue(report("capacity-overflow", "one too many")) ==
                     ObjectiveReportInboxStatus::queue_full,
                 "inbox rejects the report beyond its fixed capacity");
