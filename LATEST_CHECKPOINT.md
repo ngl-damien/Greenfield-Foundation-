@@ -280,3 +280,60 @@ This addendum supersedes the pending Android status in the Run 9 entry above.
 - Artifact ID: `18009476703`; artifact ZIP SHA-256: `2bbb45b2290fe86e5d8700d4f023e518c27da9921658729ffc48b65c689dfc6b`.
 - The exact-code/test-head World Runtime workflow [52193718825](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52193718825) remains **SUCCESS, CTest 5/5 PASS**, including the separate-process position checkpoint restart regression.
 - This verifies hosted compilation/package creation and host behavior only. No physical-device installation, force-stop/relaunch, Android lifecycle acceptance, or Founder acceptance was performed.
+
+
+## Run 11 — objective work reports become playable local artifacts
+
+**Run ID:** `NGL-WB-2026-12-28-AUTO-20261228T031241Z-11`  
+**PR:** [#16](https://github.com/ngl-damien/Greenfield-Foundation-/pull/16) — open, draft, unmerged  
+**Latest PR head:** `79ecdd3bee912e1260977b90fa75edd26524136e`  
+**Application code head:** `c3a37fe29732094d0d3bb419bcef92c59ccc6db1`
+
+### Founder-facing capability
+
+A player can now tap a visible objective in a native institutional location, enter their own work report through a native Android dialog, retain that report in the local Chronicle, and inspect it in the Evidence Archive. This is the first connected objective → player-authored report → persistent institutional history loop.
+
+### Implementation
+
+- Added `world_submission.hpp/.cpp` with `submit_objective_report`. It verifies quest/objective membership in the catalog, bounds content to 4096 bytes, rejects blank/malformed input, and appends a `proposal_submitted` record.
+- Added `world_submission_test.cpp` and CMake target `world_submission_tests`.
+- Added native Android `ObjectiveEntryActivity` with a multiline EditText dialog; registered it in the manifest and connected the JNI callback to the shared C++ runtime.
+- The location renderer displays a submission affordance on each objective that fits in the visible location view. The Archive already renders the resulting record.
+- App-private Chronicle storage is reused; no network service or external-storage permission was added.
+- `world/README.md` documents the report semantics and boundary.
+
+### Provenance and progression boundary
+
+The report is deliberately an unauthenticated, non-progression submission:
+- actor label: `local-device-session`, not authenticated identity;
+- time: device-clock submitter claim, not trusted time;
+- declared provenance: `unknown`;
+- evidence references: empty; none are invented;
+- report type: proposal submission; it does not certify that the described work occurred or met criteria.
+
+The path does not call `EvidenceVerifier` or `EventLedger`. It cannot grant XP, inventory, skills, objective/quest completion, approval, authority, or canonical world changes. Exact retries are idempotent; conflicting event-ID reuse is rejected; corrupt/unavailable history fails closed.
+
+### Exact-head hosted verification
+
+- Latest PR head `79ecdd3bee912e1260977b90fa75edd26524136e`.
+- World Runtime [52216070362](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52216070362): **SUCCESS**, CMake configure/build passed, CTest **6/6 PASS**, including `world_submission_tests`.
+- Android build [52216070340](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52216070340): **SUCCESS**; native/Java compilation and Gradle debug APK assembly passed; checksum and artifact upload completed.
+- APK SHA-256: `6a3be7788cb643965839d54feee7b7e118987a965129e04599dd05f96433ae43`.
+- Artifact ID: `18017912868`; artifact ZIP SHA-256: `4ce26e9b1d633ab306afaaa2d542a2de30e81e64c9237d28e2f6e3dd588b7fcf`.
+- Local CMake/CTest/Gradle: **NOT RUN**. Physical-device installation, dialog input, force-stop/relaunch, and user interaction acceptance: **NOT TESTED**.
+
+### Donor inspection and ownership
+
+- Alpha-1 Guild Hall PR #195: source-bound, bounded multi-agent packets; exact-schema/packet-reference validation; responses remain for human review only. Not transplanted wholesale.
+- Alpha-1 TownSquare PR #349: Commons posts, private reports, Founder moderation, append-only history, no XP/evidence/truth verdict. Not transplanted wholesale.
+- Alpha-1 Armor Bearer PR #830: descriptor-based hostile projection reads and fail-closed handling. Remains a useful hardening pattern, not integrated here.
+- The new report path reuses the Greenfield Chronicle's append-only/idempotent record mechanism and the catalog-bound objective definitions.
+- Worker A's PR #13/#15 ICRH/Android bridge work remains separate and untouched.
+
+### Disposition and next action
+
+PR #16 remains draft/open/unmerged. Alpha-1 remains the steering/control-plane repository; Greenfield remains the substantive MMORPG implementation lane. Alpha-1 PR #842 remains open with previously recorded acceptance failures; no Alpha-1 product files were changed.
+
+Next: physically test the native dialog and Archive round-trip on the supported phone; then introduce authenticated actor/session provenance and independent artifact verification before connecting any report to deterministic progression. Do not convert report submission into quest completion.
+
+No merge, release, deployment, external publication, spending, credential/permission change, key/trust action, scheduler mutation, or protected authority transition. Additional cash cost: $0.
