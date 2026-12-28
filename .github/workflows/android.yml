@@ -18,6 +18,9 @@ jobs:
       - name: Test Android native crash-address extraction
         shell: bash
         run: bash scripts/ci/test-android-native-symbolization.sh
+      - name: Test packaged APK install and launch helper
+        shell: bash
+        run: bash scripts/ci/test-android-apk-install-launch.sh
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
