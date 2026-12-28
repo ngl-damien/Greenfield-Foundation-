@@ -608,3 +608,22 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 - Diagnostics artifact #18039597683 ZIP SHA-256: `25c7637648bbef139949708588fc84aba701a42fa6e6294e15ceda69c9ca6e71`.
 - APK artifact #18040130459 ZIP SHA-256: `98fedd664b64097c37225efc97d40db2a4cbfc27824c80c3e0c31e13d69795bc`. APK file SHA-256 recomputed and matched CI checksum file: `33a25621a97c1b9f03514465031d1585c13c7101a2b96c775c70684be11c4076`.
 - This is emulator CI evidence only; physical-device installation, force-stop/relaunch and Founder acceptance remain NOT TESTED. PR #20 remains draft/open/unmerged.
+
+
+## Worker A Run 17 — 2026-12-28 10:40 UTC — packaged APK install/launch acceptance
+
+**Objective:** close the evidence gap between assembling/checksumming a debug APK and exercising that exact packaged artifact on the Android emulator. This is CI/acceptance work only; no application runtime or Worker B-owned C++ source changed.
+
+**Fresh evidence and ownership:** Alpha-1 remains bootstrap/steering control plane; Greenfield remains substantive target. Greenfield PR #20 is Worker A's diagnostics CI child at exact base head `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`; PR #18/#17 remain Worker B-owned gameplay/report queue work. Greenfield PR #19 is the parent Android lifecycle test; PR #20 is its diagnostics correction. PR #21 is a new Worker A child of PR #20, draft/open/unmerged.
+
+**Implementation:** PR [#21](https://github.com/ngl-damien/Greenfield-Foundation-/pull/21), branch `test/android-apk-install-launch-20261228-run17`, latest head `71a6eb63c5a6282cae518eb6312a01d5f4012e4c`. Added `scripts/ci/android-apk-install-launch.sh` and `scripts/ci/test-android-apk-install-launch.sh`; updated `.github/workflows/android.yml` to run fixture tests before SDK setup and install/launch the assembled APK whenever assembly succeeds. The helper verifies APK exists/nonempty, installs with ADB, force-stops any previous app, starts `com.nogaslabs.greenfield.debug/.ObjectiveEntryActivity`, requires `Status: ok`, checks the process remains alive, rejects fatal Java/native log signals, and bounds ADB operations with `timeout`.
+
+**Verification:** Local `bash -n` passed for both scripts. Local fake-ADB suite passed **9/9**: successful install/launch; missing APK; empty APK; install failure; ADB install timeout; launch command failure; non-ok launch status; process absent after launch; fatal runtime signal. Exact files were fetched back from GitHub. Earlier head `fec04bcb16eba48156a308731ed3e32298f7f8a6` failed its new helper test because the helper source was malformed during a replacement edit; the source was rewritten completely in commit `71a6eb63c5a6282cae518eb6312a01d5f4012e4c`, local tests rerun 9/9, and a fresh exact-head hosted workflow [52278582527](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52278582527) was QUEUED at the latest poll. Earlier run 52278463239 remains on the superseded head and failed the helper test; its logs were not available while the job was still running. Do not transfer either result to the current head.
+
+**Limitations:** Hosted emulator integration is pending; no real APK install/launch pass is yet claimed. Physical-device acceptance is NOT TESTED. The smoke check is short-lived and does not prove process-death persistence, touch navigation, long-duration stability, or release readiness. No local Android SDK/emulator was used.
+
+**Process deviation:** Nested `scripts/AGENTS.md` and `scripts/ci/AGENTS.md` were checked after the first implementation writes rather than before; both returned 404. This deviation is disclosed. No nested instructions were found at those paths. The initial malformed helper edit was caught by exact-head hosted CI and corrected rather than hidden.
+
+**Authority and cost:** PR #21 remains draft/open/unmerged. No merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, scheduler change, or canonical world-state mutation. Additional cash cost: $0.
+
+**Next:** poll workflow 52278582527 to terminal state; inspect the helper test, emulator launch, process liveness, crash log, checksum and artifact upload. If it fails, inspect exact logs and fix only the demonstrated cause. Keep Worker B ownership and Founder authority boundaries intact.
