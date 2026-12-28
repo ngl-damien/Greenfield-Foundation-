@@ -589,3 +589,16 @@ No merge, release, deployment, external publication, spending, credential/permis
   - `5f381839163d6fc63c2a3998d3e11f5c675d9e6a`: correct newline escaping in baseline capture and diagnostic output.
 - Latest exact PR #21 head: `5f381839163d6fc63c2a3998d3e11f5c675d9e6a`. Workflow [52329451474](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52329451474) is IN_PROGRESS; helper regression steps 3–5 and Java/Gradle setup passed; Android SDK installation is in progress. Latest-head instrumentation and APK results pending.
 - Next: inspect the latest baseline capture artifact and instrumentation output. If the capture remains malformed, use the raw diagnostic to correct the capture path; if valid, require JUnit success and exact pre/post-relaunch byte equality. Physical-device acceptance remains NOT TESTED.
+
+
+### Worker A Run 18 third repair — 2026-12-28 15:54 UTC — emulator persistence passed; wrapper matcher corrected
+
+- Workflow [52329451474](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52329451474) produced diagnostics artifact #18065790029. Baseline hex decodes to `NGLPOS2\nguild_hall\nf45f3d4a\n` (56 hex characters, 28 bytes); independently recomputed FNV-1a checksum is `f45f3d4a`. Baseline SHA-256 `f8c32f9948793ced3ee37a295d6e8aff73db416721eefe99222c28a3f922573b`.
+- Host log verifies target APK launch, valid baseline capture, force-stop and no remaining app PID, then target APK + instrumentation APK installation. The second instrumentation output is `OK (1 test)`; the test asserts pre-launch baseline validity, exact pre-launch byte equality, exact post-relaunch byte equality and NativeActivity liveness. **The emulator process-restart test itself passed 1/1.** Restart output SHA-256 `35aae5dd4235c0a5633ba12ffa1c63fc7657cefb99c2f55186dce64af1dfbb56`.
+- Workflow 52329451474 still concluded FAILURE because the helper additionally required the optional `INSTRUMENTATION_CODE: -1` marker, absent from this runner output despite adb exit status 0 and JUnit `OK (1 test)`. This is a wrapper false negative, not a persistence-test failure.
+- Workflow [52330422469](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52330422469) then failed in the helper regression step because the new grep ERE was over-escaped (two backslashes before parentheses). Corrected:
+  - `5b1005614dc272563f46752541e23f1fb4c66b02`: helper JUnit matcher now uses one escaped parenthesis pair.
+  - `22e9ee9cd817fdd3431242b1b6d265865375db19`: workflow evidence-summary matcher uses the same corrected ERE.
+  - Test fixture commit `f96bb3ab2e44196f119487a9939f41ef0955a58c` mirrors actual output without optional status marker.
+- Local shell syntax PASS; fake-ADB regression suite **10/10 PASS**; baseline regex fixture PASS (56 hex chars). Latest PR #21 head `22e9ee9cd817fdd3431242b1b6d265865375db19`; fresh exact-head workflow [52330830139](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52330830139) is QUEUED. No latest-head hosted pass yet.
+- Next: poll 52330830139. Require helper regression PASS, then exact-head emulator launch, valid baseline capture, force-stop/no PID, second JUnit 1/1, byte equality, packaged APK smoke, checksum and artifacts. Physical-device acceptance remains NOT_TESTED.
