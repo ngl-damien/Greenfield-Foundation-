@@ -195,7 +195,7 @@ WorldHistoryStoreStatus decode(const std::vector<unsigned char>& payload,
     if (!get_u32(payload, offset, version)) return WorldHistoryStoreStatus::invalid_record;
     if (version != kRecordVersion) return WorldHistoryStoreStatus::unsupported_record_version;
     if (!get_u32(payload, offset, kind) ||
-        kind > static_cast<std::uint32_t>(WorldHistoryKind::correction_submitted) ||
+        kind > static_cast<std::uint32_t>(WorldHistoryKind::objective_report_acknowledged) ||
         !get_u32(payload, offset, provenance) ||
         provenance > static_cast<std::uint32_t>(WorldHistoryProvenance::unknown)) {
         return WorldHistoryStoreStatus::invalid_record;
