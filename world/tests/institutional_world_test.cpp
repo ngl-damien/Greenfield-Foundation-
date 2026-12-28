@@ -45,6 +45,10 @@ int main() {
             require(objective.reward.xp > 0 && objective.reward.item_quantity == 1 &&
                         !objective.reward.item_id.empty(),
                     "objective rewards are fixed by the catalog, not by player input");
+            require(!objective.title.empty() &&
+                        objective.title != objective.id &&
+                        !objective.acceptance_criteria.empty(),
+                    "every playable objective has human-readable work and acceptance criteria");
         }
     }
 
@@ -61,6 +65,16 @@ int main() {
                 decision_quest->objectives.front().id == "decision_basis_packet" &&
                 decision_quest->objectives.back().id == "counterargument_record",
             "Decision Chamber objectives prepare a decision packet without granting approval");
+    require(decision_quest->objectives.front().acceptance_criteria.find("without recording Founder approval") != std::string::npos,
+            "decision objective criteria explicitly preserve the Founder approval boundary");
+    const auto* town_quest = quests.find("publication_draft");
+    require(town_quest != nullptr &&
+                town_quest->objectives.front().acceptance_criteria.find("draft status") != std::string::npos,
+            "TownSquare drafting is not misrepresented as external publication");
+    const auto* moonshot_quest = quests.find("moonshot_challenge");
+    require(moonshot_quest != nullptr &&
+                moonshot_quest->objectives.back().acceptance_criteria.find("negative observed outcomes") != std::string::npos,
+            "Moonshot testing preserves disconfirmation and negative outcomes");
     require(world.npcs_at("decision_chamber").empty(),
             "no NPC is installed as an authority inside the human decision gate");
 
