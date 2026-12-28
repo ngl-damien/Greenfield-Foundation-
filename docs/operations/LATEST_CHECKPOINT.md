@@ -973,3 +973,13 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 - Exact-head Android workflow [52411962393](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52411962393) is **IN_PROGRESS** at last observation; emulator started, instrumentation step 15 running. No pass/fail result is claimed yet. Logs are not available until the job completes.
 - PR #23 remains draft/open/unmerged. The connector reports `mergeable=false`; branch comparison shows one commit ahead and zero behind PR #22. No merge attempted.
 - Next action: inspect workflow 52411962393 to terminal status. If failed, inspect instrumentation diagnostics and correct only test code. If passed, retain exact-head evidence. Physical-device acceptance remains untested.
+
+
+### Run 12 extension — PR #23 accessibility correction and second verification
+
+- First exact-head workflow [52411962393](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52411962393) failed only in the new Android test helper: it found and populated the report EditText, but could not find the positive “Retain report” button. The test did not submit a report; no report/inbox/Chronicle acceptance claim is made.
+- Inspected job 162125945526 and downloaded diagnostics artifact 18098423696. The movement-stage JUnit log confirms: `nativeWorldNavigationMovesAlongReachablePathsAndRejectsTeleport`, assertion at `enterAndSubmitReport` line 215. APK assembly, install/launch smoke helper and diagnostics upload succeeded. No C++ crash or production defect was established.
+- Test-only correction commit `e4fe3dbfc79d4b05e227c87868c48fa38d592e9a`: detect/dismiss visible IME before searching for the positive action; match accessibility text/content-description/view ID; fallback to `android:id/button1`.
+- Second exact-head workflow [52412738142](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52412738142) is IN_PROGRESS at last observation; SDK setup completed, NDK/CMake/emulator installation was still running. No second-attempt test result yet.
+- PR #23 remains draft/open/unmerged. Only Android instrumentation test source changed; no production Java/JNI/C++/workflow/Worker B ownership changed.
+- Next: inspect 52412738142 to terminal status and use its diagnostics if the helper still fails. The next run must not infer a successful report submission from the first failed attempt.
