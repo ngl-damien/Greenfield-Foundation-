@@ -146,8 +146,13 @@ jobs:
           path: android-test-diagnostics/
           if-no-files-found: warn
       - name: Assemble debug APK
+        id: assemble_apk
         if: always()
         run: gradle --no-daemon :app:assembleDebug
+      - name: Verify packaged APK installs and launches on emulator
+        if: steps.assemble_apk.outcome == 'success'
+        shell: bash
+        run: bash scripts/ci/android-apk-install-launch.sh app/build/outputs/apk/debug/app-debug.apk com.nogaslabs.greenfield.debug com.nogaslabs.greenfield.debug/.ObjectiveEntryActivity
       - name: Record APK checksum
         if: always()
         run: |
