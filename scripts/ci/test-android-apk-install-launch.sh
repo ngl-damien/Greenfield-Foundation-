@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 
 fake_adb="$tmp_dir/fake-adb"
 apk="$tmp_dir/app-debug.apk"
-: > "$apk"
+printf "fixture-apk" > "$apk"
 
 cat > "$fake_adb" <<'ADB'
 #!/usr/bin/env bash
