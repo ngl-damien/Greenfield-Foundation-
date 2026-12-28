@@ -18,9 +18,9 @@ int main() {
     require(queue.size() == 0U, "a new queue is empty");
     require(queue.take_all().empty(), "draining an empty queue is safe");
 
-    require(queue.enqueue({"event-a", "quest-a", "objective-a", "first"}),
+    require(queue.enqueue({"event-a", "quest-a", "objective-a", "first", "time-a"}),
             "first report is queued");
-    require(queue.enqueue({"event-b", "quest-b", "objective-b", "second"}),
+    require(queue.enqueue({"event-b", "quest-b", "objective-b", "second", "time-b"}),
             "second report is queued");
     PendingObjectiveReport first;
     require(queue.peek_front(first), "the oldest report can be inspected without removal");
@@ -39,10 +39,10 @@ int main() {
     require(queue.size() == 0U, "acknowledged queue is empty");
 
     for (std::size_t i = 0; i < ObjectiveReportQueue::kMaxPending; ++i) {
-        require(queue.enqueue({"event-" + std::to_string(i), "q", "o", "report-" + std::to_string(i)}),
+        require(queue.enqueue({"event-" + std::to_string(i), "q", "o", "report-" + std::to_string(i), "time"}),
                 "queue accepts reports up to its fixed bound");
     }
-    require(!queue.enqueue({"event-overflow", "q", "o", "overflow"}),
+    require(!queue.enqueue({"event-overflow", "q", "o", "overflow", "time"}),
             "queue rejects work beyond its fixed bound");
     require(queue.size() == ObjectiveReportQueue::kMaxPending,
             "overflow does not change queue size");
@@ -57,7 +57,7 @@ int main() {
         workers.emplace_back([worker, &queue, &all_accepted]() {
             for (int item = 0; item < reports_per_thread; ++item) {
                 const auto id = std::to_string(worker) + "-" + std::to_string(item);
-                if (!queue.enqueue({"event-" + id, "quest", "objective", id})) {
+                if (!queue.enqueue({"event-" + id, "quest", "objective", id, "time"})) {
                     all_accepted.store(false, std::memory_order_relaxed);
                 }
             }
