@@ -713,3 +713,40 @@ No merge, release, deployment, external publication, spending, credential/permis
 - Alpha-1 historical PR #16 remains closed/unmerged and superseded; PR #18 remains merged. Founder trust is NOT_ENROLLED and the live signed decision route remains fail-closed with `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`. No key, credential, permission, trust, merge, release, deployment, external publication, or spending action occurred.
 - Next: poll workflow 52296594835; inspect both stage JUnit outputs, host force-stop PID assertion, second-stage restored-byte assertion, APK checksum and artifacts. Repair only a reproduced failure. Keep PR #21 and PR #6 unmerged.
 - Additional cash cost: $0. Procedural deviation: initial repository search occurred before the mandatory bootstrap; those observations were discarded and the baseline restarted. This run does not claim perfect procedural compliance.
+
+
+## Worker A Run 13 — 2026-12-28 13:35 UTC — repair host-orchestrated Android process-restart test
+
+### Fresh baseline and routing
+- Completed the Alpha-1 sequential bootstrap (root AGENTS, shared protocol, Institutional Charter, Featherstonian Paradox, full continuity relay, Above-and-Beyond Protocol, transition directive, manifest, Worker A and Worker B seed states). Then completed Greenfield root AGENTS → README → ARCHITECTURE → IMPLEMENTATION-PLAN and read ICRH/PROTOCOL.md. Greenfield root AGENTS is present on main; no PROJECT_MANAGER.md or mainline checkpoint/relay exists. PR #6 remains the proposed continuity location.
+- Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. PR #21 remains open/draft/unmerged, base PR #20, branch `test/android-apk-install-launch-20261228-run17`.
+- Worker A state branch was rehydrated at revision 55 with lease RELEASED; Run 13 claimed revision 56 on the dedicated single-writer branch.
+- Worker B's read-only state branch records Greenfield PR #18 as its active gameplay/runtime ownership. The latest Worker B automation result surfaced Alpha-1 PR #845, a draft NPC interaction repair, despite the merged transition directive routing substantive work to Greenfield. This is a routing discrepancy, not authorization to modify Worker B state or resume Alpha-1 product work. Worker A did not touch PR #845 or Worker B-owned source.
+
+### Cycle 1 — inspect exact failure
+- PR #21 head `64c7da13f1246cd7b054ef23c915430e73d5ef7c`; exact-head Android workflow [52296594835](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52296594835) completed FAILURE.
+- Hosted JUnit log identifies the failing method as `nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch`: `AssertionError: First instrumentation stage must persist the expected position bytes`. The earlier first-stage Gradle invocation returned success; the failure occurred in the second invocation. APK build, APK install/launch, checksum and artifact upload all passed.
+- APK SHA-256: `9c97710b9b6e62a153a07f95fa3e8ea0be6b0abc6ec8505f98a571268a28f84f`; APK artifact #18051591201. Diagnostics artifact #18050851774, ZIP digest `6167c555457fee2c841382c764821e74f68220c8aedde1a8a42266df594cc3aa`.
+- The direct failure proves the second test could not retrieve the baseline from target-app SharedPreferences. It does not prove the persisted world-position file itself was lost; the previous workflow invoked a second Gradle connected-test task, which may re-install/reset test state. Do not claim the underlying Android process persistence failed.
+
+### Cycle 2 — repair the evidence path
+- Updated PR #21 test file `app/src/androidTest/java/com/nogaslabs/greenfield/NativeWorldLaunchTest.java` in commit `5c1b2966d1fc84ebd25ad0d2a9014bc71315f84d`; blob `ef7beed0a6fc479a61be46d829249b259c0a7411`.
+- Removed the app-private SharedPreferences handoff. The second test now reads the expected position bytes from the explicit instrumentation argument `expectedPositionHex`.
+- Updated `.github/workflows/android.yml` in commits `0ddfa34e4d116e05a1b55ac5b8e18eb367307e22` and `8ba333acabc3111c3b525ecc16669346f4adf68b`; final workflow blob `32fb3aee4fc0fbde36bbafa50f88fef5e6bc7afd`.
+- The host now captures the exact app-private position file bytes with `adb exec-out run-as ... | od`, validates the hex, force-stops the app, requires an empty PID, discovers the installed instrumentation component, and invokes that already-installed runner directly with `am instrument -w` plus the baseline argument. It no longer starts a second Gradle connected-test invocation that could reinstall packages between the two stages. The output must contain a clean JUnit `OK (... test)` summary and `INSTRUMENTATION_CODE: -1`, with no `FAILURES!!!`.
+- Both changed files were fetched back from the exact PR branch. No Worker B C++ gameplay/renderer files changed. Nested app/androidTest and .github/workflows AGENTS files were checked and returned 404.
+
+### Cycle 3 — exact-head verification
+- Current PR #21 head: `8ba333acabc3111c3b525ecc16669346f4adf68b`.
+- Exact-head Android workflow [52306724735](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52306724735) is IN_PROGRESS. At last inspection, shell helper tests, Java, Gradle and Android SDK setup passed; NDK/CMake/emulator installation was still running. The new direct instrumentation process-restart stage has not executed yet.
+- Local Android/Gradle/JUnit tests were NOT RUN in this connector-only session. Physical-device acceptance remains NOT TESTED.
+
+### Next action
+1. Poll workflow 52306724735 and inspect the exact job log.
+2. Confirm host extraction returns the original NGLPOS2 bytes, the PID is absent after force-stop, the direct instrumentation runner is uniquely discovered, and the second test receives/compares the baseline bytes.
+3. Require the direct runner's clean JUnit summary and instrumentation code; inspect APK install/launch, checksum and artifacts.
+4. If the runner component lookup or output parser fails, repair only that demonstrated shell issue. If the test fails on restored bytes, inspect the exact file and log before changing production code.
+5. Keep PR #21 and PR #6 open/draft/unmerged. Physical-device acceptance remains a separate Founder-side test.
+
+### Authority, cost, and self-audit
+No merge, release, deployment, external publication, spending, credential/permission change, key/trust enrollment, scheduler change, or canonical world-state mutation. Founder trust remains NOT_ENROLLED and the live signed-decision route remains fail-closed. Additional cash cost: $0. The process-restart harness was corrected based on an observed exact-head failure; hosted verification is pending. The routing discrepancy in the latest Worker B automation result is handed off without changing Worker B's single-writer state.
