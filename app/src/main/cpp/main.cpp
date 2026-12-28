@@ -121,6 +121,7 @@ struct ObjectiveHitbox {
 
 struct AppState {
     ObjectiveReportQueue pending_reports;
+    std::atomic<bool> submission_queue_full{false};
     android_app* app = nullptr;
     std::atomic<bool> redraw_requested{false};
     std::vector<ObjectiveHitbox> objective_hitboxes;
@@ -688,6 +689,11 @@ bool request_objective_entry(android_app* app, AppState* state,
 }
 
 void process_pending_reports(AppState& state) {
+    bool should_redraw = false;
+    if (state.submission_queue_full.exchange(false, std::memory_order_acq_rel)) {
+        state.last_notice = "REPORT QUEUE FULL / TRY AGAIN";
+        should_redraw = true;
+    }
     const auto pending = state.pending_reports.take_all();
     for (const auto& report : pending) {
         bool retained = false;
@@ -717,7 +723,8 @@ void process_pending_reports(AppState& state) {
             ? "REPORT RETAINED / UNVERIFIED / NO XP"
             : "REPORT NOT SAVED / CHECK CONTENT OR ARCHIVE";
     }
-    if (!pending.empty()) {
+    if (!pending.empty()) should_redraw = true;
+    if (should_redraw) {
         state.redraw_requested.store(true, std::memory_order_release);
     }
 }
@@ -888,9 +895,9 @@ Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport
 
     const bool queued = state->pending_reports.enqueue(
         PendingObjectiveReport{quest, objective, content});
-    state->last_notice = queued
-        ? "REPORT QUEUED / LOCAL RETENTION PENDING"
-        : "REPORT QUEUE FULL / TRY AGAIN";
+    if (!queued) {
+        state->submission_queue_full.store(true, std::memory_order_release);
+    }
     if (state->app && state->app->looper) ALooper_wake(state->app->looper);
 }
 
