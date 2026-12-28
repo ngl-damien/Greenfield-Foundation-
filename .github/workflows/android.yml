@@ -111,7 +111,7 @@ jobs:
             cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/initial-stage-results/
           fi
 
-          echo "Stage 2: run a real adjacent-location tap and require a non-default position."
+          echo "Stage 2: verify reachable horizontal/vertical movement and reject a non-adjacent teleport."
           target_apk="app/build/outputs/apk/debug/app-debug.apk"
           if [ ! -s "$target_apk" ]; then
             echo "::error::The connected-test build did not produce the target APK at $target_apk."
@@ -129,7 +129,7 @@ jobs:
             "${test_apks[0]}" \
             "$target_apk" \
             "$app_package" \
-            "$test_class#nativeWorldTapMovesToAdjacentLocationAndPersists" \
+            "$test_class#nativeWorldNavigationMovesAlongReachablePathsAndRejectsTeleport" \
             "-" \
             "$movement_output"
           if [ ! -s "$movement_output" ] ||
@@ -146,13 +146,13 @@ jobs:
             expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat 2>/tmp/ngl-position-capture.err | od -An -v -tx1 | tr -d ' \n')"
             capture_status=$?
             set -e
-            if [[ "$capture_status" -eq 0 ]] && bash scripts/ci/validate-world-position-record.sh "$expected_position_hex" research_observatory c09179eb; then
+            if [[ "$capture_status" -eq 0 ]] && bash scripts/ci/validate-world-position-record.sh "$expected_position_hex" evidence_archive f3a69bc9; then
               break
             fi
             sleep 0.5
           done
-          if ! bash scripts/ci/validate-world-position-record.sh "$expected_position_hex" research_observatory c09179eb; then
-            echo "::error::Expected a valid NGLPOS2 research_observatory position record after movement."
+          if ! bash scripts/ci/validate-world-position-record.sh "$expected_position_hex" evidence_archive f3a69bc9; then
+            echo "::error::Expected a valid NGLPOS2 evidence_archive position record after route traversal."
             echo "Captured hex length: ${#expected_position_hex}"
             printf 'Captured hex: %s\n' "$expected_position_hex"
             if [ -f /tmp/ngl-position-capture.err ]; then cat /tmp/ngl-position-capture.err; fi
@@ -160,7 +160,7 @@ jobs:
           fi
           mkdir -p android-test-diagnostics
           printf '%s\n' "$expected_position_hex" > android-test-diagnostics/world-position-baseline.hex
-          echo "Captured exact research_observatory position record (${#expected_position_hex} hexadecimal characters)."
+          echo "Captured exact evidence_archive position record (${#expected_position_hex} hexadecimal characters)."
 
           echo "Stage 4: terminate the app from the host after movement instrumentation exits."
           adb shell am force-stop "$app_package"
