@@ -635,3 +635,42 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 - Hosted steps now observed PASS: native crash-address helper test, packaged APK helper regression test, Java, Gradle, Android SDK, AVD configuration, NDK/CMake/emulator installation, AVD creation, and KVM access. Emulator startup is IN_PROGRESS; instrumentation, post-assembly install/launch, checksum and artifact upload remain pending.
 - Prior exact-head workflow 52278463239 completed FAILURE on superseded head `fec04bcb...`; its decoded job log identifies an unexpected EOF from malformed helper source. The helper was rewritten in commit `71a6eb63c5a6282cae518eb6312a01d5f4012e4c`; local shell syntax and 9/9 fake-ADB cases pass. Do not transfer the prior failure to the current head.
 - Next: poll 52278582527 to terminal status and inspect the actual post-assembly install/launch output, APK SHA-256 and uploaded artifact. Physical-device acceptance remains NOT TESTED.
+
+ 
+## Worker A Run 11 — 2026-12-28 11:45 UTC — process-death acceptance extension
+
+### Rehydrated and revalidated
+- Completed the sequential Alpha-1 governing bootstrap, read the Alpha-1 transition directive/manifest and both seed worker states, then completed Greenfield root AGENTS → README → ARCHITECTURE → IMPLEMENTATION-PLAN and read this checkpoint plus the proposed continuity relay.
+- Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. Mainline checkpoint/relay are still absent; this checkpoint/relay remain proposed on PR #6.
+- Worker A state branch lease was released at revision 51. This run claimed revision 52 on `state/greenfield-transition-worker-a`, run ID `NGL-WA-2026-12-28-AUTO-20261228T1145Z-11`; lease is active pending closeout.
+- Worker B PR #18 remains open/draft at `6f1e4f6926e924a36a41a5d116656cfdbf8069aa`; Worker B retains C++ gameplay/renderer ownership. No Worker B files changed.
+- Alpha-1 historical PR #16 is CLOSED/UNMERGED; PR #18 is CLOSED/MERGED. Founder trust file remains `NOT_ENROLLED`; live `/api/decisions/choose` remains fail-closed with `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`. No key/trust enrollment or authorization change.
+
+### Cycle 1 — close prior packaged-APK acceptance
+- Greenfield PR #21 prior head `a053e29133d8cb4787f2edc3b5c2350105737214`; exact-head workflow [52283976558](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52283976558) completed SUCCESS.
+- Inspected hosted job log: emulator installed the assembled APK, launched fully qualified component `com.nogaslabs.greenfield.debug/com.nogaslabs.greenfield.ObjectiveEntryActivity`, Android returned `Status: ok`, process PID `4469` remained live, and the smoke helper passed.
+- APK SHA-256: `b88e2325f1bf40aed5f93679a393e244afebe1c2fc80898a3dababbcc7c5d9e4`; APK artifact #18046475051, ZIP SHA-256 `e6c8a2e2f3ce35b1aead44a8377a45028074e692727403ad55e9b01943f30a81`. Diagnostics artifact #18046365187, ZIP SHA-256 `7bd07596804faa05da035e0d70641f4cc208fb182a5d9f1f764d38babcff8b1b`.
+- This is hosted emulator artifact install/launch evidence only; not physical-device or Founder acceptance.
+
+### Cycle 2 — add process-death persistence regression
+- On existing Worker A PR [#21](https://github.com/ngl-damien/Greenfield-Foundation-/pull/21), branch `test/android-apk-install-launch-20261228-run17`, added `nativeWorldPositionSurvivesForceStopAndProcessRelaunch` to `app/src/androidTest/java/com/nogaslabs/greenfield/NativeWorldLaunchTest.java`.
+- Commits: `3123733ae82e5715f379d3786be521c55901383a` (initial process restart regression), `c4b40fd513f11cb97c0bb13020180ebf92375164` (assert force-stopped process exits before relaunch).
+- Test clears only its test app's position file, launches the native app, waits for the file, validates NGLPOS2 / `guild_hall` / FNV-1a checksum, records exact bytes, force-stops the target package, asserts `pidof` is empty, relaunches, validates the same record and attached/live Activity, and compares exact bytes across process death.
+- Nested app/Android-test AGENTS paths were checked; all returned 404. No app runtime or Worker B C++ source was changed.
+- Exact file read-back blob SHA: `6a8c4b5888cfae1a78871782ce49d3aaafd051d1`.
+
+### Cycle 3 — exact-head verification pending
+- New PR #21 exact head: `c4b40fd513f11cb97c0bb13020180ebf92375164`.
+- Hosted workflow [52288650425](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52288650425) is IN_PROGRESS. At last inspection, fake-ADB helper regression passed, Java/Gradle/SDK setup passed, NDK/CMake/emulator installation was in progress; Android instrumentation and APK install/launch for this new head had not run. No new process-restart test pass is claimed.
+- No local Android/Gradle/JUnit execution occurred.
+
+### Next action
+1. Poll exact-head workflow 52288650425 to terminal state.
+2. Inspect JUnit XML for both tests and require the process-restart test to pass.
+3. Inspect whether the force-stop command actually empties `pidof`, then verify relaunch, persisted bytes, APK checksum and artifact upload.
+4. Repair only a reproduced failure. Keep PR #21 and PR #6 open/draft/unmerged; physical-device acceptance remains NOT TESTED.
+5. Preserve Founder trust fail-closed; do not revive historical PR #16.
+
+### Authority, cost, and self-audit
+No merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, scheduler mutation, or canonical world-state change. Additional cash cost: $0. Relevance/initiative/execution: improved the acceptance boundary from launch-only to process-death persistence. Verification: previous exact head passed; new test pending. Leverage: repeatable future Android acceptance. Continuity: exact commits, workflow and next action are recorded.
+
