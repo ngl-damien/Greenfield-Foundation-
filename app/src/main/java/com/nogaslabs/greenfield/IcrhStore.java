@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -449,10 +450,17 @@ public final class IcrhStore implements Closeable {
         }
     }
 
+    private static List<String> objectKeys(JSONObject object) {
+        List<String> keys = new ArrayList<>();
+        Iterator<String> iterator = object.keys();
+        while (iterator.hasNext()) keys.add(iterator.next());
+        return keys;
+    }
+
     private static void requireKeys(JSONObject object, String... expected) {
         Set<String> keys = new HashSet<>();
         for (String key : expected) keys.add(key);
-        Set<String> actual = new HashSet<>(object.keySet());
+        Set<String> actual = new HashSet<>(objectKeys(object));
         if (!actual.equals(keys)) {
             throw new IllegalArgumentException("Unexpected or missing JSON object fields");
         }
@@ -488,7 +496,7 @@ public final class IcrhStore implements Closeable {
         if (value == null || value == JSONObject.NULL) return "null";
         if (value instanceof JSONObject) {
             JSONObject object = (JSONObject) value;
-            List<String> keys = new ArrayList<>(object.keySet());
+            List<String> keys = objectKeys(object);
             keys.sort(IcrhStore::compareCodePoints);
             StringBuilder out = new StringBuilder("{");
             for (int i = 0; i < keys.size(); i++) {
