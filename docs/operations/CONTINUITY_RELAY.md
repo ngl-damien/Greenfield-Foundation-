@@ -400,3 +400,8 @@ Alpha-1 PR #16 remains closed/unmerged; PR #18 is merged. The current server sti
 ### Relay v2.11.1 — 2026-12-28 09:49 UTC — Exact-head diagnostics test progress
 
 Exact-head PR #20 workflow [52269108327](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52269108327) was observed running on commit `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`. The new `Test Android native crash-address extraction` step passed. Java/Gradle/Android SDK setup, NDK/CMake/emulator installation, emulator creation, and KVM access also passed. Emulator startup remains in progress; instrumentation, diagnostics upload and APK verification are pending. This is partial exact-head evidence, not an overall CI pass. PR #20 remains draft/open/unmerged.
+
+
+### Relay v2.11.2 — 2026-12-28 09:50 UTC — Android instrumentation in progress
+
+PR #20 exact-head workflow [52269108327](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52269108327) remains in progress on `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`. The crash-address helper regression step and emulator startup passed; native world launch/lifecycle instrumentation is running. Diagnostics capture and APK artifact steps have not yet completed. Do not infer an overall result from the passing helper/setup steps.
