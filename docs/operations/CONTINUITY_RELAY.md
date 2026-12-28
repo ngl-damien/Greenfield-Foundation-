@@ -279,3 +279,18 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - Alpha-1 PR #16 remains closed/unmerged and PR #18 merged; the historical self-signing allegation is superseded. Current trust anchor remains `NOT_ENROLLED`; live signed decision route remains fail-closed. No key/trust operation.
 - No merge, release, deployment, external publication, spending, credential/permission change, or protected action. Additional cash cost: $0.
 - **Next:** inspect exact-head workflow 52204735648, require full instrumentation pass, then inspect APK checksum and artifact upload; diagnose any new failure without weakening tests.
+
+
+### 2026-12-28 — Worker A Run 11 — Android input injection failure reproduced and test harness repaired
+
+Run record: `NGL-WA-2026-12-27-AUTO-20261228T024140Z-11` (Alpha-1 Worker A state branch). This entry is append-only; prior history is unchanged.
+
+- PR #15 prior exact head `3b3272eb5205effe94f89cb38a4a4e9078345183`; Android run [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) executed 16 tests: 15 passed, 1 failed. The only reported failure was the native workspace tap test throwing an input-injection UID/window ownership exception from `Instrumentation.sendPointerSync`. APK assembly was skipped.
+- Android's API contract distinguishes `sendPointerSync` (instrumented-app-owned window only) from `UiAutomation.injectInputEvent` (cross-window input injection). See [Instrumentation](https://developer.android.com/reference/android/app/Instrumentation#sendPointerSync(android.view.MotionEvent)) and [UiAutomation](https://developer.android.com/reference/android/app/UiAutomation#injectInputEvent(android.view.InputEvent,boolean)).
+- Test-only repair committed on the existing PR #15 branch: `f0a63459366ff3f067a81d971936af6482c6766c`; test blob `0686eb7330b50f5c2e2b19a8f52723e87a053874`. It uses UiAutomation, explicit touchscreen source, checked injection results, guaranteed MotionEvent recycling, and current monotonic ACTION_UP time. Read-back confirms the legacy sendPointerSync call is absent. Production app and gameplay files were not changed.
+- Exact-head Android workflow [52211699464](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52211699464) was IN_PROGRESS at emulator startup after SDK/NDK/CMake, AVD and KVM stages passed. Instrumentation and APK/artifact gates remain pending; no pass is claimed. Local Gradle tests NOT RUN.
+- PR #15 handoff comment: [8137090517](https://github.com/ngl-damien/Greenfield-Foundation-/pull/15#issuecomment-8137090517).
+- Alpha-1 authority recheck: historical Alpha-1 PR #16 closed/unmerged and PR #18 merged; trust anchor remains NOT_ENROLLED; current signed authorization helper verifies host-configured trust and consumes nonce, while live server choose route remains fail-closed before mutation. No key/trust operation.
+- Worker B's state and Greenfield PR #16 gameplay ownership were read-only; no Worker B paths changed. Greenfield PR #6 remains a draft continuity proposal, not mainline continuity.
+
+**Next:** poll 52211699464 to terminal state; require all 16 tests to pass; then inspect APK checksum and artifact upload separately. Preserve any new failure. No merge/release/deployment/spending/credentials/permissions/key/trust/scheduler or world-state mutation. Additional cash cost $0.
