@@ -108,13 +108,39 @@ jobs:
             cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/initial-stage-results/
           fi
 
-          echo "Stage 2: capture the exact persisted record outside the app process."
-          expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat | od -An -v -tx1 | tr -d ' \n')"
-          if [[ ! "$expected_position_hex" =~ ^([[:xdigit:]]{2})+$ ]]; then
-            echo "::error::The host could not capture a valid non-empty world-position record."
+          echo "Stage 2: reinstall and launch the target APK, then capture a structurally valid world-position record."
+          target_apk="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -s "$target_apk" ]; then
+            echo "::error::The connected-test build did not produce the target APK at $target_apk."
+            find app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
-          echo "Captured ${#expected_position_hex} hexadecimal characters from the app-private position record."
+          bash scripts/ci/android-apk-install-launch.sh \
+            "$target_apk" \
+            "$app_package" \
+            "$app_package/com.nogaslabs.greenfield.ObjectiveEntryActivity"
+
+          expected_position_hex=""
+          for attempt in $(seq 1 20); do
+            set +e
+            expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat 2>/tmp/ngl-position-capture.err | od -An -v -tx1 | tr -d ' \\n')"
+            capture_status=$?
+            set -e
+            if [[ "$capture_status" -eq 0 && "$expected_position_hex" =~ ^4e474c504f53320a6775696c645f68616c6c0a[[:xdigit:]]{16}0a$ ]]; then
+              break
+            fi
+            sleep 0.5
+          done
+          if [[ ! "$expected_position_hex" =~ ^4e474c504f53320a6775696c645f68616c6c0a[[:xdigit:]]{16}0a$ ]]; then
+            echo "::error::The host did not capture a valid NGLPOS2 Guild Hall position record after target APK launch."
+            echo "Captured hex length: ${#expected_position_hex}"
+            printf 'Captured hex: %s\\n' "$expected_position_hex"
+            if [ -f /tmp/ngl-position-capture.err ]; then cat /tmp/ngl-position-capture.err; fi
+            exit 1
+          fi
+          mkdir -p android-test-diagnostics
+          printf '%s\\n' "$expected_position_hex" > android-test-diagnostics/world-position-baseline.hex
+          echo "Captured a valid NGLPOS2 position record (${#expected_position_hex} hexadecimal characters) after target APK launch."
 
           echo "Stage 3: terminate the app from the host after instrumentation has exited."
           adb shell am force-stop "$app_package"
@@ -127,9 +153,8 @@ jobs:
           echo "Verified no app PID remains after force-stop."
 
           echo "Stage 4: reinstall the target and instrumentation APKs because Gradle's connected test task removes both packages after completion."
-          target_apk="app/build/outputs/apk/debug/app-debug.apk"
           if [ ! -s "$target_apk" ]; then
-            echo "::error::Expected the connected-test build to produce the target APK at $target_apk."
+            echo "::error::Expected the target APK to remain available at $target_apk."
             find app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
