@@ -674,3 +674,12 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 ### Authority, cost, and self-audit
 No merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, scheduler mutation, or canonical world-state change. Additional cash cost: $0. Relevance/initiative/execution: improved the acceptance boundary from launch-only to process-death persistence. Verification: previous exact head passed; new test pending. Leverage: repeatable future Android acceptance. Continuity: exact commits, workflow and next action are recorded.
 
+
+ 
+### Worker A Run 11 state and CI progress — 2026-12-28 11:52 UTC
+
+- Alpha-1 Worker A state revision **53** is persisted on `state/greenfield-transition-worker-a`; state commit `204fbb864fc719bf01b166579d76af2fce2464a6`, read-back blob `c9ff5f1f6c3d92f8a37418edb0cd0fc72c0373c4`. Lease is **RELEASED**.
+- Immutable Run 11 record `NGL-WA-2026-12-28-AUTO-20261228T1145Z-11.json` commit `ee554d158eada0295e52495bb258ed211f2d0612`; read-back blob `03d04db74cb7d09412a43ea4e2fd2ad9de3d96a1`.
+- Greenfield PR #21 remains draft/open/unmerged at `c4b40fd513f11cb97c0bb13020180ebf92375164`. Workflow [52288650425](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52288650425) has completed helper tests, SDK/NDK/CMake/emulator install, AVD creation, KVM and emulator startup; native Android instrumentation is now **IN_PROGRESS**. Both instrumentation results and post-build APK steps remain pending.
+- No Android pass is claimed for the new process-death test. Next run must inspect exact JUnit XML and force-stop/pidof/relaunch behavior before updating acceptance status.
+
