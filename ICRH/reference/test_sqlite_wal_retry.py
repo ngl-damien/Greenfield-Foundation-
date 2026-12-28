@@ -168,8 +168,12 @@ class WalInitializationRetryTests(unittest.TestCase):
 
 
     def test_legacy_sqlite_module_without_result_code_constants_uses_message_fallback(self):
-        failure = sqlite_error("database is locked")
-        connection = FakeConnection([failure, ("wal",)])
+        connection = FakeConnection([
+            sqlite_error("database is locked"),
+            sqlite_error("database table is locked: events"),
+            sqlite_error("database schema is locked: main"),
+            ("wal",),
+        ])
         legacy_sqlite = SimpleNamespace(OperationalError=sqlite3.OperationalError)
 
         with patch("icrh.sqlite3", legacy_sqlite), patch(
@@ -179,9 +183,12 @@ class WalInitializationRetryTests(unittest.TestCase):
 
         self.assertEqual(
             connection.statements,
-            ["PRAGMA journal_mode = WAL"] * 2,
+            ["PRAGMA journal_mode = WAL"] * 4,
         )
-        sleep.assert_called_once_with(0.01)
+        self.assertEqual(
+            [call.args[0] for call in sleep.call_args_list],
+            [0.01, 0.02, 0.04],
+        )
 
 
     def test_legacy_sqlite_module_without_result_code_constants_does_not_retry_other_errors(self):
