@@ -143,5 +143,28 @@ class WalInitializationRetryTests(unittest.TestCase):
         sleep.assert_called_once_with(0.01)
 
 
+    def test_rejects_empty_or_malformed_journal_mode_response(self):
+        for response in (None, (), (None,), (42,)):
+            with self.subTest(response=response):
+                connection = FakeConnection([response])
+                with self.assertRaisesRegex(sqlite3.DatabaseError, "WAL"):
+                    _enable_wal_with_bounded_lock_retry(connection)
+                self.assertEqual(
+                    connection.statements,
+                    ["PRAGMA journal_mode = WAL"],
+                )
+
+    def test_accepts_case_insensitive_wal_confirmation(self):
+        connection = FakeConnection([("WAL",)])
+
+        _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertEqual(
+            connection.statements,
+            ["PRAGMA journal_mode = WAL"],
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
