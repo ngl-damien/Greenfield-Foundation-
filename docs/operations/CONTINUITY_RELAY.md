@@ -568,3 +568,12 @@ No merge, release, deployment, external publication, spending, credential/permis
 **Founder authorization recheck:** Alpha-1 PR #16 is CLOSED/UNMERGED Experiment 001; PR #18 is CLOSED/MERGED. The historical self-signing allegation is superseded. Current main authority helper blob `136a20739e9a619096443d89d3d8ff3b4053297b` loads host-configured trust and durably consumes nonces; current server blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` still returns HTTP 503 `SIGNED_DECISION_ROUTE_NOT_INTEGRATED` before decision mutation. Trust anchor remains NOT_ENROLLED. Issue #17's 2026-12-13 body is stale; PR #441 and child #444 remain open/unmerged and based on older Alpha-1 main `6f1a4aefb87334ddad359af12f754505965e29a5`, not current main. No key, trust, credential, or authority change.
 
 **Next:** poll 52328322812 to terminal state; verify target APK and instrumentation APK both install, one runner is found, the second JUnit test passes, and exact pre/post-relaunch position bytes match. Then inspect APK smoke, checksum and artifacts. If process persistence passes, coordinate a non-default player-position test with Worker B rather than changing its C++ ownership. Keep PR #21, PR #6 and Worker B PR #18 unmerged pending Founder review. No merge, release, deployment, spending, external publication, credential/permission change, key/trust operation, or canonical game-state mutation. Additional cash cost: $0.
+
+
+### Worker A Run 18 hosted progress — 2026-12-28 15:44 UTC
+
+- Exact-head workflow [52328322812](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52328322812) remains IN_PROGRESS on PR #21 head `8ed7ce0742d6d9998b0b743b6da48d800c0e47d9`.
+- Hosted helper regressions (steps 3–5), Java/Gradle/Android SDK setup, NDK/CMake installation, AVD creation, KVM access and emulator startup all PASS.
+- Native world launch and host-orchestrated process-restart instrumentation step 14 is IN_PROGRESS. Diagnostics capture/upload, APK assembly, packaged APK install/launch, checksum and artifact upload are pending.
+- The previous exact-head failure was target-package absence after only the instrumentation APK was reinstalled. The new helper installs the target APK first and the androidTest APK second; hosted runtime proof is still pending.
+- No process-restart or overall workflow pass is claimed. Physical-device acceptance remains NOT TESTED. Next run should poll 52328322812 and inspect the exact runner output and both JUnit results before updating the claim.
