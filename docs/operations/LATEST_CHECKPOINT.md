@@ -947,3 +947,16 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 - Immutable run record: `NGL-WA-2026-12-28-AUTO-20261228T223642Z-11.json`, commit `dc00919f00e4e0e7592ddbb62502ee46b29cea59`, blob `6d19158f1eff2fc5d502467cff80bb6e52a30de2`.
 - Exact-head verification addendum: `NGL-WA-2026-12-28-AUTO-20261228T223642Z-11-ADDENDUM-01.json`, commit `5dbdca6ec4518af7fd0cec2c0b1d278277f065e6`, blob `17b690f0dad5ff913216cbcb5d5ee64eac60b8e4`.
 - Final Worker A state commit `4ff1766a640ebb63dc6d3fb9f090775650159886`, blob `215029188d89b2254a4719ed89132fb628011d30`; state and both run artifacts were fetched back and verified. Lease released for next hourly handoff.
+
+
+## Worker A Run 12 — ICRH WAL legacy-runtime compatibility (2026-12-28)
+
+- Re-inspected Greenfield governance, current Worker B state, PR #9/#13/#18/#22, the latest checkpoint and continuity relay before source work. Worker A lease claimed in Alpha-1 state revision 77.
+- PR #13 branch `test/icrh-wal-retry-boundaries-20261227-run06` remains open/draft/unmerged; it is 17 commits ahead and 0 behind its PR #9 parent.
+- Repaired two source-backed defects in `ICRH/reference/icrh.py`: missing `SQLITE_BUSY`/`SQLITE_LOCKED` module constants on legacy Python sqlite3 runtimes now fall back to stable SQLite base codes 5/6; unstructured error messages now match only known database/table/schema lock diagnostics instead of any occurrence of the word “locked”.
+- Added three regressions covering absent module constants, known lock-message fallback, non-lock failures, and misleading `database is not locked` text.
+- Commits: `7263bd29b39b9fb4ea942bbfc6025fd6c5125b86`, `0368c028846ac108b25a1791221f90b6d3dc319a`, `82db4b95da02165bfef1fbf2a60c3f3d2a17091c`, `7bdf36ab36cf2b5603c56b0906d4d04a42df898b`, `83fa8c46b6f5b8925830cad0e75e3dc509c0596f`, `f7b0636f7fcf94deec6d897563bed48b836e6c8a`.
+- Exact-head hosted run [52410716899](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52410716899): **SUCCESS, 50/50 tests**, Python 3.12.16. The inspected job log confirms all three legacy-runtime tests executed. Real Python 3.10 execution was not run; legacy module behavior is simulated.
+- Alpha-1 security recheck: PR #16 remains closed/unmerged and its self-signing allegation is superseded by merged #18. Current `authorizationEvent()` loads host trust and consumes nonce, but live `/api/decisions/choose` remains fail-closed because it does not invoke the helper. Founder trust remains `NOT_ENROLLED`; no key/custody/enrollment changes.
+- No merge, release, deployment, external publication, spending, or authority/permission changes.
+- Next prioritized work: design Android instrumentation acceptance for the actual Research Observatory report-entry → durable inbox → Chronicle/acknowledgement path, without modifying Worker B's C++ ownership; continue server authorization mapping only with Worker B coordination and preserve fail-closed trust.
