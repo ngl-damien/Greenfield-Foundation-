@@ -3,6 +3,7 @@
 #include "ngl/world_history_view.hpp"
 #include "ngl/world_navigation.hpp"
 #include "ngl/world_submission.hpp"
+#include "ngl/world_submission_queue.hpp"
 
 #include <android_native_app_glue.h>
 #include <android/log.h>
@@ -19,6 +20,7 @@
 #include <cstddef>
 #include <ctime>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -30,6 +32,8 @@ namespace {
 using ngl::world::InstitutionalWorldPack;
 using ngl::world::LocationDefinition;
 using ngl::world::WorldNavigation;
+using ngl::world::ObjectiveReportQueue;
+using ngl::world::PendingObjectiveReport;
 
 constexpr uint32_t BG = 0xFF0C0D0B;
 constexpr uint32_t PANEL = 0xFF141512;
@@ -116,6 +120,7 @@ struct ObjectiveHitbox {
 };
 
 struct AppState {
+    ObjectiveReportQueue pending_reports;
     android_app* app = nullptr;
     std::atomic<bool> redraw_requested{false};
     std::vector<ObjectiveHitbox> objective_hitboxes;
@@ -131,6 +136,9 @@ struct AppState {
     std::unique_ptr<ngl::world::FileWorldHistoryStore> history_store;
     std::unique_ptr<ngl::world::WorldChronicle> chronicle;
 };
+
+std::mutex g_active_state_mutex;
+AppState* g_active_state = nullptr;
 
 int ui_scale(int width, int height) {
     return std::max(1, std::min(width / 360, height / 640));
@@ -679,6 +687,41 @@ bool request_objective_entry(android_app* app, AppState* state,
     return success;
 }
 
+void process_pending_reports(AppState& state) {
+    const auto pending = state.pending_reports.take_all();
+    for (const auto& report : pending) {
+        bool retained = false;
+        if (state.chronicle &&
+            state.chronicle->restore_status() ==
+                ngl::world::WorldHistoryStoreStatus::ok) {
+            for (int attempt = 0; attempt < 8; ++attempt) {
+                const auto result = ngl::world::submit_objective_report(
+                    *state.chronicle, state.pack.quests,
+                    report.quest_id, report.objective_id,
+                    next_local_report_id(), "local-device-session",
+                    report.content, device_time_claim());
+                if (result.status ==
+                        ngl::world::ObjectiveReportSubmissionStatus::accepted ||
+                    result.status ==
+                        ngl::world::ObjectiveReportSubmissionStatus::replayed) {
+                    retained = true;
+                    break;
+                }
+                if (result.status !=
+                    ngl::world::ObjectiveReportSubmissionStatus::event_id_conflict) {
+                    break;
+                }
+            }
+        }
+        state.last_notice = retained
+            ? "REPORT RETAINED / UNVERIFIED / NO XP"
+            : "REPORT NOT SAVED / CHECK CONTENT OR ARCHIVE";
+    }
+    if (!pending.empty()) {
+        state.redraw_requested.store(true, std::memory_order_release);
+    }
+}
+
 int32_t handle_input(android_app* app, AInputEvent* event) {
     auto* state = static_cast<AppState*>(app->userData);
     if (!state || !app->window) return 0;
@@ -835,33 +878,19 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport(
     JNIEnv* env, jclass, jlong state_handle, jstring quest_id,
     jstring objective_id, jstring report) {
-    auto* state = reinterpret_cast<AppState*>(
-        static_cast<std::uintptr_t>(state_handle));
-    if (!state || !state->chronicle) return;
-
     const std::string quest = java_string_to_utf8(env, quest_id);
     const std::string objective = java_string_to_utf8(env, objective_id);
     const std::string content = java_string_to_utf8(env, report);
-    const std::string declared_at = device_time_claim();
-    bool retained = false;
-    for (int attempt = 0; attempt < 8; ++attempt) {
-        const auto result = ngl::world::submit_objective_report(
-            *state->chronicle, state->pack.quests, quest, objective,
-            next_local_report_id(), "local-device-session", content, declared_at);
-        if (result.status == ngl::world::ObjectiveReportSubmissionStatus::accepted ||
-            result.status == ngl::world::ObjectiveReportSubmissionStatus::replayed) {
-            retained = true;
-            break;
-        }
-        if (result.status !=
-            ngl::world::ObjectiveReportSubmissionStatus::event_id_conflict) {
-            break;
-        }
-    }
-    state->last_notice = retained
-        ? "REPORT RETAINED / UNVERIFIED / NO XP"
-        : "REPORT NOT SAVED / CHECK CONTENT OR ARCHIVE";
-    state->redraw_requested.store(true, std::memory_order_release);
+    std::lock_guard<std::mutex> lock(g_active_state_mutex);
+    auto* state = g_active_state;
+    if (!state || state_handle != static_cast<jlong>(
+            reinterpret_cast<std::uintptr_t>(state))) return;
+
+    const bool queued = state->pending_reports.enqueue(
+        PendingObjectiveReport{quest, objective, content});
+    state->last_notice = queued
+        ? "REPORT QUEUED / LOCAL RETENTION PENDING"
+        : "REPORT QUEUE FULL / TRY AGAIN";
     if (state->app && state->app->looper) ALooper_wake(state->app->looper);
 }
 
@@ -907,6 +936,10 @@ void android_main(android_app* app) {
         return;
     }
     state.navigation = std::make_unique<WorldNavigation>(std::move(*navigation));
+    {
+        std::lock_guard<std::mutex> lock(g_active_state_mutex);
+        g_active_state = &state;
+    }
     app->userData = &state;
     app->onInputEvent = handle_input;
     app->onAppCmd = handle_command;
@@ -918,10 +951,15 @@ void android_main(android_app* app) {
         const int ident = ALooper_pollOnce(-1, nullptr, &events,
                                            reinterpret_cast<void**>(&source));
         if (ident >= 0 && source) source->process(app, source);
+        process_pending_reports(state);
         if (state.redraw_requested.exchange(false, std::memory_order_acq_rel)) {
             draw(app, state);
         }
         if (app->destroyRequested) break;
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_active_state_mutex);
+        if (g_active_state == &state) g_active_state = nullptr;
     }
     app->userData = nullptr;
 }
