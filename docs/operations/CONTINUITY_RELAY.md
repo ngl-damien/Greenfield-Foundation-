@@ -395,3 +395,8 @@ Alpha-1 PR #16 remains closed/unmerged; PR #18 is merged. The current server sti
 **Process deviation:** The first PR20 correction was pushed before the full sequential bootstrap. The complete Alpha-1 governing sequence and Greenfield root/project bootstrap were subsequently read; current PRs, source, state, checkpoint and handoffs were re-inspected. This deviation is preserved; procedural compliance is not represented as perfect.
 
 **Next:** Observe PR #20 exact-head hosted checks; if no workflow is triggered, investigate supported trigger options without creating duplicate PRs. Keep PR #19's Android 1/1 PASS separate from its diagnostics-step failure. Coordinate physical-device acceptance. No merge, release, deployment, external publication, spending, credential/permission change, key/trust enrollment, or canonical game/world mutation. Additional cost: $0.
+
+
+### Relay v2.11.1 — 2026-12-28 09:49 UTC — Exact-head diagnostics test progress
+
+Exact-head PR #20 workflow [52269108327](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52269108327) was observed running on commit `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`. The new `Test Android native crash-address extraction` step passed. Java/Gradle/Android SDK setup, NDK/CMake/emulator installation, emulator creation, and KVM access also passed. Emulator startup remains in progress; instrumentation, diagnostics upload and APK verification are pending. This is partial exact-head evidence, not an overall CI pass. PR #20 remains draft/open/unmerged.
