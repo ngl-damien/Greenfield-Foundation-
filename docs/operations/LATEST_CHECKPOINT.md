@@ -846,3 +846,15 @@ No merge, release, deployment, external publication, spending, credential/permis
 - Native world launch and host-orchestrated process-restart instrumentation step 14 is IN_PROGRESS. Diagnostics capture/upload, APK assembly, packaged APK install/launch, checksum and artifact upload are pending.
 - The previous exact-head failure was target-package absence after only the instrumentation APK was reinstalled. The new helper installs the target APK first and the androidTest APK second; hosted runtime proof is still pending.
 - No process-restart or overall workflow pass is claimed. Physical-device acceptance remains NOT TESTED. Next run should poll 52328322812 and inspect the exact runner output and both JUnit results before updating the claim.
+
+
+### Worker A Run 18 follow-up — 2026-12-28 15:47 UTC — target package restored; baseline capture corrected
+
+- Exact-head workflow [52328322812](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52328322812) on `8ed7ce0742d6d9998b0b743b6da48d800c0e47d9` confirms the prior target-package issue is repaired: target APK and instrumentation APK installed; exactly one runner targeting `com.nogaslabs.greenfield.debug` was found; the second instrumentation method executed.
+- The second test failed at `NativeWorldLaunchTest.java:61`, while validating the host-provided baseline, before the post-relaunch file comparison: `Position record must contain the version, location, and checksum expected:<3> but was:<1>`. Host captured 112 hex characters, which decoded to a one-line value rather than the expected three-line NGLPOS2 record. Process-death persistence remains NOT VERIFIED. This is a malformed baseline capture, not evidence of lost position after relaunch.
+- The same run's packaged APK smoke passed for package `com.nogaslabs.greenfield.debug`, component `com.nogaslabs.greenfield.debug/com.nogaslabs.greenfield.ObjectiveEntryActivity`, PID 4369. APK SHA-256 `553bbdc0a12fe75c22f9b21926348571fc6f5820ae9787047ae07263778605bf`; APK artifact #18063463794; diagnostics artifact #18064022064. These results apply only to the prior exact head `8ed7ce0742d6d9998b0b743b6da48d800c0e47d9`.
+- Follow-up commits on PR #21:
+  - `d3319bd4c912a627443adfaf6aa97d6b282947e8`: reinstall and launch the target APK before capture; poll for a structurally valid NGLPOS2 Guild Hall record; preserve baseline hex as a diagnostics artifact.
+  - `5f381839163d6fc63c2a3998d3e11f5c675d9e6a`: correct newline escaping in baseline capture and diagnostic output.
+- Latest exact PR #21 head: `5f381839163d6fc63c2a3998d3e11f5c675d9e6a`. Workflow [52329451474](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52329451474) is IN_PROGRESS; helper regression steps 3–5 and Java/Gradle setup passed; Android SDK installation is in progress. Latest-head instrumentation and APK results pending.
+- Next: inspect the latest baseline capture artifact and instrumentation output. If the capture remains malformed, use the raw diagnostic to correct the capture path; if valid, require JUnit success and exact pre/post-relaunch byte equality. Physical-device acceptance remains NOT TESTED.
