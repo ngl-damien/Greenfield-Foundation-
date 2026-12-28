@@ -130,7 +130,7 @@ jobs:
             "-" \
             "$movement_output"
           if [ ! -s "$movement_output" ] ||
-             ! grep -Eq 'OK \\([0-9]+ tests?\\)' "$movement_output" ||
+             ! grep -Eq 'OK \([0-9]+ tests?\)' "$movement_output" ||
              grep -q 'FAILURES!!!' "$movement_output"; then
             echo "::error::The movement-stage evidence file does not contain a clean JUnit success summary."
             exit 1
@@ -140,7 +140,7 @@ jobs:
           expected_position_hex=""
           for attempt in $(seq 1 20); do
             set +e
-            expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat 2>/tmp/ngl-position-capture.err | od -An -v -tx1 | tr -d ' \\n')"
+            expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat 2>/tmp/ngl-position-capture.err | od -An -v -tx1 | tr -d ' \n')"
             capture_status=$?
             set -e
             if [[ "$capture_status" -eq 0 && "$expected_position_hex" =~ ^4e474c504f53320a72657365617263685f6f627365727661746f72790ac09179eb0a$ ]]; then
@@ -151,18 +151,18 @@ jobs:
           if [[ ! "$expected_position_hex" =~ ^4e474c504f53320a72657365617263685f6f627365727661746f72790ac09179eb0a$ ]]; then
             echo "::error::Expected a valid NGLPOS2 research_observatory position record after movement."
             echo "Captured hex length: ${#expected_position_hex}"
-            printf 'Captured hex: %s\\n' "$expected_position_hex"
+            printf 'Captured hex: %s\n' "$expected_position_hex"
             if [ -f /tmp/ngl-position-capture.err ]; then cat /tmp/ngl-position-capture.err; fi
             exit 1
           fi
           mkdir -p android-test-diagnostics
-          printf '%s\\n' "$expected_position_hex" > android-test-diagnostics/world-position-baseline.hex
+          printf '%s\n' "$expected_position_hex" > android-test-diagnostics/world-position-baseline.hex
           echo "Captured exact research_observatory position record (${#expected_position_hex} hexadecimal characters)."
 
           echo "Stage 4: terminate the app from the host after movement instrumentation exits."
           adb shell am force-stop "$app_package"
           sleep 1
-          remaining_process="$(adb shell pidof "$app_package" 2>/dev/null | tr -d '\\r\\n' || true)"
+          remaining_process="$(adb shell pidof "$app_package" 2>/dev/null | tr -d '\r\n' || true)"
           if [ -n "${remaining_process//[[:space:]]/}" ]; then
             echo "::error::The app process remained alive after host force-stop: $remaining_process"
             exit 1
