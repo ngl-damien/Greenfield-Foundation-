@@ -131,3 +131,12 @@ evidence-verification and retained-event path accepts the corresponding activity
 Decision Chamber criteria exclude Founder approval, TownSquare criteria preserve
 draft-versus-publication status, and Moonshot criteria require disconfirmation attempts
 to retain negative outcomes.
+
+
+## Durable pending objective inbox
+
+The Android objective-report handoff is backed by a separate local append-only inbox journal at `ngl-objective-inbox.dat`. A report is written and fsynced to this inbox before the JNI submission callback treats enqueue as successful. The NativeActivity event loop then submits the same stable event ID and payload to the Chronicle. It appends an inbox acknowledgement only after the Chronicle returns `accepted` or exact `replayed`.
+
+On process restart, the inbox reconstructs unacknowledged reports in append order and retries them. If the process dies after Chronicle retention but before inbox acknowledgement, the same event ID is replayed to the Chronicle and does not create a duplicate. A corrupt or structurally inconsistent inbox fails closed without exposing a partial pending queue. Pending entries are bounded to 64.
+
+The inbox uses the existing versioned `FileWorldHistoryStore` framing, CRC32 accidental-corruption detection, process lock, and fsync behavior, but it is a separate file from the Evidence Archive Chronicle. Its pending/acknowledgement records are operational delivery state, not public institutional history, evidence, adjudication, objective completion, XP, inventory, skills, or authority. Actor labels and device-clock claims remain unauthenticated. The inbox is not encrypted or tamper-resistant, and it has no cross-device synchronization or compaction yet; the journal grows as reports and acknowledgement records accumulate. A full/corrupt inbox rejects new work rather than silently dropping it.
