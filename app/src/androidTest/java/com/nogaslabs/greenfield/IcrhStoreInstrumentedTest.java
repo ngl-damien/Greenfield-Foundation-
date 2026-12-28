@@ -108,6 +108,23 @@ public final class IcrhStoreInstrumentedTest {
     }
 
     @Test
+    public void appendRejectsMissingAndUnexpectedEventKeys() throws Exception {
+        try (IcrhStore store = new IcrhStore(context, databaseName)) {
+            JSONObject extra = new JSONObject(eventJson);
+            extra.put("unexpected", true);
+            assertThrows(IllegalArgumentException.class,
+                    () -> store.append(IcrhStore.canonicalize(extra.toString())));
+
+            JSONObject missing = new JSONObject(eventJson);
+            missing.remove("links");
+            assertThrows(IllegalArgumentException.class,
+                    () -> store.append(IcrhStore.canonicalize(missing.toString())));
+
+            assertEquals(0, store.events().size());
+        }
+    }
+
+    @Test
     public void appendRejectsNonCanonicalAndTimezoneNaiveEvents() throws Exception {
         try (IcrhStore store = new IcrhStore(context, databaseName)) {
             assertThrows(IllegalArgumentException.class,
