@@ -546,3 +546,43 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 ### Run 15 live CI progress addendum — 2026-12-28 08:46 UTC
 - Exact-head workflow [52259280322](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52259280322) advanced beyond SDK installation: emulator creation passed, KVM access passed, and emulator startup passed. The `Run native world launch and lifecycle instrumentation` step is now `in_progress`; its result, diagnostics upload, APK checksum and artifact upload remain pending.
 - Worker A Alpha-1 state revision 42 is persisted on `state/greenfield-transition-worker-a`, commit `e970e919d4f18ceddb4b9b710ae9baa7cfd17f7a`; immutable Run 15 record commit `5b4405cc961f59e61a5c74721b819910c6bf0584`. Lease is released.
+
+
+## Worker A Run 16 — 2026-12-28 09:40–09:48 UTC — Android lifecycle acceptance and diagnostics correction
+
+### Fresh routing, bootstrap and ownership
+- Alpha-1 remains bootstrap/steering only; Greenfield is the substantive target. Alpha-1 Worker A state branch was revision 42 before this run and is now revision 44 with lease released. Immutable run record: `NGL-WA-2026-12-28-AUTO-20261228T0947Z-16.json`, commit `cdcb37299bf71b2f8c26994ac25772e28b3263f8`; final state commit `deb315b2003ad84f276c6239e909f3443eb3d292`.
+- Completed the Alpha-1 sequential bootstrap and Greenfield root AGENTS → README → ARCHITECTURE → IMPLEMENTATION-PLAN sequence. Read Alpha-1 transition directive, manifest and both seed states; inspected Alpha-1 latest checkpoint current-state section, Greenfield PR #6 checkpoint/relay latest sections, and Worker B's current PR #18 handoff.
+- Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. Greenfield PR #6 continuity checkpoint/relay remain draft/open/unmerged; mainline checkpoint and relay remain absent.
+- Worker B PR #18 remains open/draft at `6f1e4f6926e924a36a41a5d116656cfdbf8069aa`. Worker B retains native C++ renderer/gameplay ownership. No `main.cpp` edit was made.
+- Process deviation: the first PR20 diagnostics correction was pushed before the full sequential bootstrap. The required documents were subsequently read, the target bootstrap was restarted, and exact PR/state/checkpoint evidence was re-inspected. This is disclosed; perfect procedural compliance is not claimed. Local portable preflight was not run.
+
+### Cycle 1 — inspect exact Android acceptance and failure
+- PR #19 exact head: `8971802ec3ad6da891ca21a293696b9c511412e0`.
+- Workflow [52259280322](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52259280322) completed FAILURE. Emulator setup and instrumentation completed successfully; step 11 `Run native world launch and lifecycle instrumentation` succeeded. Step 12 `Capture Android instrumentation diagnostics` failed; artifact upload, APK assembly, checksum and APK upload succeeded.
+- Downloaded diagnostic artifact #18036065391 and recomputed its ZIP SHA-256 as `2a9b61194840513c41677f9ab3ee6324fa9b58bb376151d2918cecd49269d22c`. JUnit XML records exactly **1 test, 0 failures, 0 errors, 0 skipped**: `nativeWorldInitialRenderAndActivityRecreationRemainLive` PASS.
+- APK checksum in the exact workflow log: `65d9eaeb23037dc73c2c6857a8d195c451bd743eef1334365d242174931e1cb2`; APK artifact #18035766228 uploaded successfully.
+- Job log shows the diagnostic shell used Bash `-e -o pipefail`; `grep -Eo 'pc ...'` returned 1 when the successful run had no native crash PC addresses. This caused a false failure after the actual Android lifecycle test passed.
+
+### Cycle 2 — repair and regression coverage
+- Initial empty-address guard and missing-symbol message: commit `875f34985d762f159cfeb2cd998e707a6c00af6`.
+- Added edge-case test: `baa0ecb2d3cab6f3ac0f6abac1e7db5504a009a0`.
+- Extracted the parser into `scripts/ci/android-native-symbolization.sh`: `685386f7440cf46d184014bf17a4311eba47713f`.
+- Integrated helper use and test execution into `.github/workflows/android.yml`: `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`.
+- PR #20: [fix(ci): tolerate empty native crash-address diagnostics](https://github.com/ngl-damien/Greenfield-Foundation-/pull/20), open/draft/unmerged, base PR #19 branch, exact head `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`. Three changed paths: Android workflow, helper, test script.
+- Local Bash syntax checks passed. Local helper fixture suite passed **3/3**: empty log, missing log, and populated log with duplicate PC addresses (unique sorted output). The helper and test files and final workflow were fetched back from GitHub and inspected.
+- No hosted workflow run was returned for PR #20's exact head at the last query. Hosted verification remains **NOT OBSERVED**; no CI pass is claimed for PR #20.
+
+### Cycle 3 — reinspection, authority and continuity
+- PR #19 remains open/draft/unmerged. Its Android lifecycle instrumentation is 1/1 PASS, while its diagnostics step failed for the false empty-grep condition; the PR20 correction is separate and pending hosted verification.
+- Alpha-1 PR #16 is closed; PR #18 is closed/merged in the historical authority lineage. Issue #17 remains open with a stale 2026-11-10 body. Main trust anchor is still `NOT_ENROLLED`; live `/api/decisions/choose` remains fail-closed with `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`. No key, trust, credential or authority operation.
+- Alpha-1 Worker A canonical state branch now records revision 44 and a released lease. A duplicate/legacy Worker A state file on the Greenfield state branch remains revision 9/run 13; it was not modified. The Alpha-1 manifest's Worker A state branch remains the operational state record.
+- No merge, release, deployment, external publication, spending, credential/permission change, key/trust enrollment, or canonical game/world mutation.
+
+### Next prioritized actions
+1. Observe hosted checks for PR #20 exact head `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`; require the helper test and diagnostics upload to pass. If no run appears, investigate supported trigger/dispatch options without duplicating PRs.
+2. Keep PR #19's 1/1 Android lifecycle result separate from diagnostics-step status.
+3. Coordinate physical-device install, force-stop/relaunch and Founder acceptance; emulator evidence is not device acceptance.
+4. Preserve Worker B ownership of `main.cpp` and the native renderer.
+5. Keep PR #6, #19 and #20 open/draft/unmerged pending exact-head verification and Founder review.
+- Additional cash cost: $0.
