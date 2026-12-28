@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+helper="$script_dir/android-apk-install-launch.sh"
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
+
+fake_adb="$tmp_dir/fake-adb"
+apk="$tmp_dir/app-debug.apk"
+: > "$apk"
+
+cat > "$fake_adb" <<'ADB'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == install ]]; then
+  [[ "${FAKE_ADB_INSTALL_FAIL:-0}" != 1 ]] || exit 41
+  [[ -s "${3:-}" ]] || exit 42
+  exit 0
+fi
+if [[ "$1" == logcat && "$2" == -c ]]; then exit 0; fi
+if [[ "$1" == shell && "$2" == am && "$3" == force-stop ]]; then exit 0; fi
+if [[ "$1" == shell && "$2" == am && "$3" == start ]]; then
+  [[ "${FAKE_ADB_LAUNCH_FAIL:-0}" != 1 ]] || exit 43
+  echo "Status: ok"
+  exit 0
+fi
+if [[ "$1" == shell && "$2" == pidof ]]; then
+  [[ "${FAKE_ADB_NO_PID:-0}" != 1 ]] || exit 0
+  echo 1234
+  exit 0
+fi
+if [[ "$1" == logcat && "$2" == -d ]]; then
+  if [[ "${FAKE_ADB_CRASH_LOG:-0}" == 1 ]]; then
+    echo "FATAL EXCEPTION: main"
+  fi
+  exit 0
+fi
+exit 44
+ADB
+chmod +x "$fake_adb"
+
+export ADB_BIN="$fake_adb"
+export NGL_LAUNCH_SETTLE_SECONDS=0
+component="com.nogaslabs.greenfield.debug/.ObjectiveEntryActivity"
+package="com.nogaslabs.greenfield.debug"
+
+bash "$helper" "$apk" "$package" "$component"
+
+expect_failure() {
+  local label="$1"
+  shift
+  if env ADB_BIN="$fake_adb" NGL_LAUNCH_SETTLE_SECONDS=0 "$@" bash "$helper" "$apk" "$package" "$component"; then
+    echo "Expected failure: $label" >&2
+    exit 1
+  fi
+}
+
+expect_failure "missing APK" bash "$helper" "$tmp_dir/missing.apk" "$package" "$component"
+expect_failure "install failure" FAKE_ADB_INSTALL_FAIL=1
+expect_failure "launch failure" FAKE_ADB_LAUNCH_FAIL=1
+expect_failure "process exited after launch" FAKE_ADB_NO_PID=1
+expect_failure "fatal runtime signal" FAKE_ADB_CRASH_LOG=1
+
+echo "android APK install/launch smoke tests: 6 cases passed"
