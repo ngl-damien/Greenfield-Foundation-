@@ -64,11 +64,12 @@ public final class NativeWorldLaunchTest {
 
             final int[] window = new int[4];
             scenario.onActivity(activity -> {
-                View decor = activity.getWindow().getDecorView();
+                View content = activity.findViewById(android.R.id.content);
+                assertNotNull("NativeActivity content view must exist", content);
                 int[] origin = new int[2];
-                decor.getLocationOnScreen(origin);
-                window[0] = decor.getWidth();
-                window[1] = decor.getHeight();
+                content.getLocationOnScreen(origin);
+                window[0] = content.getWidth();
+                window[1] = content.getHeight();
                 window[2] = origin[0];
                 window[3] = origin[1];
             });
@@ -89,6 +90,7 @@ public final class NativeWorldLaunchTest {
             float screenX = window[2] + pad + cardWidth / 2.0f;
             float screenY = window[3] + top + cardHeight / 2.0f;
             UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+            assertNotNull("UiAutomation must be available for cross-window touch injection", automation);
             injectTap(automation, screenX, screenY);
 
             waitForPositionLocation(positionFile, "research_observatory");
