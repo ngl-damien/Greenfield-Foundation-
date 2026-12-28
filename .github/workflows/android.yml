@@ -181,12 +181,8 @@ jobs:
             "$test_class#nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch" \
             "$expected_position_hex" \
             "$restart_output"
-          if [ ! -s "$restart_output" ] ||
-             ! grep -Eq 'OK \\([0-9]+ tests?\\)' "$restart_output" ||
-             grep -q 'FAILURES!!!' "$restart_output"; then
-            echo "::error::The restart-stage evidence file does not contain a clean JUnit success summary."
-            exit 1
-          fi
+          # android-instrumentation-runner.sh already requires non-empty output,
+          # no FAILURES!!! marker, and a clean JUnit OK summary. Keep one parser.
           sha256sum "$movement_output" | tee android-test-diagnostics/movement-stage-instrumentation.sha256
           sha256sum "$restart_output" | tee android-test-diagnostics/restart-stage-instrumentation.sha256
           sha256sum android-test-diagnostics/world-position-baseline.hex | tee android-test-diagnostics/world-position-baseline.sha256
