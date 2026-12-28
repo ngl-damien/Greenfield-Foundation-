@@ -3,7 +3,7 @@
 #include "ngl/world_history_view.hpp"
 #include "ngl/world_navigation.hpp"
 #include "ngl/world_submission.hpp"
-#include "ngl/world_submission_queue.hpp"
+#include "ngl/world_submission_inbox.hpp"
 #include "ngl/rgba_surface.hpp"
 
 #include <android_native_app_glue.h>
@@ -33,7 +33,8 @@ namespace {
 using ngl::world::InstitutionalWorldPack;
 using ngl::world::LocationDefinition;
 using ngl::world::WorldNavigation;
-using ngl::world::ObjectiveReportQueue;
+using ngl::world::DurableObjectiveReportInbox;
+using ngl::world::ObjectiveReportInboxStatus;
 using ngl::world::PendingObjectiveReport;
 
 constexpr uint32_t BG = 0xFF0C0D0B;
@@ -117,8 +118,10 @@ struct ObjectiveHitbox {
 
 struct AppState {
     jlong state_handle = 0;
-    ObjectiveReportQueue pending_reports;
+    std::unique_ptr<ngl::world::FileWorldHistoryStore> inbox_store;
+    std::unique_ptr<DurableObjectiveReportInbox> pending_reports;
     std::atomic<bool> submission_queue_full{false};
+    std::atomic<bool> submission_inbox_error{false};
     android_app* app = nullptr;
     std::atomic<bool> redraw_requested{false};
     bool surface_error_logged = false;
@@ -553,6 +556,8 @@ const char* history_kind_label(ngl::world::WorldHistoryKind kind) {
         case WorldHistoryKind::experiment_failure_reported: return "EXPERIMENT FAILURE";
         case WorldHistoryKind::action_cancellation_reported: return "CANCELLATION";
         case WorldHistoryKind::correction_submitted: return "CORRECTION";
+        case WorldHistoryKind::objective_report_pending: return "REPORT PENDING";
+        case WorldHistoryKind::objective_report_acknowledged: return "REPORT ACKNOWLEDGED";
     }
     return "UNKNOWN REPORT";
 }
@@ -709,11 +714,23 @@ bool request_objective_entry(android_app* app, AppState* state,
 void process_pending_reports(AppState& state) {
     bool should_redraw = false;
     if (state.submission_queue_full.exchange(false, std::memory_order_acq_rel)) {
-        state.last_notice = "REPORT QUEUE FULL / TRY AGAIN";
+        state.last_notice = "REPORT INBOX FULL / TRY AGAIN";
+        should_redraw = true;
+    }
+    if (state.submission_inbox_error.exchange(false, std::memory_order_acq_rel)) {
+        state.last_notice = "REPORT NOT SAVED / INBOX ERROR";
         should_redraw = true;
     }
     PendingObjectiveReport report;
-    while (state.pending_reports.peek_front(report)) {
+    while (state.pending_reports) {
+        bool found = false;
+        const auto inbox_status = state.pending_reports->peek_front(report, found);
+        if (inbox_status != ngl::world::WorldHistoryStoreStatus::ok) {
+            state.last_notice = "REPORT INBOX UNAVAILABLE / FAIL CLOSED";
+            should_redraw = true;
+            break;
+        }
+        if (!found) break;
         if (!state.chronicle ||
             state.chronicle->restore_status() !=
                 ngl::world::WorldHistoryStoreStatus::ok) {
@@ -730,13 +747,20 @@ void process_pending_reports(AppState& state) {
                 ngl::world::ObjectiveReportSubmissionStatus::accepted ||
             result.status ==
                 ngl::world::ObjectiveReportSubmissionStatus::replayed) {
-            state.pending_reports.pop_front();
-            state.last_notice = "REPORT RETAINED / UNVERIFIED / NO XP";
+            const auto acknowledgement = state.pending_reports->acknowledge(
+                report.event_id, device_time_claim());
+            if (acknowledgement == ObjectiveReportInboxStatus::accepted ||
+                acknowledgement == ObjectiveReportInboxStatus::replayed) {
+                state.last_notice = "REPORT RETAINED / UNVERIFIED / NO XP";
+                should_redraw = true;
+                continue;
+            }
+            // The Chronicle may already contain the report. Leave the durable
+            // inbox item pending; exact Chronicle replay makes the next attempt safe.
+            state.last_notice = "REPORT RETAINED / INBOX ACK PENDING";
             should_redraw = true;
-            continue;
+            break;
         }
-        // Keep the same front item and event ID. A later wake retries it;
-        // exact replay is safe if storage committed before an error surfaced.
         state.last_notice = "REPORT PENDING / STORAGE ERROR / RETRY ON WAKE";
         should_redraw = true;
         break;
@@ -918,11 +942,16 @@ Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport
     if (!state || state_handle == 0 ||
         state_handle != g_active_state_handle) return;
 
-    const bool queued = state->pending_reports.enqueue(
-        PendingObjectiveReport{next_local_report_id(), quest, objective, content,
-                              device_time_claim()});
-    if (!queued) {
+    const PendingObjectiveReport report{
+        next_local_report_id(), quest, objective, content, device_time_claim()};
+    const auto queued = state->pending_reports
+        ? state->pending_reports->enqueue(report)
+        : ObjectiveReportInboxStatus::storage_error;
+    if (queued == ObjectiveReportInboxStatus::queue_full) {
         state->submission_queue_full.store(true, std::memory_order_release);
+    } else if (queued != ObjectiveReportInboxStatus::accepted &&
+               queued != ObjectiveReportInboxStatus::replayed) {
+        state->submission_inbox_error.store(true, std::memory_order_release);
     }
     if (state->app && state->app->looper) ALooper_wake(state->app->looper);
 }
@@ -967,6 +996,13 @@ void android_main(android_app* app) {
             std::make_unique<ngl::world::FileWorldHistoryStore>(history_path);
         state.chronicle =
             std::make_unique<ngl::world::WorldChronicle>(state.history_store.get());
+
+        const std::string inbox_path =
+            app_data_path + "/ngl-objective-inbox.dat";
+        state.inbox_store =
+            std::make_unique<ngl::world::FileWorldHistoryStore>(inbox_path);
+        state.pending_reports =
+            std::make_unique<DurableObjectiveReportInbox>(state.inbox_store.get());
     }
     auto navigation = WorldNavigation::create(state.pack.world, spawn_location);
     if (!navigation) {
@@ -983,6 +1019,9 @@ void android_main(android_app* app) {
     app->onInputEvent = handle_input;
     app->onAppCmd = handle_command;
     LOGI("Native institutional world started with %zu locations", state.locations.size());
+    // Recover and attempt durable pending reports before waiting for new input.
+    process_pending_reports(state);
+    if (app->looper) ALooper_wake(app->looper);
 
     while (true) {
         int events = 0;
