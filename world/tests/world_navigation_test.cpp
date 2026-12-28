@@ -173,6 +173,14 @@ int main() {
     require(checksum_mismatch.status == WorldPositionStoreStatus::invalid_record &&
                 checksum_mismatch.location_id.empty(),
             "a valid location with a corrupted checksum is rejected without a partial value");
+    {
+        std::ofstream empty(position_path, std::ios::binary | std::ios::trunc);
+        require(static_cast<bool>(empty), "the empty-file corruption fixture is created");
+    }
+    const auto empty_position = position_store.read(pack->world);
+    require(empty_position.status == WorldPositionStoreStatus::invalid_record &&
+                empty_position.location_id.empty(),
+            "an empty checkpoint is rejected safely without reading beyond its buffer");
     std::remove(position_path.c_str());
     std::remove((position_path + ".tmp").c_str());
 
