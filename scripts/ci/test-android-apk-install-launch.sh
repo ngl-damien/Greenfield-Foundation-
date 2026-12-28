@@ -46,7 +46,7 @@ chmod +x "$fake_adb"
 
 export ADB_BIN="$fake_adb"
 export NGL_LAUNCH_SETTLE_SECONDS=0
-component="com.nogaslabs.greenfield.debug/.ObjectiveEntryActivity"
+component="com.nogaslabs.greenfield.debug/com.nogaslabs.greenfield.ObjectiveEntryActivity"
 package="com.nogaslabs.greenfield.debug"
 
 bash "$helper" "$apk" "$package" "$component"
