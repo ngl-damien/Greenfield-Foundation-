@@ -25,15 +25,10 @@ import java.util.Locale;
 
 @RunWith(AndroidJUnit4.class)
 public final class NativeWorldLaunchTest {
-    private static final String RESTART_PREFS = "ngl-process-restart-acceptance";
-    private static final String EXPECTED_POSITION_HEX = "expected-position-hex";
-
     @Test
     public void nativeWorldInitialRenderAndActivityRecreationRemainLive() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.deleteFile("ngl-world-position.dat");
-        context.getSharedPreferences(RESTART_PREFS, Context.MODE_PRIVATE)
-                .edit().remove(EXPECTED_POSITION_HEX).commit();
         File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
 
         try (ActivityScenario<ObjectiveEntryActivity> scenario =
@@ -41,9 +36,6 @@ public final class NativeWorldLaunchTest {
             waitForPositionFile(positionFile);
             byte[] initialRecord = readFile(positionFile);
             assertValidSpawnRecord(initialRecord);
-            assertTrue("Expected position record must be durable for the host restart stage",
-                    context.getSharedPreferences(RESTART_PREFS, Context.MODE_PRIVATE)
-                            .edit().putString(EXPECTED_POSITION_HEX, toHex(initialRecord)).commit());
             assertActivityRemainsLive(scenario, "NativeActivity must remain live after first render");
 
             scenario.recreate();
@@ -55,20 +47,20 @@ public final class NativeWorldLaunchTest {
     }
 
     /**
-     * This test is intentionally run in a separate Gradle instrumentation invocation.
-     * The workflow force-stops the app after the first test process exits and verifies
-     * that no app PID remains before invoking this method. Keeping force-stop outside
-     * instrumentation prevents Android from terminating the test runner with its target.
+     * This test is intentionally run after the host has stopped the target app process.
+     * The workflow captures the original position bytes outside the app, force-stops the
+     * package, then passes that baseline as an instrumentation argument. This avoids
+     * depending on app-private test preferences surviving a second Gradle install task.
      */
     @Test
     public void nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch() throws Exception {
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        String expectedHex = context.getSharedPreferences(RESTART_PREFS, Context.MODE_PRIVATE)
-                .getString(EXPECTED_POSITION_HEX, null);
-        assertNotNull("First instrumentation stage must persist the expected position bytes", expectedHex);
+        String expectedHex = InstrumentationRegistry.getArguments()
+                .getString("expectedPositionHex");
+        assertNotNull("Host must pass the exact pre-restart position bytes", expectedHex);
         byte[] expectedRecord = fromHex(expectedHex);
         assertValidSpawnRecord(expectedRecord);
 
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
         try (ActivityScenario<ObjectiveEntryActivity> relaunched =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
@@ -120,14 +112,6 @@ public final class NativeWorldLaunchTest {
             value *= 0x01000193;
         }
         return String.format(Locale.ROOT, "%08x", value);
-    }
-
-    private static String toHex(byte[] bytes) {
-        StringBuilder result = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) {
-            result.append(String.format(Locale.ROOT, "%02x", value & 0xff));
-        }
-        return result.toString();
     }
 
     private static byte[] fromHex(String value) {
