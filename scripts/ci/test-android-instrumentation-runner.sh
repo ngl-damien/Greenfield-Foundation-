@@ -47,6 +47,10 @@ if [[ "$1" == shell && "$2" == am && "$3" == instrument ]]; then
     echo "INSTRUMENTATION_CODE: -1"
     exit 0
   fi
+  if [[ "${FAKE_ADB_ZERO_TESTS:-0}" == 1 ]]; then
+    echo "OK (0 tests)"
+    exit 0
+  fi
   echo "INSTRUMENTATION_STATUS: stream="
   echo "OK (1 test)"
   exit 0
@@ -120,5 +124,6 @@ expect_failure "target APK installation failure" FAKE_ADB_TARGET_INSTALL_FAIL=1
 expect_failure "instrumentation APK installation failure" FAKE_ADB_TEST_INSTALL_FAIL=1
 expect_failure "instrumentation failure" FAKE_ADB_INSTRUMENT_FAIL=1
 expect_failure "missing JUnit success summary" FAKE_ADB_BAD_SUMMARY=1
+expect_failure "zero executed tests" FAKE_ADB_ZERO_TESTS=1
 
 echo "android target/instrumentation APK install/runner tests: 11 cases passed"
