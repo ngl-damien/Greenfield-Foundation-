@@ -15,6 +15,9 @@ constexpr const char* kPendingPrefix = "p:";
 constexpr const char* kAcknowledgedPrefix = "a:";
 
 bool valid_report(const PendingObjectiveReport& report) {
+    const bool has_content = std::any_of(
+        report.content.begin(), report.content.end(),
+        [](unsigned char value) { return std::isspace(value) == 0; });
     return !report.event_id.empty() && report.event_id.size() <= 126U &&
            !report.quest_id.empty() && report.quest_id.size() <= 120U &&
            !report.objective_id.empty() && report.objective_id.size() <= 120U &&
@@ -22,8 +25,8 @@ bool valid_report(const PendingObjectiveReport& report) {
            report.objective_id.find('|') == std::string::npos &&
            report.quest_id.size() + report.objective_id.size() + 1U <= 256U &&
            !report.content.empty() && report.content.size() <= 4096U &&
-           report.content.find('\0') == std::string::npos &&
-           report.declared_at.size() > 0U && report.declared_at.size() <= 64U;
+           report.content.find('\\0') == std::string::npos && has_content &&
+           !report.declared_at.empty() && report.declared_at.size() <= 64U;
 }
 
 std::string pending_id(const std::string& event_id) {
