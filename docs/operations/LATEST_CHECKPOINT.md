@@ -352,3 +352,11 @@ The first exact-head run [52204233966](https://github.com/ngl-damien/Greenfield-
 Corrected those five Java literals in commit `30e92b32d421b8099523041a2afad91cb334739b` (test blob `615dc830cfe776fa5812709db7c8153643370257`). The correction restores normal Java escaped-quote strings and the intended backslash-plus-`uD800` malformed-surrogate test input; it does not change the canonicalization algorithm or expected golden bytes.
 
 Retry exact-head Android workflow [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) is now IN_PROGRESS. SDK/AVD/KVM/emulator and instrumentation outcomes are pending at this append. Do not infer a pass.
+
+### Run 10 closeout — retry pending
+
+The first Android exact-head workflow [52204233966](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204233966) failed at Android test-source compilation, after the repaired main app Java source compiled. The failure was traced to five inherited malformed string escapes in the existing test file, not to the `JSONObject.keys()` application fix. They were corrected in commit `30e92b32d421b8099523041a2afad91cb334739b`.
+
+Retry workflow [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) is IN_PROGRESS at SDK installation. No instrumentation result, APK checksum, or artifact upload is yet established. Local tests NOT RUN. The next run must poll this exact head and continue from its terminal result.
+
+Alpha-1 Worker A state is revision 34 with lease released; immutable run record and addendum are on the canonical Alpha-1 state branch. PR #15 and its parent chain remain open/draft/unmerged.
