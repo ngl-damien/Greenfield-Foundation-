@@ -15,6 +15,8 @@ struct PendingObjectiveReport {
     std::string quest_id;
     std::string objective_id;
     std::string content;
+    // Captured before enqueue so retry replays the identical Chronicle payload.
+    std::string declared_at;
 };
 
 // Thread-safe, bounded handoff from the Android UI/JNI thread to the
