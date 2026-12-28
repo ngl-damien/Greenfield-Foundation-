@@ -789,6 +789,8 @@ Fresh Alpha-1 metadata/source inspection challenges the saved task's shorthand a
 
 ## Worker A Run 11 — 2026-12-28 14:42 UTC — restore instrumentation runner after Gradle test teardown
 
+Run ID: NGL-WA-2026-12-28-AUTO-20261228T1442Z-11.
+
 **Fresh baseline and ownership:** Alpha-1 main latest commit observed c90a28c1915a73ca2da14098ba3e4701cf3ca4ce; Greenfield main a3af93c3d77300e418a844014c61de9c30c3c58a. Greenfield PR #21 remains OPEN/DRAFT/UNMERGED and Worker A-owned; PR #18 remains Worker B-owned native gameplay/renderer work. PR #6 remains the proposed continuity checkpoint/relay, not mainline integration. Worker A Alpha-1 state revision 60 is leased for this run.
 
 **Cycle 1 — exact failure diagnosis:** PR #21 head 2369a2b28fd8edab74e006c65e41786d129d4598; exact-head workflow [52307072496](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52307072496) FAILURE. Exact job log shows initial Gradle instrumentation completed successfully (one selected test), host captured 112 hexadecimal characters from files/ngl-world-position.dat, and am force-stop left no application PID. The second-stage pm list instrumentation query returned zero matching runners, so process-restart instrumentation never executed. APK assembly, post-build install/launch, checksum, and artifact upload succeeded. APK SHA-256 cd98edbcdad11a1bf1f54851c24b1b9615ac60c4efa925cfc6d54e794afbce79; artifact #18055321660; archive digest 5abd0c702f4bc282b946a3320e3db1dd7bc20b9cb010300562b901631e2eac41. This is a test-runner availability failure, not evidence of world-position loss.
