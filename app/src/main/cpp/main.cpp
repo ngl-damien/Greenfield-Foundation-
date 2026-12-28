@@ -102,6 +102,8 @@ struct AppState {
     InstitutionalWorldPack pack;
     std::vector<const LocationDefinition*> locations;
     std::unique_ptr<WorldNavigation> navigation;
+    std::unique_ptr<ngl::world::FileWorldPositionStore> position_store;
+    bool position_saved = false;
     int selected_location = -1;
     std::size_t history_page = 0;
     std::size_t selected_history_record = kNoHistoryRecord;
@@ -167,10 +169,13 @@ void draw_header(Surface& s, int unit, bool detail) {
     s.rect(pad, 70 * unit, s.width - 2 * pad, unit, LINE);
 }
 
-void draw_footer(Surface& s, int unit) {
+void draw_footer(Surface& s, const AppState& state, int unit) {
     const int footer_y = s.height - 48 * unit;
     s.rect(0, footer_y, s.width, 48 * unit, PANEL);
-    s.text(10 * unit, footer_y + 8 * unit, "MOVEMENT IS SESSION LOCAL", unit, MUTED);
+    s.text(10 * unit, footer_y + 8 * unit,
+           state.position_saved ? "POSITION SAVED / NOT VISIT EVIDENCE"
+                                : "POSITION NOT SAVED / SESSION ONLY",
+           unit, MUTED);
     s.text(10 * unit, footer_y + 26 * unit, "NO XP OR AUTHORITY FROM WALKING", unit, ACCENT);
 }
 
@@ -245,7 +250,7 @@ void draw_world_map(Surface& s, const AppState& state, int unit) {
             (reachable ? "WALK HERE" : (quest_ids.empty() ? "NO QUEST" : "BEYOND PATH"));
         s.text(x + 8 * unit, y + card_h - 30 * unit, status, font, MUTED);
     }
-    draw_footer(s, unit);
+    draw_footer(s, state, unit);
 }
 
 const char* history_kind_label(ngl::world::WorldHistoryKind kind);
@@ -427,7 +432,7 @@ void draw_location(Surface& s, const AppState& state, int unit) {
     const auto* location = state.locations[static_cast<std::size_t>(state.selected_location)];
     if (location->id == "evidence_archive") {
         draw_chronicle_archive(s, state, unit);
-        draw_footer(s, unit);
+        draw_footer(s, state, unit);
         return;
     }
     draw_header(s, unit, true);
@@ -481,7 +486,7 @@ void draw_location(Surface& s, const AppState& state, int unit) {
             write_section("BOUNDED NPC", npc->display_name + " " + role, ACCENT, 1);
         }
     }
-    draw_footer(s, unit);
+    draw_footer(s, state, unit);
 }
 
 const char* history_kind_label(ngl::world::WorldHistoryKind kind) {
@@ -635,7 +640,12 @@ int32_t handle_input(android_app* app, AInputEvent* event) {
         } else {
             // A tap on a distant node does nothing; the player must traverse
             // connected corridors one institutional location at a time.
-            state->navigation->move_to(location->id);
+            if (state->navigation->move_to(location->id)) {
+                state->position_saved = state->position_store &&
+                    state->position_store->write(
+                        state->navigation->current_location(), state->pack.world) ==
+                        ngl::world::WorldPositionStoreStatus::ok;
+            }
         }
         draw(app, *state);
         return 1;
@@ -661,20 +671,38 @@ void android_main(android_app* app) {
     AppState state;
     state.pack = std::move(*pack);
     state.locations = state.pack.world.locations();
-    auto navigation = WorldNavigation::create(state.pack.world);
-    if (!navigation) {
-        LOGI("Institutional world navigation failed closed");
-        return;
-    }
-    state.navigation = std::make_unique<WorldNavigation>(std::move(*navigation));
+    std::string spawn_location = "guild_hall";
     if (app->activity && app->activity->internalDataPath) {
+        const std::string app_data_path(app->activity->internalDataPath);
+        state.position_store =
+            std::make_unique<ngl::world::FileWorldPositionStore>(
+                app_data_path + "/ngl-world-position.dat");
+        const auto saved_position = state.position_store->read(state.pack.world);
+        if (saved_position.status == ngl::world::WorldPositionStoreStatus::ok) {
+            spawn_location = saved_position.location_id;
+            state.position_saved = true;
+        } else if (saved_position.status ==
+                   ngl::world::WorldPositionStoreStatus::not_found) {
+            state.position_saved =
+                state.position_store->write(spawn_location, state.pack.world) ==
+                ngl::world::WorldPositionStoreStatus::ok;
+        } else {
+            LOGI("Saved world position rejected; using Guild Hall without trusting the record");
+        }
+
         const std::string history_path =
-            std::string(app->activity->internalDataPath) + "/ngl-world-chronicle.dat";
+            app_data_path + "/ngl-world-chronicle.dat";
         state.history_store =
             std::make_unique<ngl::world::FileWorldHistoryStore>(history_path);
         state.chronicle =
             std::make_unique<ngl::world::WorldChronicle>(state.history_store.get());
     }
+    auto navigation = WorldNavigation::create(state.pack.world, spawn_location);
+    if (!navigation) {
+        LOGI("Institutional world navigation failed closed");
+        return;
+    }
+    state.navigation = std::make_unique<WorldNavigation>(std::move(*navigation));
     app->userData = &state;
     app->onInputEvent = handle_input;
     app->onAppCmd = handle_command;
