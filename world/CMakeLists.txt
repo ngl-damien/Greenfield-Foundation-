@@ -24,6 +24,7 @@ endif()
 
 if(NGL_WORLD_BUILD_TESTS)
     enable_testing()
+    find_package(Threads REQUIRED)
 
     add_executable(ngl_world_runtime_tests tests/world_test.cpp)
     target_link_libraries(ngl_world_runtime_tests PRIVATE ngl_world_runtime)
@@ -59,6 +60,13 @@ if(NGL_WORLD_BUILD_TESTS)
         target_compile_options(ngl_world_navigation_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME world_navigation_tests COMMAND ngl_world_navigation_tests)
+
+    add_executable(ngl_world_submission_queue_tests tests/world_submission_queue_test.cpp)
+    target_link_libraries(ngl_world_submission_queue_tests PRIVATE ngl_world_runtime Threads::Threads)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(ngl_world_submission_queue_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME world_submission_queue_tests COMMAND ngl_world_submission_queue_tests)
 
     add_executable(ngl_world_submission_tests tests/world_submission_test.cpp)
     target_link_libraries(ngl_world_submission_tests PRIVATE ngl_world_runtime)
