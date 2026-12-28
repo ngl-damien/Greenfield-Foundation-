@@ -76,6 +76,7 @@ if(NGL_WORLD_BUILD_TESTS)
     add_test(NAME world_submission_tests COMMAND ngl_world_submission_tests)
 
     add_executable(ngl_rgba_surface_tests tests/rgba_surface_test.cpp)
+    target_link_libraries(ngl_rgba_surface_tests PRIVATE ngl_world_runtime)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(ngl_rgba_surface_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
