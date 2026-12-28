@@ -10,37 +10,58 @@
   "transition_status": "ICRH_WAL_RETRY_CLASSIFIER_HARDENED; PR13_EXACT_HEAD_42_OF_42_PASS; HANDOFF",
   "phase": "HANDOFF",
   "observed_on": "2026-12-27",
-  "source_repository": {"full_name":"ngl-damien/No-Gas-Labs-Alpha-1","role":"BOOTSTRAP_AND_TRANSITION_CONTROL_PLANE_ONLY"},
+  "source_repository": {
+    "full_name": "ngl-damien/No-Gas-Labs-Alpha-1",
+    "role": "BOOTSTRAP_AND_TRANSITION_CONTROL_PLANE_ONLY"
+  },
   "target_repository": {
-    "full_name":"ngl-damien/Greenfield-Foundation-",
-    "default_branch":"main",
-    "root_agents_path":"AGENTS.md",
-    "root_agents_status":"PRESENT_ON_MAIN; READ_IN_FULL",
-    "target_protocol_status":"ALPHA1_SEQUENTIAL_BOOTSTRAP_COMPLETE; GREENFIELD_README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_READ; CHECKPOINT_RELAY_PROPOSAL_READ",
-    "source_inspection":"PR3_PR9_ICRH_RETRY_AND_CONCURRENCY; PR5_PR8_ANDROID_BLOCKER; PR12_WORKER_B_EXACT_HEAD; PR6_CONTINUITY; ALPHA1_PR16_PR18_AUTHORITY_RECHECK",
-    "last_verified_head":"a3af93c3d77300e418a844014c61de9c30c3c58a",
-    "work_branch":"test/icrh-wal-retry-boundaries-20261227-run06",
-    "work_pr":13,
-    "work_head":"38e5c9c6017b3eecddb0661d02c7fbeef7c33652",
-    "work_pr_status":"OPEN_DRAFT_UNMERGED; EXACT_HEAD_HOSTED_CI_42_OF_42_PASS",
-    "work_base_branch":"test/icrh-concurrent-first-open-20261227-run03",
-    "work_base_head":"69a6818a59df1a0e52eed73de9cded2028187ef3"
+    "full_name": "ngl-damien/Greenfield-Foundation-",
+    "default_branch": "main",
+    "root_agents_path": "AGENTS.md",
+    "root_agents_status": "PRESENT_ON_MAIN; READ_IN_FULL",
+    "target_protocol_status": "ALPHA1_SEQUENTIAL_BOOTSTRAP_COMPLETE; GREENFIELD_README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_READ; CHECKPOINT_RELAY_PROPOSAL_READ",
+    "source_inspection": "PR3_PR9_ICRH_RETRY_AND_CONCURRENCY; PR5_PR8_ANDROID_BLOCKER; PR12_WORKER_B_EXACT_HEAD; PR6_CONTINUITY; ALPHA1_PR16_PR18_AUTHORITY_RECHECK",
+    "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
+    "work_branch": "test/icrh-wal-retry-boundaries-20261227-run06",
+    "work_pr": 13,
+    "work_head": "38e5c9c6017b3eecddb0661d02c7fbeef7c33652",
+    "work_pr_status": "OPEN_DRAFT_UNMERGED; EXACT_HEAD_HOSTED_CI_42_OF_42_PASS",
+    "work_base_branch": "test/icrh-concurrent-first-open-20261227-run03",
+    "work_base_head": "69a6818a59df1a0e52eed73de9cded2028187ef3"
   },
-  "scheduler_observation":{"recurrence":"HOURLY","enabled":true,"status":"ACTIVE_CURRENT_SCHEDULED_RUN","current_run_id":"NGL-WA-2026-12-27-AUTO-RUN06-2145Z","prompt_modified":false,"schedule_modified":false},
-  "lease":{"status":"NONE","run_id":null,"claimed_at":null,"expires_at":null,"released_at":"2026-12-27T21:48:00Z"},
-  "last_run":{
-    "run_id":"NGL-WA-2026-12-27-AUTO-RUN06-2145Z",
-    "status":"COMPLETED_WITH_SOURCE_FIX_AND_EXACT_HEAD_42_OF_42_PASS; PR5_OWNER_BLOCKER_REMAINS",
-    "completed_at":"2026-12-27T21:48:00Z",
-    "result":"PR13_ADDED_WAL_RETRY_BOUNDARY_TESTS_AND_FIXED_NONBUSY_SQLITE_ERROR_CODE_OVERRIDE; EXACT_HEAD_42_OF_42_PASS; WORKER_B_PR12_HOST_AND_ANDROID_BUILDS_VERIFIED; PR5_ANDROID_COMPILE_OWNER_UNKNOWN",
-    "verification":{"pr13_head":"38e5c9c6017b3eecddb0661d02c7fbeef7c33652","workflow":52176190995,"tests":"42/42 PASS","local_tests":"NOT_RUN"},
-    "process_deviation":"Worker A state branch was read at revision 7 with lease NONE; lease was not claimed before source/test commits. No competing lease was observed. Disclosed in run record; no lease remains held.",
-    "next_action":"Confirm PR5 source owner. If Worker A is explicitly confirmed, fix Android JSONObject.keys() compatibility while preserving Unicode-scalar ordering/golden vectors and rerun exact-head instrumentation; otherwise do not touch PR5."
+  "scheduler_observation": {
+    "recurrence": "HOURLY",
+    "enabled": true,
+    "status": "ACTIVE_CURRENT_SCHEDULED_RUN",
+    "current_run_id": "NGL-WA-2026-12-27-AUTO-RUN06-2145Z",
+    "prompt_modified": false,
+    "schedule_modified": false
   },
-  "last_run_record":"docs/operations/hourly-agents/run-records/worker-a/2026-12-27-run-006.md",
-  "last_checkpoint":"docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
-  "last_handoff":"https://github.com/ngl-damien/Greenfield-Foundation-/pull/13",
-  "blockers":[
+  "lease": {
+    "status": "CLAIMED",
+    "run_id": "NGL-WA-2026-12-27-AUTO-20261228T0445Z-13",
+    "claimed_at": "2026-12-28T04:45:00Z",
+    "expires_at": "2026-12-28T05:40:00Z",
+    "note": "Claimed after initial read-only inspection and first CI repair; this late claim is disclosed in the immutable run record."
+  },
+  "last_run": {
+    "run_id": "NGL-WA-2026-12-27-AUTO-RUN06-2145Z",
+    "status": "COMPLETED_WITH_SOURCE_FIX_AND_EXACT_HEAD_42_OF_42_PASS; PR5_OWNER_BLOCKER_REMAINS",
+    "completed_at": "2026-12-27T21:48:00Z",
+    "result": "PR13_ADDED_WAL_RETRY_BOUNDARY_TESTS_AND_FIXED_NONBUSY_SQLITE_ERROR_CODE_OVERRIDE; EXACT_HEAD_42_OF_42_PASS; WORKER_B_PR12_HOST_AND_ANDROID_BUILDS_VERIFIED; PR5_ANDROID_COMPILE_OWNER_UNKNOWN",
+    "verification": {
+      "pr13_head": "38e5c9c6017b3eecddb0661d02c7fbeef7c33652",
+      "workflow": 52176190995,
+      "tests": "42/42 PASS",
+      "local_tests": "NOT_RUN"
+    },
+    "process_deviation": "Worker A state branch was read at revision 7 with lease NONE; lease was not claimed before source/test commits. No competing lease was observed. Disclosed in run record; no lease remains held.",
+    "next_action": "Confirm PR5 source owner. If Worker A is explicitly confirmed, fix Android JSONObject.keys() compatibility while preserving Unicode-scalar ordering/golden vectors and rerun exact-head instrumentation; otherwise do not touch PR5."
+  },
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-run-006.md",
+  "last_checkpoint": "docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
+  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/13",
+  "blockers": [
     "PR5_ANDROID_JAVA_COMPILATION: Android org.json.JSONObject.keySet() unavailable at IcrhStore.java lines 455 and 491; instrumentation and APK steps skipped on the last inspected exact-head run.",
     "PR5_ACTIVE_SOURCE_OWNER_NOT_ESTABLISHED; no app source/workflow edits until ownership is confirmed.",
     "PR6 Greenfield project checkpoint/relay remain OPEN/DRAFT/UNMERGED; mainline continuity not established.",
@@ -48,5 +69,5 @@
     "NO_PHYSICAL_DEVICE_INSTALL_LAUNCH_OR_FOUNDER_ACCEPTANCE.",
     "FOUNDER_TRUST_ANCHOR_NOT_ENROLLED; live signed decision route remains not integrated and fail-closed; Founder-controlled custody/proof/authorization required."
   ],
-  "next_action":"Confirm PR5 source ownership; if Worker A is explicitly confirmed, apply Android-compatible JSONObject.keys() enumeration preserving Unicode-scalar order and golden vectors, then rerun exact-head instrumentation. Otherwise preserve the diagnostic handoff."
+  "next_action": "Confirm PR5 source ownership; if Worker A is explicitly confirmed, apply Android-compatible JSONObject.keys() enumeration preserving Unicode-scalar order and golden vectors, then rerun exact-head instrumentation. Otherwise preserve the diagnostic handoff."
 }
