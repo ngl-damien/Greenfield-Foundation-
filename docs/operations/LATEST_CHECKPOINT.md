@@ -599,3 +599,12 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 - Exact-head workflow [52269108327](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52269108327) remains in progress on PR #20 head `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`.
 - Helper regression step passed; emulator startup passed; native launch/lifecycle instrumentation is now in progress.
 - Diagnostics capture, diagnostics artifact upload, APK assembly/checksum and APK upload remain pending. No overall pass is claimed.
+
+
+### Worker A Run 16 — final exact-head verification — 2026-12-28 09:52 UTC
+- PR #20 workflow [52269108327](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52269108327) completed **SUCCESS** on head `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`.
+- Crash-address helper test passed. Emulator-backed `:app:connectedDebugAndroidTest` passed; JUnit XML: **1 test, 0 failures, 0 errors, 0 skipped**, test `nativeWorldInitialRenderAndActivityRecreationRemainLive`.
+- Diagnostics capture and upload passed. Inspected symbolization output: primary ABI x86_64, matching x86_64 unstripped library selected, zero fatal-signal/SIGSEGV matches.
+- Diagnostics artifact #18039597683 ZIP SHA-256: `25c7637648bbef139949708588fc84aba701a42fa6e6294e15ceda69c9ca6e71`.
+- APK artifact #18040130459 ZIP SHA-256: `98fedd664b64097c37225efc97d40db2a4cbfc27824c80c3e0c31e13d69795bc`. APK file SHA-256 recomputed and matched CI checksum file: `33a25621a97c1b9f03514465031d1585c13c7101a2b96c775c70684be11c4076`.
+- This is emulator CI evidence only; physical-device installation, force-stop/relaunch and Founder acceptance remain NOT TESTED. PR #20 remains draft/open/unmerged.
