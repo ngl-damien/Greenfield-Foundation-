@@ -429,3 +429,11 @@ PR #20 exact head `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5` completed workflow 
 **Authority and cost:** PR #21 remains draft/open/unmerged. No merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, scheduler change, or canonical world-state mutation. Additional cash cost: $0.
 
 **Next:** poll workflow 52278582527 to terminal state; inspect the helper test, emulator launch, process liveness, crash log, checksum and artifact upload. If it fails, inspect exact logs and fix only the demonstrated cause. Keep Worker B ownership and Founder authority boundaries intact.
+
+
+### Worker A Run 17 hosted progress addendum — 2026-12-28 10:47 UTC
+
+- Current PR #21 head remains `71a6eb63c5a6282cae518eb6312a01d5f4012e4c`; draft/open/unmerged. Exact-head Android workflow [52278582527](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52278582527) is IN_PROGRESS.
+- Hosted steps now observed PASS: native crash-address helper test, packaged APK helper regression test, Java, Gradle, Android SDK, AVD configuration, NDK/CMake/emulator installation, AVD creation, and KVM access. Emulator startup is IN_PROGRESS; instrumentation, post-assembly install/launch, checksum and artifact upload remain pending.
+- Prior exact-head workflow 52278463239 completed FAILURE on superseded head `fec04bcb...`; its decoded job log identifies an unexpected EOF from malformed helper source. The helper was rewritten in commit `71a6eb63c5a6282cae518eb6312a01d5f4012e4c`; local shell syntax and 9/9 fake-ADB cases pass. Do not transfer the prior failure to the current head.
+- Next: poll 52278582527 to terminal status and inspect the actual post-assembly install/launch output, APK SHA-256 and uploaded artifact. Physical-device acceptance remains NOT TESTED.
