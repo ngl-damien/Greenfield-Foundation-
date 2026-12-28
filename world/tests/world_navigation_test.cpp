@@ -6,6 +6,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <sys/wait.h>
 #include <unistd.h>
 
 using namespace ngl::world;
@@ -110,6 +111,31 @@ int main() {
     require(after_rejected_write.status == WorldPositionStoreStatus::ok &&
                 after_rejected_write.location_id == "evidence_archive",
             "a rejected location write leaves the previous checkpoint intact");
+
+#if defined(__unix__) || defined(__APPLE__) || defined(__ANDROID__)
+    const std::string process_position_path = position_path + ".process";
+    std::remove(process_position_path.c_str());
+    std::remove((process_position_path + ".tmp").c_str());
+    const pid_t writer = ::fork();
+    require(writer >= 0, "a separate process can be started for restart persistence coverage");
+    if (writer == 0) {
+        FileWorldPositionStore child_store(process_position_path);
+        const auto status = child_store.write("town_square", pack->world);
+        ::_exit(status == WorldPositionStoreStatus::ok ? 0 : 1);
+    }
+    int writer_status = 0;
+    require(::waitpid(writer, &writer_status, 0) == writer,
+            "the position writer process exits before the simulated restart read");
+    require(WIFEXITED(writer_status) && WEXITSTATUS(writer_status) == 0,
+            "the separate process durably writes a valid location checkpoint");
+    const auto after_process_restart =
+        FileWorldPositionStore(process_position_path).read(pack->world);
+    require(after_process_restart.status == WorldPositionStoreStatus::ok &&
+                after_process_restart.location_id == "town_square",
+            "a new process restores the location written by the previous process");
+    std::remove(process_position_path.c_str());
+    std::remove((process_position_path + ".tmp").c_str());
+#endif
 
     {
         std::ofstream corrupt(position_path, std::ios::binary | std::ios::trunc);
