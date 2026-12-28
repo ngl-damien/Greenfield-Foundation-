@@ -25,7 +25,7 @@ bool valid_report(const PendingObjectiveReport& report) {
            report.objective_id.find('|') == std::string::npos &&
            report.quest_id.size() + report.objective_id.size() + 1U <= 256U &&
            !report.content.empty() && report.content.size() <= 4096U &&
-           report.content.find('\\0') == std::string::npos && has_content &&
+           report.content.find('\0') == std::string::npos && has_content &&
            !report.declared_at.empty() && report.declared_at.size() <= 64U;
 }
 
