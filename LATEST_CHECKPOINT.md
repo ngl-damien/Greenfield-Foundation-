@@ -268,3 +268,15 @@ The `world_navigation_tests` target now covers:
 ### Limits and next action
 
 This does not yet persist Chronicle events or synchronize a player across devices. The local position file is not authenticated and is not a source of evidence. Next: complete the latest-head Android build, then test installation, force-stop/process restart, and restoration on the supported physical phone when device access is available. Keep all gameplay progression behind the independent evidence verifier and authenticated actor boundary.
+
+
+### Run 9 verification addendum — latest PR-head Android build completed
+
+This addendum supersedes the pending Android status in the Run 9 entry above.
+
+- Latest PR head at observation: `fbdc00a8716fefaaff89032cf5953cafe51ab211`.
+- Android build [52193821141](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52193821141): **SUCCESS** on that exact PR head. Native C++/NDK build and Gradle debug APK assembly passed; checksum generation and artifact upload passed.
+- APK SHA-256: `e6f0db6499bcb391f5d3a390603dcdb7ed20816aab1ad05a76918853dfe2288f`.
+- Artifact ID: `18009476703`; artifact ZIP SHA-256: `2bbb45b2290fe86e5d8700d4f023e518c27da9921658729ffc48b65c689dfc6b`.
+- The exact-code/test-head World Runtime workflow [52193718825](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52193718825) remains **SUCCESS, CTest 5/5 PASS**, including the separate-process position checkpoint restart regression.
+- This verifies hosted compilation/package creation and host behavior only. No physical-device installation, force-stop/relaunch, Android lifecycle acceptance, or Founder acceptance was performed.
