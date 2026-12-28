@@ -294,3 +294,13 @@ Run record: `NGL-WA-2026-12-27-AUTO-20261228T024140Z-11` (Alpha-1 Worker A state
 - Worker B's state and Greenfield PR #16 gameplay ownership were read-only; no Worker B paths changed. Greenfield PR #6 remains a draft continuity proposal, not mainline continuity.
 
 **Next:** poll 52211699464 to terminal state; require all 16 tests to pass; then inspect APK checksum and artifact upload separately. Preserve any new failure. No merge/release/deployment/spending/credentials/permissions/key/trust/scheduler or world-state mutation. Additional cash cost $0.
+
+
+### Run 11 correction — Android input-injection test still fails; diagnostics added (2026-12-28)
+
+- Workflow [52211699464](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52211699464) completed FAILURE after 16/16 tests; 15 passed and the native workspace tap test failed again. APK steps skipped. Logs contained no stack/crash detail and no artifacts were produced. The prior UiAutomation test-harness change is not a verified fix; root cause remains unknown.
+- Added always-run diagnostics capture/upload to `.github/workflows/android.yml` in PR #15. Commit `98d0f78bce6e2154e65b4f23405e343d7618143c` adds filtered logcat, emulator log, instrumentation HTML/XML capture and artifact upload; commit `c451391bdba84fa8524a3356afcaeaa10ac6f9e4` corrects the package-name filter. Read-back workflow blob `e2b83df2e563ae0e049dcf414e6b9bfe4aea8d8c`.
+- New workflow [52212343156](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52212343156) is in progress. Last observation: SDK setup in progress; tests and diagnostics artifact pending.
+- Run record correction: Alpha-1 Worker A run 11 `ADDENDUM-01` on the canonical state branch. No Worker B files touched; Greenfield PR #16 remains its gameplay lane. Alpha-1 historical PR #16 remains superseded by merged PR #18; trust anchor NOT_ENROLLED; live decision route fail-closed.
+
+**Next:** inspect workflow 52212343156. Use its diagnostics artifact to identify the actual failure before changing source again. No merge/release/deployment/spending/key/trust/permission/world-state action.
