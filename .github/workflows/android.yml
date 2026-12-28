@@ -15,6 +15,9 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Test Android native crash-address extraction
+        shell: bash
+        run: bash scripts/ci/test-android-native-symbolization.sh
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -114,13 +117,14 @@ jobs:
             if [ -z "$device_abilist" ]; then device_abilist=UNKNOWN; fi
             printf 'Device primary ABI: %s\nDevice supported ABI list: %s\n' "$device_abi" "$device_abilist" > android-test-diagnostics/native-symbolization.txt
             if [[ "$device_abi" =~ ^[A-Za-z0-9_-]+$ ]]; then
+              source scripts/ci/android-native-symbolization.sh
+              pc_addresses="$(extract_native_pc_addresses android-test-diagnostics/logcat-filtered.txt)"
               symbol_count=0
               while IFS= read -r -d '' symbol; do
                 symbol_count=$((symbol_count + 1))
                 cp --parents "$symbol" android-test-diagnostics/
                 printf '\n## %s\n' "$symbol" >> android-test-diagnostics/native-symbolization.txt
                 "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -n "$symbol" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
-                pc_addresses="$( (grep -Eo 'pc [0-9a-f]+' android-test-diagnostics/logcat-filtered.txt || true) | awk '{print "0x"$2}' | sort -u)"
                 while IFS= read -r address; do
                   [ -n "$address" ] || continue
                   printf '%s ' "$address" >> android-test-diagnostics/native-symbolization.txt
