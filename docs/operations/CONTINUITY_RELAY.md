@@ -729,3 +729,12 @@ The test drives the real Research Observatory objective report dialog, then vali
 **Verification:** Android workflow 52411962393 is IN_PROGRESS at last observation; emulator startup succeeded and instrumentation step 15 is running. No exact-head result is claimed. PR #23 is draft/open/unmerged; compare is one commit ahead and zero behind PR #22, while the PR metadata currently reports mergeable=false. Do not merge.
 
 **Next:** inspect run 52411962393 to terminal state; diagnose from its logs/artifacts if failed, or record exact-head success if passed. Physical-device acceptance remains untested.
+
+
+### PR #23 exact-head failure and correction
+
+The first Android workflow, 52411962393, failed in test code only: the real report dialog's EditText was found and populated, but the accessibility helper could not find its positive “Retain report” button. The report was not submitted; no inbox/Chronicle acceptance result is established. Job 162125945526 and diagnostics artifact 18098423696 were inspected; APK build/install/launch and diagnostics upload succeeded, with no C++ crash or production defect established.
+
+Correction commit: `e4fe3dbfc79d4b05e227c87868c48fa38d592e9a`. The helper now dismisses a visible input-method window before searching for the positive action and supports content-description/view-ID matching plus `android:id/button1` fallback.
+
+Second workflow 52412738142 is IN_PROGRESS at last observation; NDK/CMake/emulator installation is running. Exact-head report acceptance remains UNVERIFIED. Next run must inspect 52412738142 to terminal status and repair only test code if needed. PR #23 remains draft/open/unmerged; Worker B C++ ownership unchanged.
