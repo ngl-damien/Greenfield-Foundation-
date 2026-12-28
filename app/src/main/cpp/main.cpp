@@ -709,7 +709,7 @@ void process_pending_reports(AppState& state) {
             *state.chronicle, state.pack.quests,
             report.quest_id, report.objective_id,
             report.event_id, "local-device-session",
-            report.content, device_time_claim());
+            report.content, report.declared_at);
         if (result.status ==
                 ngl::world::ObjectiveReportSubmissionStatus::accepted ||
             result.status ==
@@ -895,7 +895,8 @@ Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport
         state_handle != g_active_state_handle) return;
 
     const bool queued = state->pending_reports.enqueue(
-        PendingObjectiveReport{next_local_report_id(), quest, objective, content});
+        PendingObjectiveReport{next_local_report_id(), quest, objective, content,
+                              device_time_claim()});
     if (!queued) {
         state->submission_queue_full.store(true, std::memory_order_release);
     }
