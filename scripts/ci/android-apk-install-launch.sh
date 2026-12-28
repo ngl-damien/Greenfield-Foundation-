@@ -23,28 +23,9 @@ fi
 run_adb install -r "$apk_path"
 run_adb logcat -c
 run_adb shell am force-stop "$package_name" >/dev/null 2>&1 || true
-launch_output="$(run_adb shell am start -W -n "$component_name")"
+launch_output="$(run_adb shell am start -W -n "$component_name" | tr -d '\r')"
 printf '%s\n' "$launch_output"
-if ! grep -Eq '^Status: ok\r?
-settle_seconds="${NGL_LAUNCH_SETTLE_SECONDS:-2}"
-sleep "$settle_seconds"
-
-pid_output="$(run_adb shell pidof "$package_name" 2>/dev/null | tr -d '\r' || true)"
-if [[ -z "${pid_output//[[:space:]]/}" ]]; then
-  echo "::error::Installed APK did not remain running after launcher activity start." >&2
-  exit 1
-fi
-
-crash_output="$(run_adb logcat -d -v brief -s AndroidRuntime:E libc:F)"
-if grep -Eqi 'FATAL EXCEPTION|Fatal signal' <<< "$crash_output"; then
-  echo "::error::Installed APK emitted a fatal runtime signal during launch." >&2
-  printf '%s\n' "$crash_output" >&2
-  exit 1
-fi
-
-printf 'APK install/launch smoke test passed: package=%s pid=%s component=%s\n' \
-  "$package_name" "$pid_output" "$component_name"
- <<< "$launch_output"; then
+if ! grep -Fxq 'Status: ok' <<< "$launch_output"; then
   echo "::error::Android did not confirm a successful launcher activity start." >&2
   exit 1
 fi
@@ -58,7 +39,7 @@ if [[ -z "${pid_output//[[:space:]]/}" ]]; then
   exit 1
 fi
 
-crash_output="$(run_adb logcat -d -v brief -s AndroidRuntime:E libc:F 2>/dev/null || true)"
+crash_output="$(run_adb logcat -d -v brief -s AndroidRuntime:E libc:F)"
 if grep -Eqi 'FATAL EXCEPTION|Fatal signal' <<< "$crash_output"; then
   echo "::error::Installed APK emitted a fatal runtime signal during launch." >&2
   printf '%s\n' "$crash_output" >&2
