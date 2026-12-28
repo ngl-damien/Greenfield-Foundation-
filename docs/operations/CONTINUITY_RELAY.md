@@ -405,3 +405,8 @@ Exact-head PR #20 workflow [52269108327](https://github.com/ngl-damien/Greenfiel
 ### Relay v2.11.2 — 2026-12-28 09:50 UTC — Android instrumentation in progress
 
 PR #20 exact-head workflow [52269108327](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52269108327) remains in progress on `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5`. The crash-address helper regression step and emulator startup passed; native world launch/lifecycle instrumentation is running. Diagnostics capture and APK artifact steps have not yet completed. Do not infer an overall result from the passing helper/setup steps.
+
+
+### Relay v2.11.3 — 2026-12-28 09:52 UTC — PR #20 exact-head Android CI PASS
+
+PR #20 exact head `27b1b0038fe5ac6f511ad524f4709f389f2cd0f5` completed workflow [52269108327](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52269108327) with **SUCCESS**. The new crash-address extraction regression step passed; `:app:connectedDebugAndroidTest` passed with JUnit **1/1**, zero failures/errors/skips, for `nativeWorldInitialRenderAndActivityRecreationRemainLive`. Diagnostics capture and upload passed. The symbolization artifact reports x86_64 primary ABI and matching x86_64 unstripped library; filtered logcat contains zero fatal-signal/SIGSEGV matches. Diagnostics artifact #18039597683 ZIP digest: `25c7637648bbef139949708588fc84aba701a42fa6e6294e15ceda69c9ca6e71`. APK artifact #18040130459 ZIP digest: `98fedd664b64097c37225efc97d40db2a4cbfc27824c80c3e0c31e13d69795bc`; downloaded APK SHA-256 recomputed as `33a25621a97c1b9f03514465031d1585c13c7101a2b96c775c70684be11c4076`, matching the uploaded checksum file. This is emulator CI evidence, not physical-device acceptance. PR #20 remains draft/open/unmerged.
