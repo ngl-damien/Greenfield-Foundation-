@@ -403,3 +403,41 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 - Immutable run record correction is preserved in Alpha-1 Worker A `...-ADDENDUM-01.json`; the original run record remains unchanged.
 
 **Next:** inspect workflow 52212343156 to terminal state. If instrumentation fails, inspect the new diagnostic artifact before any further source edit. If all 16 tests pass, separately verify APK checksum and artifact. No assertion weakening, merge, release, deployment, spending, or Founder-authority change.
+
+
+## Worker A Run 12 — Android JNI bridge diagnosis and native crash symbolization (2026-12-28)
+
+**Run ID:** `NGL-WA-2026-12-27-AUTO-20261228T0338Z-12`  
+**Status:** JNI class-loader repair and symbolization diagnostics committed; exact-head Android CI pending. No Android pass or APK artifact is claimed.
+
+### Cycle 1 — inspect the prior diagnostic evidence
+- PR #15 prior head `c451391bdba84fa8524a3356afcaeaa10ac6f9e4`; exact-head Android workflow [52212343156](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52212343156) completed FAILURE after all 16 instrumentation tests ran: 15 passed, 1 failed.
+- Downloaded and inspected diagnostic artifact ID `18017226843`, `greenfield-android-test-diagnostics.zip`, SHA-256 `c5cc3536ac1dbcee18b6e68349ed20a4262ee46494023eb014269106a3aefc5c`.
+- The failing test log shows a native process `SIGSEGV / SEGV_MAPERR` in `libngl_native.so` shortly after activity launch, with frames inside `android_main`. Build ID: `c8a213c5a8e3b27ea47486e16023bd96834af439`; offsets include `0x27db5`, `0x27d84`, `0x27d3f`, `0x27d04`, `0x27acc`, `0x26e58`, `0x28452`, `0x283fb`, `0x29a59`, `0x2683f`, `0x299fa`.
+- Separate Android log entries report `No implementation found for void com.nogaslabs.greenfield.GreenfieldActivity.nativeSetStoreReady(boolean)`. Source inspection found the Java subclass declares this native method and C++ exports its JNI-named function, but Java did not explicitly associate `ngl_native` with the subclass's class loader.
+- JUnit XML records 16 tests, 1 failed, 0 errors; the failure element is empty because the app process crashes. The exact native crash frame has not yet been symbolicated; no C++ source-line cause is claimed.
+
+### Cycle 2 — correct JNI library association and add regression
+- Commit `94a0d4d5be5b11c94c924ee758c5a96e3053dd57`: added a static `System.loadLibrary("ngl_native")` initializer to `GreenfieldActivity`, following Android NDK's recommended pattern for Java classes declaring native methods.
+- Commit `b6fa2ccd572cc2d7e1445790e2894f03835cd60d`: added `nativeStoreReadinessBridgeResolvesThroughApplicationClassLoader`, which reflectively invokes the private native readiness callback and requires JNI resolution.
+- Source/test read-back confirmed both changes. Android NDK reference: https://developer.android.com/ndk/guides/jni-tips.
+
+### Cycle 3 — make the next native crash actionable
+- Commit `338cd4eebfa91715d354f49c34ed72719e3b2861`: extended the always-run Android diagnostics step to preserve unstripped `libngl_native.so`, record ELF build IDs and exported JNI/NativeActivity symbols, and run `llvm-addr2line` against native backtrace offsets.
+- Workflow read-back confirms symbol capture and symbolization code is present.
+- PR #15 remains draft/open/unmerged. Exact head: `338cd4eebfa91715d354f49c34ed72719e3b2861`.
+- Exact-head Android workflow [52218356088](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52218356088) is PENDING at handoff. Local Gradle/NDK tests NOT RUN.
+
+### Authority and cross-worker reinspection
+- Alpha-1 historical PR #16 remains CLOSED/UNMERGED; PR #18 is MERGED. The old self-signing allegation is superseded, but the Founder trust anchor remains `NOT_ENROLLED` and the Alpha-1 live signed-decision route still does not integrate `authorizationEvent`; it remains fail-closed. No key/trust operation.
+- Greenfield PR #16 is a separate Worker B gameplay proposal (objective report submission), not the historical Alpha-1 authorization PR. Its world runtime check [52215897032](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52215897032) reports CTest 6/6 PASS; Android APK build [52215897036](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52215897036) completed APK checksum/artifact upload. Physical-device acceptance remains NOT TESTED. Worker B source/state were not modified.
+- No merge, release, deployment, spending, external publication, credential/permission change, task prompt/schedule change, key/trust enrollment, or canonical world-state mutation.
+
+### Next actions
+1. Inspect exact-head workflow 52218356088 through terminal state.
+2. Confirm the JNI bridge regression executes and passes; inspect Android logs for disappearance of the `nativeSetStoreReady` resolution error.
+3. If the native tap test still crashes, inspect the uploaded unstripped symbol artifact and addr2line output; identify the exact C++ frame before changing renderer/input code.
+4. Keep PR #15, its parent chain, and PR #6 draft/unmerged. No physical-device acceptance is claimed.
+5. Preserve Worker B ownership and the fail-closed Founder trust boundary.
+
+**Process deviation:** The Worker A state lease was not claimed before the implementation commits. The state branch showed no active lease at rehydration and no competing write was observed; this deviation is recorded rather than hidden. Additional cash cost: $0.
