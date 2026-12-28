@@ -67,34 +67,60 @@ jobs:
           timeout 120 adb wait-for-device || { cat /tmp/ngl-emulator.log; exit 1; }
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done' || { cat /tmp/ngl-emulator.log; adb devices -l; exit 1; }
           adb shell input keyevent 82
-      - name: Run native world launch and lifecycle instrumentation
+      - name: Run native world launch and host-orchestrated process-restart instrumentation
         shell: bash
         run: |
           set -euo pipefail
           run_gradle_with_maven_429_retry() {
-            local task="$1"
+            local task_description="$*"
             local attempt=1
             local max_attempts=3
             while true; do
               local log="/tmp/gradle-$attempt.log"
               set +e
-              gradle --no-daemon "$task" 2>&1 | tee "$log"
+              gradle --no-daemon "$@" 2>&1 | tee "$log"
               local status=$?
               set -e
               if [ "$status" -eq 0 ]; then
                 return 0
               fi
               if [ "$attempt" -ge "$max_attempts" ] || ! grep -Eqi 'Could not GET .*status code 429|Received status code 429 from server: Too Many Requests' "$log"; then
-                echo "::error::Gradle task $task failed without a retryable Maven Central HTTP 429 (or exhausted retries)."
+                echo "::error::Gradle task $task_description failed without a retryable Maven Central HTTP 429 (or exhausted retries)."
                 return "$status"
               fi
               local delay=$((attempt * 20))
-              echo "::warning::Maven Central returned HTTP 429 while resolving dependencies for $task; retrying in $delay seconds (attempt $((attempt + 1))/$max_attempts)."
+              echo "::warning::Maven Central returned HTTP 429 while resolving dependencies for $task_description; retrying in $delay seconds (attempt $((attempt + 1))/$max_attempts)."
               sleep "$delay"
               attempt=$((attempt + 1))
             done
           }
-          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest
+
+          test_class="com.nogaslabs.greenfield.NativeWorldLaunchTest"
+          app_package="com.nogaslabs.greenfield.debug"
+
+          echo "Stage 1: initialize and validate the world-position record."
+          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$test_class#nativeWorldInitialRenderAndActivityRecreationRemainLive"
+          mkdir -p android-test-diagnostics/initial-stage-results
+          if [ -d app/build/outputs/androidTest-results/connected/debug ]; then
+            cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/initial-stage-results/
+          fi
+
+          echo "Stage 2: terminate the app from the host after instrumentation has exited."
+          adb shell am force-stop "$app_package"
+          sleep 1
+          remaining_process="$(adb shell pidof "$app_package" 2>/dev/null | tr -d '\r\n' || true)"
+          if [ -n "${remaining_process//[[:space:]]/}" ]; then
+            echo "::error::The app process remained alive after host force-stop: $remaining_process"
+            exit 1
+          fi
+          echo "Verified no app PID remains after force-stop."
+
+          echo "Stage 3: start a new instrumentation process and verify exact persisted bytes."
+          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$test_class#nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch"
+          mkdir -p android-test-diagnostics/restart-stage-results
+          if [ -d app/build/outputs/androidTest-results/connected/debug ]; then
+            cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/restart-stage-results/
+          fi
       - name: Capture Android instrumentation diagnostics
         if: always()
         shell: bash
