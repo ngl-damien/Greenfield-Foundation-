@@ -479,3 +479,39 @@ Alpha-1 Worker A state is revision 34 with lease released; immutable run record 
 4. Keep Alpha-1 Founder authorization fail-closed until Founder-controlled trust custody/proof and separate authorization prerequisites are satisfied.
 
 **Process deviation:** The Worker A lease was claimed after the first diagnostics repair rather than before all writes. This late claim is disclosed in the run record; no competing lease was observed. Compliance and performance are assessed separately. Additional cash cost: $0.
+
+
+## Worker A Run 14 — Android diagnostics ABI correctness and crash handoff (2026-12-28)
+
+**Run ID:** `NGL-WA-2026-12-28-AUTO-20261228T0538Z-14`  
+**Status:** PR #15 diagnostics corrected and locally fixture-tested; exact-head Android workflow pending. The underlying NativeActivity crash remains Worker B-owned and unresolved.
+
+### Fresh baseline and bootstrap
+- Completed Alpha-1's sequential bootstrap: root AGENTS, shared scheduler protocol, Charter, Featherstonian Paradox, full Universal Institutional Continuity Relay in bounded chunks, Above-and-Beyond Protocol, transition directive, manifest, Worker A and Worker B seed states. Re-read the Alpha-1 Worker A state before claiming its single-writer lease.
+- Completed Greenfield bootstrap: root AGENTS, README, Architecture, Implementation Plan, ICRH Protocol, PR #6 checkpoint and continuity relay. `PROJECT_MANAGER.md` and mainline `LATEST_CHECKPOINT.md` return 404; the checkpoint and relay on PR #6 remain proposed/unmerged.
+- Alpha-1 main: `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`. Greenfield main: `a3af93c3d77300e418a844014c61de9c30c3c58a`.
+- Greenfield open PR inventory rechecked: #2–#18 with gaps; no open Greenfield issues returned by the issue search. Worker B's Alpha-1 state revision 36 was read-only and its lease was RELEASED. Worker A claimed Alpha-1 state revision 39 before its source/checkpoint writes; lease ID is this run.
+- Greenfield PR #15 remains open/draft/unmerged; PR #17 and #18 are separate Worker B-owned MMORPG/report queue work. No Worker B paths or state were changed.
+
+### Cycle 1 — exact failure evidence and diagnostic correction
+- PR #15 exact prior head: `5d2ce8b38086bc644798388e483eac1c94dfa81c`. Exact-head Android workflow [52226720762](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52226720762) completed FAILURE after 17 instrumentation tests: 16 passed, 1 failed. The dedicated `nativeStoreReadinessBridgeResolvesThroughApplicationClassLoader` test PASSED; only `nativeWorkspaceCardTapPersistsThroughJniBridge` failed because the NativeActivity process crashed.
+- Downloaded and inspected diagnostics artifact `18022108835`; ZIP SHA-256 `289bbe6fd780a754900997193fa419b2cd913e73cb70c28105155eee3f12d92d`. JUnit XML confirms 17 tests, 1 failure, 0 errors. Logcat confirms SIGSEGV / SEGV_MAPERR. Unstripped x86_64 library build ID `c8a213c5a8e3b27ea47486e16023bd96834af439`; symbolization maps `Surface::rect()` to `app/src/main/cpp/main.cpp:65`, reached from `draw()` at line 121 and `android_main` at line 199. The previous JNI missing-method message is absent; the dedicated JNI test passes. No exact invalid-buffer cause is asserted.
+- Reinspection of Worker B PR #17 head `f041a93d499ebf8351d50ab2c87650c5dabd5bfc` and PR #18 head `f4420fb8401c41bf853759532b76b972b50f5a42` confirms both still contain the unguarded `Surface::rect` implementation writing `pixels + py * stride`. Worker B owns `main.cpp`; Worker A did not edit it. The new evidence should guide Worker B's buffer metadata, bits, dimensions, format, and stride validation.
+- Challenge: the prior diagnostics script symbolized every backtrace PC against every ABI library. The artifact showed correct x86_64 mappings alongside misleading arm/x86 symbol names for the same offsets. This is a diagnostics correctness defect, independent of the Worker B renderer defect.
+- Fixed PR #15 `.github/workflows/android.yml` to query `ro.product.cpu.abi` and `ro.product.cpu.abilist`, select only `*/obj/<device-abi>/libngl_native.so`, and fail closed (skip symbolization with explicit reason) when ABI is malformed or no matching unstripped library exists. Commit: `c4dee6d4573fd9ea32272abcf7039ebcd4c0afa6`; workflow blob `47ccf3d4d9dd1d00558a0e7854aa5f83114a7af0`.
+- Local shell `bash -n` passed. Synthetic fixture tests passed: x86_64 selects only x86_64 when arm64-v8a is also present; malformed ABI skips symbolization; valid ABI with no matching library reports absence and does not fall back to another ABI.
+- Exact-head workflow [52233613598](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52233613598) was observed IN_PROGRESS at the last poll. No new hosted test result or APK is claimed yet.
+
+### Cycle 2 — independent ownership and security challenge
+- Rechecked PR #17/#18 source and Worker B state; the renderer path remains Worker B-owned. No competing C++ fix was created.
+- Alpha-1 PR #16 remains CLOSED/UNMERGED; Alpha-1 PR #18 remains MERGED at `213f3b5c7771da24b36f9ce6ebdde871d22e4602`. Current trust anchor blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` remains `NOT_ENROLLED`. Current `game/server.mjs` route remains fail-closed; no key generation, custody, enrollment, or authorization action was attempted.
+- Alpha-1 issue #17 remains open but its latest body update is stale (2026-11-15) and repeats old proposal snapshots; the current source was freshly inspected. Do not revive historical PR #16 self-signing claim; PR #18 is its merged replacement. Founder custody/proof of possession and live signed-route integration remain separate prerequisites.
+
+### Next actions
+1. Inspect exact-head Android workflow 52233613598 and download its diagnostics artifact if instrumentation fails; verify the report contains only the emulator's primary ABI symbols.
+2. Worker B: diagnose and repair the confirmed `Surface::rect` crash on its owned PR #17 branch using observed buffer metadata; do not infer format/stride or weaken tests.
+3. Worker A: continue PR #15 Java/test/CI scope only; do not edit `main.cpp`.
+4. Keep PR #15/#17/#18 and PR #6 open/draft/unmerged pending Founder review. Physical-device acceptance remains NOT TESTED.
+5. Preserve Founder trust fail-closed until Founder-controlled key custody/proof and a separate explicit decision are satisfied.
+
+**Boundaries:** no merge, release, deployment, external publication, spending, credential/permission change, key/trust operation, task prompt/schedule change, or canonical world-state mutation. Additional cash cost: $0.
