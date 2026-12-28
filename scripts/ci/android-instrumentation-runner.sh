@@ -85,7 +85,7 @@ if [[ "$instrumentation_status" -ne 0 ]]; then
   exit "$instrumentation_status"
 fi
 if grep -q 'FAILURES!!!' "$output_file" ||
-   ! grep -Eq 'OK \\([0-9]+ tests?\\)' "$output_file"; then
+   ! grep -Eq 'OK \([0-9]+ tests?\)' "$output_file"; then
   echo "::error::Android instrumentation did not report a clean JUnit success." >&2
   exit 1
 fi
