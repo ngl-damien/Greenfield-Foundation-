@@ -2,6 +2,7 @@
 
 import sqlite3
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from icrh import _enable_wal_with_bounded_lock_retry
@@ -164,6 +165,23 @@ class WalInitializationRetryTests(unittest.TestCase):
             ["PRAGMA journal_mode = WAL"],
         )
 
+
+
+    def test_legacy_sqlite_module_without_result_code_constants_uses_message_fallback(self):
+        failure = sqlite_error("database is locked")
+        connection = FakeConnection([failure, ("wal",)])
+        legacy_sqlite = SimpleNamespace(OperationalError=sqlite3.OperationalError)
+
+        with patch("icrh.sqlite3", legacy_sqlite), patch(
+            "icrh.time.monotonic", return_value=0.0
+        ), patch("icrh.time.sleep") as sleep:
+            _enable_wal_with_bounded_lock_retry(connection)
+
+        self.assertEqual(
+            connection.statements,
+            ["PRAGMA journal_mode = WAL"] * 2,
+        )
+        sleep.assert_called_once_with(0.01)
 
 
 if __name__ == "__main__":
