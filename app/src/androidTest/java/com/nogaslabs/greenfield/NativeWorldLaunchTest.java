@@ -3,10 +3,10 @@ package com.nogaslabs.greenfield;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 
 import androidx.test.core.app.ActivityScenario;
@@ -25,72 +25,60 @@ import java.util.Locale;
 
 @RunWith(AndroidJUnit4.class)
 public final class NativeWorldLaunchTest {
+    private static final String RESTART_PREFS = "ngl-process-restart-acceptance";
+    private static final String EXPECTED_POSITION_HEX = "expected-position-hex";
+
     @Test
-    public void nativeWorldInitialRenderAndActivityRecreationRemainLive() {
+    public void nativeWorldInitialRenderAndActivityRecreationRemainLive() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.deleteFile("ngl-world-position.dat");
+        context.getSharedPreferences(RESTART_PREFS, Context.MODE_PRIVATE)
+                .edit().remove(EXPECTED_POSITION_HEX).commit();
         File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
 
         try (ActivityScenario<ObjectiveEntryActivity> scenario =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
-            // The native thread creates the initial spawn record and draws the first
-            // frame asynchronously after NativeActivity receives its window.
-            SystemClock.sleep(1500);
-            assertTrue("Native startup should persist the default spawn position",
-                    positionFile.isFile() && positionFile.length() > 0);
-            scenario.onActivity(activity -> {
-                assertFalse("NativeActivity must not be finishing after first render",
-                        activity.isFinishing());
-                assertTrue("NativeActivity window must remain attached",
-                        activity.getWindow().getDecorView().isAttachedToWindow());
-            });
+            waitForPositionFile(positionFile);
+            byte[] initialRecord = readFile(positionFile);
+            assertValidSpawnRecord(initialRecord);
+            assertTrue("Expected position record must be durable for the host restart stage",
+                    context.getSharedPreferences(RESTART_PREFS, Context.MODE_PRIVATE)
+                            .edit().putString(EXPECTED_POSITION_HEX, toHex(initialRecord)).commit());
+            assertActivityRemainsLive(scenario, "NativeActivity must remain live after first render");
 
-            // Recreate the Activity to exercise the native window lifecycle a second time.
             scenario.recreate();
-            SystemClock.sleep(750);
-            assertTrue("Saved spawn position must survive Activity recreation",
-                    positionFile.isFile() && positionFile.length() > 0);
-            scenario.onActivity(activity -> {
-                assertFalse("NativeActivity must remain live after window recreation",
-                        activity.isFinishing());
-                assertTrue("Recreated NativeActivity window must be attached",
-                        activity.getWindow().getDecorView().isAttachedToWindow());
-            });
+            waitForPositionFile(positionFile);
+            assertArrayEquals("Activity recreation must preserve the initial position record",
+                    initialRecord, readFile(positionFile));
+            assertActivityRemainsLive(scenario, "NativeActivity must remain live after window recreation");
         }
     }
 
+    /**
+     * This test is intentionally run in a separate Gradle instrumentation invocation.
+     * The workflow force-stops the app after the first test process exits and verifies
+     * that no app PID remains before invoking this method. Keeping force-stop outside
+     * instrumentation prevents Android from terminating the test runner with its target.
+     */
     @Test
-    public void nativeWorldPositionSurvivesForceStopAndProcessRelaunch() throws Exception {
+    public void nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        context.deleteFile("ngl-world-position.dat");
+        String expectedHex = context.getSharedPreferences(RESTART_PREFS, Context.MODE_PRIVATE)
+                .getString(EXPECTED_POSITION_HEX, null);
+        assertNotNull("First instrumentation stage must persist the expected position bytes", expectedHex);
+        byte[] expectedRecord = fromHex(expectedHex);
+        assertValidSpawnRecord(expectedRecord);
+
         File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
-        byte[] beforeRestart;
-
-        try (ActivityScenario<ObjectiveEntryActivity> first =
-                     ActivityScenario.launch(ObjectiveEntryActivity.class)) {
-            waitForPositionFile(positionFile);
-            beforeRestart = readFile(positionFile);
-            assertValidSpawnRecord(beforeRestart);
-            assertActivityRemainsLive(first, "Initial process must remain live");
-        }
-
-        // ActivityScenario.close() closes the Activity but leaves its process available.
-        // Force-stop through UiAutomation to exercise a genuine application-process restart.
-        String remainingProcess = executeShellCommand(
-                "am force-stop " + context.getPackageName()
-                        + " && sleep 1 && (pidof " + context.getPackageName() + " || true)").trim();
-        assertTrue("Force-stop must terminate the original application process",
-                remainingProcess.isEmpty());
-
         try (ActivityScenario<ObjectiveEntryActivity> relaunched =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
             waitForPositionFile(positionFile);
-            byte[] afterRestart = readFile(positionFile);
-            assertValidSpawnRecord(afterRestart);
+            byte[] restoredRecord = readFile(positionFile);
+            assertValidSpawnRecord(restoredRecord);
             assertArrayEquals(
-                    "The exact validated position record must survive process death and relaunch",
-                    beforeRestart, afterRestart);
-            assertActivityRemainsLive(relaunched, "Relaunched process must remain live");
+                    "The exact validated position record must survive host force-stop and process relaunch",
+                    expectedRecord, restoredRecord);
+            assertActivityRemainsLive(relaunched, "Relaunched NativeActivity must remain live");
         }
     }
 
@@ -134,19 +122,24 @@ public final class NativeWorldLaunchTest {
         return String.format(Locale.ROOT, "%08x", value);
     }
 
-    private static String executeShellCommand(String command) throws IOException {
-        ParcelFileDescriptor descriptor = InstrumentationRegistry.getInstrumentation()
-                .getUiAutomation().executeShellCommand(command);
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        try (ParcelFileDescriptor.AutoCloseInputStream input =
-                     new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[256];
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                output.write(buffer, 0, count);
-            }
+    private static String toHex(byte[] bytes) {
+        StringBuilder result = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) {
+            result.append(String.format(Locale.ROOT, "%02x", value & 0xff));
         }
-        return new String(output.toByteArray(), StandardCharsets.UTF_8);
+        return result.toString();
+    }
+
+    private static byte[] fromHex(String value) {
+        assertEquals("Persisted position hex must contain complete bytes", 0, value.length() % 2);
+        byte[] result = new byte[value.length() / 2];
+        for (int i = 0; i < result.length; i++) {
+            int high = Character.digit(value.charAt(i * 2), 16);
+            int low = Character.digit(value.charAt(i * 2 + 1), 16);
+            assertTrue("Persisted position hex must be valid", high >= 0 && low >= 0);
+            result[i] = (byte) ((high << 4) | low);
+        }
+        return result;
     }
 
     private static void assertActivityRemainsLive(
