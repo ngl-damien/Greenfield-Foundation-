@@ -123,7 +123,7 @@ jobs:
           expected_position_hex=""
           for attempt in $(seq 1 20); do
             set +e
-            expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat 2>/tmp/ngl-position-capture.err | od -An -v -tx1 | tr -d ' \\n')"
+            expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat 2>/tmp/ngl-position-capture.err | od -An -v -tx1 | tr -d ' \n')"
             capture_status=$?
             set -e
             if [[ "$capture_status" -eq 0 && "$expected_position_hex" =~ ^4e474c504f53320a6775696c645f68616c6c0a[[:xdigit:]]{16}0a$ ]]; then
@@ -134,12 +134,12 @@ jobs:
           if [[ ! "$expected_position_hex" =~ ^4e474c504f53320a6775696c645f68616c6c0a[[:xdigit:]]{16}0a$ ]]; then
             echo "::error::The host did not capture a valid NGLPOS2 Guild Hall position record after target APK launch."
             echo "Captured hex length: ${#expected_position_hex}"
-            printf 'Captured hex: %s\\n' "$expected_position_hex"
+            printf 'Captured hex: %s\n' "$expected_position_hex"
             if [ -f /tmp/ngl-position-capture.err ]; then cat /tmp/ngl-position-capture.err; fi
             exit 1
           fi
           mkdir -p android-test-diagnostics
-          printf '%s\\n' "$expected_position_hex" > android-test-diagnostics/world-position-baseline.hex
+          printf '%s\n' "$expected_position_hex" > android-test-diagnostics/world-position-baseline.hex
           echo "Captured a valid NGLPOS2 position record (${#expected_position_hex} hexadecimal characters) after target APK launch."
 
           echo "Stage 3: terminate the app from the host after instrumentation has exited."
