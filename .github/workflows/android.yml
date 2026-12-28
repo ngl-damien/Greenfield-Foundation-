@@ -102,10 +102,17 @@ jobs:
           adb logcat -d -v threadtime | grep -E 'AndroidRuntime|FATAL EXCEPTION|Fatal signal|libc|com\.nogaslabs\.greenfield' > android-test-diagnostics/logcat-filtered.txt || true
           if [ -d app/build/intermediates/cxx ]; then
             mkdir -p android-test-diagnostics/native-symbols
-            find app/build/intermediates/cxx -type f -name libngl_native.so -print0 |
-              while IFS= read -r -d '' symbol; do
+            device_abi="$(adb shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\\r\\n' || true)"
+            device_abilist="$(adb shell getprop ro.product.cpu.abilist 2>/dev/null | tr -d '\\r\\n' || true)"
+            printf 'Device primary ABI: %s\\nDevice supported ABI list: %s\\n' "${device_abi:-UNKNOWN}" "${device_abilist:-UNKNOWN}" >> android-test-diagnostics/native-symbolization.txt
+            if [[ "$device_abi" =~ ^[A-Za-z0-9_-]+$ ]]; then
+              mapfile -d '' symbols < <(find app/build/intermediates/cxx -type f -path "*/obj/${device_abi}/libngl_native.so" -print0)
+              if [ "${#symbols[@]}" -eq 0 ]; then
+                printf 'No unstripped libngl_native.so found for device ABI %s; symbolization skipped.\\n' "$device_abi" >> android-test-diagnostics/native-symbolization.txt
+              fi
+              for symbol in "${symbols[@]}"; do
                 cp --parents "$symbol" android-test-diagnostics/native-symbols/
-                printf '\n## %s\n' "$symbol" >> android-test-diagnostics/native-symbolization.txt
+                printf '\\n## %s\\n' "$symbol" >> android-test-diagnostics/native-symbolization.txt
                 "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -n "$symbol" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
                 "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -D --defined-only "$symbol" |
                   grep -E 'nativeSetStoreReady|ANativeActivity_onCreate' >> android-test-diagnostics/native-symbolization.txt || true
@@ -118,6 +125,9 @@ jobs:
                     done
                 fi
               done
+            else
+              printf 'Device primary ABI unavailable or malformed; symbolization skipped to avoid cross-ABI false mappings.\\n' >> android-test-diagnostics/native-symbolization.txt
+            fi
           fi
           if [ -f /tmp/ngl-emulator.log ]; then
             cp /tmp/ngl-emulator.log android-test-diagnostics/emulator.log
