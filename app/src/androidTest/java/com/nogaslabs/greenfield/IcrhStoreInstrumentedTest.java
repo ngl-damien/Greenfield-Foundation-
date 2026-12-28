@@ -91,10 +91,10 @@ public final class IcrhStoreInstrumentedTest {
     @Test
     public void canonicalizerRejectsIntegersOutsidePortableSafeRangeAndUnpairedSurrogates() {
         assertThrows(IllegalArgumentException.class,
-                () -> IcrhStore.canonicalize("{\\"value\\":9007199254740992}"));
+                () -> IcrhStore.canonicalize("{\"value\":9007199254740992}"));
         assertThrows(IllegalArgumentException.class,
-                () -> IcrhStore.canonicalize("{\\"value\\":-9007199254740992}"));
-        String unpairedSurrogate = "{\\"value\\":\\"" + "\\\\" + "uD800\\"}";
+                () -> IcrhStore.canonicalize("{\"value\":-9007199254740992}"));
+        String unpairedSurrogate = "{\"value\":\"" + "\\" + "uD800\"}";
         assertThrows(IllegalArgumentException.class,
                 () -> IcrhStore.canonicalize(unpairedSurrogate));
     }
@@ -102,9 +102,9 @@ public final class IcrhStoreInstrumentedTest {
     @Test
     public void canonicalizerRejectsExponentNumbersRatherThanChangingTheirHash() {
         assertThrows(IllegalArgumentException.class,
-                () -> IcrhStore.canonicalize("{\\"value\\":1e-6}"));
+                () -> IcrhStore.canonicalize("{\"value\":1e-6}"));
         assertThrows(IllegalArgumentException.class,
-                () -> IcrhStore.canonicalize("{\\"value\\":1.25}"));
+                () -> IcrhStore.canonicalize("{\"value\":1.25}"));
     }
 
     @Test
