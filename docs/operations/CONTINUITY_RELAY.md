@@ -710,3 +710,22 @@ No Worker B C++ or state files were modified. No merge, release, deployment, spe
 **Security reconciliation:** Alpha-1 issue #17 was freshly updated on 2026-12-28. PR #16 self-signing allegation is superseded (closed/unmerged #16, merged #18). Current live gap is `game/server.mjs` not invoking host-trust `authorizationEvent()` at the signed decision mutation boundary; route remains fail-closed and Founder trust remains `NOT_ENROLLED`. Do not change server/runtime code without Worker B coordination or enroll/provision any key.
 
 **Next work:** build test-only Android acceptance for player report submission at Research Observatory, including durable inbox and Chronicle acknowledgement/restart evidence. Worker B owns C++ runtime; Worker A may extend instrumentation/host verification only after rechecking branch state and nested instructions. Preserve the report as unverified history; no XP or objective completion claims.
+
+
+## Run 12 extension — Android report submission acceptance (2026-12-28)
+
+Worker A created draft PR #23 as a test-only child of PR #22.
+
+- Branch: `test/android-objective-report-acceptance-20261228-run12`
+- Head: `ff885247cc06bea4747797a6d8800ffe44e81d7f`
+- Base: PR #22 head `eed6e8d2e3b53b9f9a51d5609340bdb3ae901a6a`
+- Changed file: `app/src/androidTest/java/com/nogaslabs/greenfield/NativeWorldLaunchTest.java`
+- PR: https://github.com/ngl-damien/Greenfield-Foundation-/pull/23
+
+The test drives the real Research Observatory objective report dialog, then validates the durable inbox journal's pending and acknowledgement records and the Chronicle proposal submission. It checks NGLCHR2 framing/CRC, event linkage, exact content, local-device-session attribution, and unknown provenance. After host force-stop/relaunch, both journal files must remain byte-identical, guarding against duplicate replay.
+
+**Boundary:** no production source, C++, JNI, inbox/Chronicle runtime, workflow, Worker B source/state, quest completion, XP, or canonical world state was modified.
+
+**Verification:** Android workflow 52411962393 is IN_PROGRESS at last observation; emulator startup succeeded and instrumentation step 15 is running. No exact-head result is claimed. PR #23 is draft/open/unmerged; compare is one commit ahead and zero behind PR #22, while the PR metadata currently reports mergeable=false. Do not merge.
+
+**Next:** inspect run 52411962393 to terminal state; diagnose from its logs/artifacts if failed, or record exact-head success if passed. Physical-device acceptance remains untested.
