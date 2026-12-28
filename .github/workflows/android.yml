@@ -94,6 +94,30 @@ jobs:
             done
           }
           run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest
+      - name: Capture Android instrumentation diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p android-test-diagnostics
+          adb logcat -d -v threadtime | grep -E 'AndroidRuntime|FATAL EXCEPTION|Fatal signal|libc|com\\.nogaslabs\\.greenfield' > android-test-diagnostics/logcat-filtered.txt || true
+          if [ -f /tmp/ngl-emulator.log ]; then
+            cp /tmp/ngl-emulator.log android-test-diagnostics/emulator.log
+          fi
+          if [ -d app/build/reports/androidTests ]; then
+            mkdir -p android-test-diagnostics/reports
+            cp -R app/build/reports/androidTests/. android-test-diagnostics/reports/
+          fi
+          if [ -d app/build/outputs/androidTest-results ]; then
+            mkdir -p android-test-diagnostics/results
+            cp -R app/build/outputs/androidTest-results/. android-test-diagnostics/results/
+          fi
+      - name: Upload Android instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: greenfield-android-test-diagnostics
+          path: android-test-diagnostics/
+          if-no-files-found: warn
       - name: Assemble debug APK
         shell: bash
         run: |
