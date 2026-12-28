@@ -115,10 +115,10 @@ jobs:
                     while read -r address; do
                       printf '%s ' "$address" >> android-test-diagnostics/native-symbolization.txt
                       "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line" -C -f -i -e "$symbol" "$address" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
-          fi
                     done
                 fi
               done
+          fi
           if [ -f /tmp/ngl-emulator.log ]; then
             cp /tmp/ngl-emulator.log android-test-diagnostics/emulator.log
           fi
