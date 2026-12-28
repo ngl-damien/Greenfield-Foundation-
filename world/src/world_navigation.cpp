@@ -112,7 +112,7 @@ WorldPositionReadResult FileWorldPositionStore::read(
     }
     if (::close(fd) != 0) return {WorldPositionStoreStatus::io_error, {}};
 
-    if (bytes.back() != '\n') {
+    if (bytes.empty() || bytes.back() != '\n') {
         return {WorldPositionStoreStatus::invalid_record, {}};
     }
 
