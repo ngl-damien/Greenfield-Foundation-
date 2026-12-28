@@ -62,13 +62,21 @@ public final class NativeWorldLaunchTest {
 
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
+        assertTrue("The world-position record must still exist after host force-stop, before relaunch",
+                positionFile.isFile() && positionFile.length() > 0);
+        byte[] preLaunchRecord = readFile(positionFile);
+        assertValidSpawnRecord(preLaunchRecord);
+        assertArrayEquals(
+                "The exact world-position record must survive process death before application startup",
+                expectedRecord, preLaunchRecord);
+
         try (ActivityScenario<ObjectiveEntryActivity> relaunched =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
             waitForPositionFile(positionFile);
             byte[] restoredRecord = readFile(positionFile);
             assertValidSpawnRecord(restoredRecord);
             assertArrayEquals(
-                    "The exact validated position record must survive host force-stop and process relaunch",
+                    "Native startup must not replace the world-position record after process relaunch",
                     expectedRecord, restoredRecord);
             assertActivityRemainsLive(relaunched, "Relaunched NativeActivity must remain live");
         }
