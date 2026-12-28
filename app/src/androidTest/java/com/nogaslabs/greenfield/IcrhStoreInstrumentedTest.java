@@ -15,6 +15,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.os.SystemClock;
+import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -279,7 +280,9 @@ public final class IcrhStoreInstrumentedTest {
         Intent launch = new Intent(context, GreenfieldActivity.class);
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = instrumentation.startActivitySync(launch);
+        android.app.UiAutomation uiAutomation = instrumentation.getUiAutomation();
         try {
+            assertNotNull("UiAutomation must be available for cross-UID touch injection", uiAutomation);
             assertTrue(activity instanceof GreenfieldActivity);
             View decor = activity.getWindow().getDecorView();
             int width = decor.getWidth();
@@ -295,12 +298,23 @@ public final class IcrhStoreInstrumentedTest {
             long downTime = SystemClock.uptimeMillis();
             MotionEvent down = MotionEvent.obtain(downTime, downTime,
                     MotionEvent.ACTION_DOWN, x, y, 0);
-            instrumentation.sendPointerSync(down);
-            down.recycle();
-            MotionEvent up = MotionEvent.obtain(downTime, downTime + 40,
+            down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            try {
+                assertTrue("UiAutomation should inject the touch-down event",
+                        uiAutomation.injectInputEvent(down, true));
+            } finally {
+                down.recycle();
+            }
+            long upTime = SystemClock.uptimeMillis();
+            MotionEvent up = MotionEvent.obtain(downTime, upTime,
                     MotionEvent.ACTION_UP, x, y, 0);
-            instrumentation.sendPointerSync(up);
-            up.recycle();
+            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            try {
+                assertTrue("UiAutomation should inject the touch-up event",
+                        uiAutomation.injectInputEvent(up, true));
+            } finally {
+                up.recycle();
+            }
 
             JSONObject saved = null;
             long deadline = SystemClock.uptimeMillis() + 5000;
