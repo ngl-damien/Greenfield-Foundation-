@@ -266,3 +266,16 @@ If any required instruction is unreadable, stop. If a lease is active or stale w
 - Retry workflow [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) is IN_PROGRESS; no instrumentation or APK pass claimed yet.
 - Greenfield main rechecked unchanged at `a3af93c3d77300e418a844014c61de9c30c3c58a`. PR #6 remains a proposal. Worker B PR #12/state were read-only. Alpha-1 PR #16 remains superseded by merged #18; trust anchor NOT_ENROLLED; no key/trust action.
 - Next: inspect retry run through instrumentation and APK upload; preserve any failure and only claim verified test/artifact evidence from that exact head.
+
+
+### Run 10 closeout — 2026-12-28
+
+- Source repair PR [#15](https://github.com/ngl-damien/Greenfield-Foundation-/pull/15) remains draft/open/unmerged at head `30e92b32d421b8099523041a2afad91cb334739b`. Both unsupported Android `JSONObject.keySet()` calls were removed using the platform-supported `JSONObject.keys()` iterator; Unicode code-point sorting and shared golden vectors were preserved.
+- Exact-head run [52204233966](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204233966) passed SDK/AVD/KVM/emulator setup and main app Java compilation, then failed at Android test Java compilation before instrumentation. Retained log identified five inherited malformed Java string literals in the pre-existing canonicalizer tests. Those were corrected in commit `30e92b32d421b8099523041a2afad91cb334739b`.
+- Retry exact-head workflow [52204735648](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52204735648) was IN_PROGRESS at SDK installation at run closeout. Emulator, instrumentation, APK, checksum and upload are not yet verified. Local tests NOT RUN.
+- Immutable run record: `docs/operations/hourly-agents/run-records/worker-a/NGL-WA-2026-12-27-AUTO-20261228T0139Z-10.json`; correction addendum: `...-ADDENDUM-01.json` on Alpha-1 Worker A state branch. Canonical Alpha-1 Worker A state revision 34; lease released.
+- A temporary lease write to the duplicate Greenfield state mirror was immediately restored to its prior contents; Alpha-1 is the canonical Worker A state location.
+- PR #6 continuity remains a draft proposal, not mainline. PR #15 and parents #8/#7/#5 remain unmerged. Worker B PR #12 and state were not modified.
+- Alpha-1 PR #16 remains closed/unmerged and PR #18 merged; the historical self-signing allegation is superseded. Current trust anchor remains `NOT_ENROLLED`; live signed decision route remains fail-closed. No key/trust operation.
+- No merge, release, deployment, external publication, spending, credential/permission change, or protected action. Additional cash cost: $0.
+- **Next:** inspect exact-head workflow 52204735648, require full instrumentation pass, then inspect APK checksum and artifact upload; diagnose any new failure without weakening tests.
