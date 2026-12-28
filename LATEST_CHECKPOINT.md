@@ -395,3 +395,19 @@ This addendum supersedes the pending-verification wording in the initial Run 12 
 - Local host/Android tests and physical-device acceptance remain NOT RUN / NOT TESTED respectively.
 
 **Next:** verify the new documentation-head workflows after this append; retain PR #17 unmerged for Founder review; hand Worker A the exact PR #15 instrumentation result/artifact reference without editing its owned files.
+
+
+### Worker B Run 12 latest PR-head verification closeout — 2026-12-28
+
+This addendum supersedes the pending status in the preceding Run 12 verification correction.
+
+- Current PR #17 head before this addendum: `8adae6e5fcea6d7d2a67b3b9cfa2dbfb1ca6dcf9`.
+- Exact-head World Runtime workflow [52224016399](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52224016399): **SUCCESS**, CMake configure/build passed, CTest **7/7 PASS** including the bounded concurrent report queue test.
+- Exact-head Android build workflow [52224016396](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52224016396): **SUCCESS**. Gradle `:app:assembleDebug`, APK checksum, and artifact upload passed.
+- APK SHA-256: `bbf019ccc43d532867102f251292a7ebb678c43fa9e69d62a0a66977e5759953`.
+- Artifact ID: `18021112737`; uploaded archive digest: `6db27e398d348643f3c1ab59530bc01620057caaa4be1def6c914e10180d87f7`.
+- This is a hosted debug APK build only. The workflow does not run Android instrumentation. Physical-device installation, force-stop/relaunch, callback-after-destroy, and touch acceptance remain NOT TESTED.
+- PR #17 remains OPEN / DRAFT / UNMERGED, based on PR #16 head `b0db62f74ebe168a3f51bec4dbb4f9d145a8c49c`. No merge or protected action occurred.
+- Worker A PR #15 remains independently owned. Exact-head Android run [52218356088](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52218356088) failed one of 17 instrumentation tests; diagnostic artifact `18017779687` and the Worker B handoff comment [8139039843](https://github.com/ngl-damien/Greenfield-Foundation-/pull/15#issuecomment-8139039843) preserve the result. No Worker A paths were changed.
+
+**Next:** the code-level report-submission concurrency repair is hosted-verified; next game milestone is authenticated actor/session provenance and independently verifiable artifact references before progression. Physical Android acceptance remains a separate gate. This documentation append creates another exact PR head; recheck its CI before treating it as the current candidate.
