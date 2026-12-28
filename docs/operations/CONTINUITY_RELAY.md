@@ -661,3 +661,17 @@ Before the required sequential bootstrap completed in this automation turn, chan
 4. Continue physical-device acceptance separately. Worker A run ID `NGL-WA-2026-12-28-AUTO-20261228T223642Z-11`, state revision 74, lease active at relay append.
 
 No Worker B C++ or state files were modified. No merge, release, deployment, spending, external publication, credentials, trust, permissions, canonical game state, XP, evidence, or scheduler mutation. Additional cash cost: $0.
+
+
+### Run 11 exact-head Android acceptance result — 2026-12-28 22:50 UTC
+
+**PASS:** Greenfield PR #22 head `eed6e8d2e3b53b9f9a51d5609340bdb3ae901a6a`, workflow [52402029259](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52402029259) SUCCESS.
+
+- Helper suites: native symbolization 3/3; APK smoke helper 9/9; instrumentation runner 11/11; NGLPOS2 record validator 6/6.
+- Android route test `nativeWorldNavigationMovesAlongReachablePathsAndRejectsTeleport`: JUnit 1/1 PASS. It drove Guild Hall → Research Observatory → Guild Hall, tapped non-adjacent Moonshot Field and asserted byte-identical Guild Hall state, then moved vertically to Evidence Archive.
+- Exact captured Evidence Archive record (68 hex chars): `4e474c504f53320a65766964656e63655f617263686976650a66336136396263390a`; validator accepted location `evidence_archive`, checksum `f3a69bc9`. Baseline file SHA-256 `36b9cac018f325d075ab4965b9e320fd8a1d8f94411de9695fae3ab40371d1a3`.
+- Host force-stop: PASS, no target PID. Restart test: JUnit 1/1 PASS, exact bytes present before Activity launch and byte-identical after NativeActivity startup. Movement output SHA-256 `aa1d655471b5391a291924d89ab90abf56fa95d2ddc684951971b0490533c2d4`; restart output SHA-256 `9c283d2b952faba8e3b8b0baae2a8e47f293e5463ec0bb2569d390554b44f0f3`.
+- APK smoke: PASS, package `com.nogaslabs.greenfield.debug`, component `com.nogaslabs.greenfield.debug/com.nogaslabs.greenfield.ObjectiveEntryActivity`. APK SHA-256 `63103a5c164b4b9d69b5e3bec750e377a505c5e9a92222196cef1d5d98f83e7b`, artifact `18095156957`. Diagnostics artifact `18093119687`, ZIP SHA-256 `8d29453722e76f1f417fda36d2a75bc5fc038f9050efa4e0833e57b30fe23a40`.
+- Interpretation: emulator-backed route traversal, non-adjacent rejection, and Evidence Archive process-death persistence are verified on this exact head. Physical Moto G Play acceptance remains NOT TESTED. PR #22 remains open/draft/unmerged; Greenfield main unchanged.
+- Alpha-1: Issue #17 current-source reconciliation comment `8166823142`; PR #848 process-deviation quarantine comment `8166878939`. PR #848 remains open/draft/unmerged pending Founder review; no further Alpha-1 product edits. PR #16 historical allegation remains superseded by PR #18. Founder trust remains NOT_ENROLLED; live server signed decision route remains fail-closed.
+- Next: progress toward physical-device acceptance; then test real objective/report submission and durable inbox behavior without treating submission as adjudication, evidence, quest completion or XP. Keep Worker B source/state ownership intact. No merge, deployment, spending, key/trust/permission or scheduler change.
