@@ -319,9 +319,19 @@ def _enable_wal_with_bounded_lock_retry(connection: sqlite3.Connection) -> None:
                 # happens to contain the word "locked".
                 is_busy = (code & 0xFF) in busy_codes
             else:
-                # Older runtimes may omit sqlite_errorcode; retain the narrow
-                # message fallback only when no structured code is available.
-                is_busy = "locked" in str(exc).lower()
+                # Older runtimes may omit sqlite_errorcode. Match only
+                # SQLite's known lock diagnostics; substring matching would
+                # also retry messages such as "database is not locked".
+                message = str(exc).strip().lower()
+                lock_messages = (
+                    "database is locked",
+                    "database table is locked",
+                    "database schema is locked",
+                )
+                is_busy = any(
+                    message == prefix or message.startswith(prefix + ": ")
+                    for prefix in lock_messages
+                )
             remaining = deadline - time.monotonic()
             if not is_busy or remaining <= 0:
                 raise
