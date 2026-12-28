@@ -1,4 +1,4 @@
-name: Android build
+name: Android build and native launch acceptance
 on:
   push:
     branches: [main, "work/**"]
@@ -9,8 +9,9 @@ permissions:
   contents: read
 
 jobs:
-  debug-apk:
+  android-instrumentation:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -28,13 +29,126 @@ jobs:
         with:
           accept-android-sdk-licenses: true
           packages: platform-tools
-      - name: Install Android NDK and CMake
-        run: sdkmanager "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0"
+      - name: Configure Android virtual-device directories
+        run: |
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.android/avd"
+      - name: Install Android NDK, CMake, and emulator
+        run: sdkmanager "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+      - name: Create Android test emulator
+        run: |
+          echo "no" | avdmanager create avd --force --name ngl-ci --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          avdmanager list avd
+          "$ANDROID_HOME/emulator/emulator" -list-avds | tee /tmp/ngl-avds.txt
+          grep -Fx "ngl-ci" /tmp/ngl-avds.txt
+      - name: Enable KVM access for the ephemeral runner
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::The x86_64 Android emulator requires /dev/kvm, but this runner does not expose it."
+            exit 1
+          fi
+          sudo chown "$(id -un)" /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::The runner still cannot read and write /dev/kvm after the ownership adjustment."
+            ls -l /dev/kvm
+            exit 1
+          fi
+          ls -l /dev/kvm
+      - name: Start Android test emulator
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd ngl-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > /tmp/ngl-emulator.log 2>&1 &
+          timeout 120 adb wait-for-device || { cat /tmp/ngl-emulator.log; exit 1; }
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done' || { cat /tmp/ngl-emulator.log; adb devices -l; exit 1; }
+          adb shell input keyevent 82
+      - name: Run native world launch and lifecycle instrumentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_gradle_with_maven_429_retry() {
+            local task="$1"
+            local attempt=1
+            local max_attempts=3
+            while true; do
+              local log="/tmp/gradle-$attempt.log"
+              set +e
+              gradle --no-daemon "$task" 2>&1 | tee "$log"
+              local status=$?
+              set -e
+              if [ "$status" -eq 0 ]; then
+                return 0
+              fi
+              if [ "$attempt" -ge "$max_attempts" ] || ! grep -Eqi 'Could not GET .*status code 429|Received status code 429 from server: Too Many Requests' "$log"; then
+                echo "::error::Gradle task $task failed without a retryable Maven Central HTTP 429 (or exhausted retries)."
+                return "$status"
+              fi
+              local delay=$((attempt * 20))
+              echo "::warning::Maven Central returned HTTP 429 while resolving dependencies for $task; retrying in $delay seconds (attempt $((attempt + 1))/$max_attempts)."
+              sleep "$delay"
+              attempt=$((attempt + 1))
+            done
+          }
+          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest
+      - name: Capture Android instrumentation diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p android-test-diagnostics
+          adb logcat -d -v threadtime > android-test-diagnostics/logcat.txt 2>&1 || true
+          grep -E 'AndroidRuntime|FATAL EXCEPTION|Fatal signal|libc|com\.nogaslabs\.greenfield|NGL-WORLD' android-test-diagnostics/logcat.txt > android-test-diagnostics/logcat-filtered.txt || true
+          if [ -f /tmp/ngl-emulator.log ]; then
+            cp /tmp/ngl-emulator.log android-test-diagnostics/emulator.log
+          fi
+          if [ -d app/build/reports/androidTests ]; then
+            mkdir -p android-test-diagnostics/reports
+            cp -R app/build/reports/androidTests/. android-test-diagnostics/reports/
+          fi
+          if [ -d app/build/outputs/androidTest-results ]; then
+            mkdir -p android-test-diagnostics/results
+            cp -R app/build/outputs/androidTest-results/. android-test-diagnostics/results/
+          fi
+          if [ -d app/build/intermediates/cxx ]; then
+            device_abi="$(adb shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r\n' || true)"
+            device_abilist="$(adb shell getprop ro.product.cpu.abilist 2>/dev/null | tr -d '\r\n' || true)"
+            if [ -z "$device_abi" ]; then device_abi=UNKNOWN; fi
+            if [ -z "$device_abilist" ]; then device_abilist=UNKNOWN; fi
+            printf 'Device primary ABI: %s\nDevice supported ABI list: %s\n' "$device_abi" "$device_abilist" > android-test-diagnostics/native-symbolization.txt
+            if [[ "$device_abi" =~ ^[A-Za-z0-9_-]+$ ]]; then
+              while IFS= read -r -d '' symbol; do
+                cp --parents "$symbol" android-test-diagnostics/
+                printf '\n## %s\n' "$symbol" >> android-test-diagnostics/native-symbolization.txt
+                "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -n "$symbol" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
+                grep -Eo 'pc [0-9a-f]+' android-test-diagnostics/logcat-filtered.txt | awk '{print "0x"$2}' | sort -u |
+                  while read -r address; do
+                    printf '%s ' "$address" >> android-test-diagnostics/native-symbolization.txt
+                    "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line" -C -f -i -e "$symbol" "$address" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
+                  done
+              done < <(find app/build/intermediates/cxx -type f -path "*/obj/$device_abi/libngl_native.so" -print0)
+            else
+              printf 'Device primary ABI unavailable or malformed; symbolization skipped to avoid cross-ABI false mappings.\n' >> android-test-diagnostics/native-symbolization.txt
+            fi
+          fi
+      - name: Upload Android instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: greenfield-native-world-instrumentation-diagnostics
+          path: android-test-diagnostics/
+          if-no-files-found: warn
       - name: Assemble debug APK
+        if: always()
         run: gradle --no-daemon :app:assembleDebug
       - name: Record APK checksum
-        run: sha256sum app/build/outputs/apk/debug/app-debug.apk | tee app-debug.apk.sha256
+        if: always()
+        run: |
+          if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
+            sha256sum app/build/outputs/apk/debug/app-debug.apk | tee app-debug.apk.sha256
+          else
+            echo "APK not produced" > app-debug.apk.sha256
+            exit 1
+          fi
       - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: greenfield-debug-apk
