@@ -1,0 +1,29 @@
+name: World runtime tests
+
+on:
+  push:
+    branches: [main, "feat/**", "work/**"]
+    paths:
+      - "world/**"
+      - ".github/workflows/world-runtime.yml"
+  pull_request:
+    paths:
+      - "world/**"
+      - ".github/workflows/world-runtime.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  world-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure CMake
+        run: cmake -S world -B build/world -DCMAKE_BUILD_TYPE=Release
+      - name: Build runtime and tests
+        run: cmake --build build/world --parallel
+      - name: Run runtime tests
+        run: ctest --test-dir build/world --output-on-failure
