@@ -5,11 +5,11 @@
   "task_id": "6ac6c77de7ac81918e446a49ea330eb6",
   "task_title": "NGL Repository Stutter-Step Loop",
   "role": "Institutional continuity, repository reliability, governance and cross-cutting blockers",
-  "state_revision": 8,
+  "state_revision": 9,
   "state_branch": "state/greenfield-transition-worker-a",
-  "transition_status": "ICRH_WAL_RETRY_CLASSIFIER_HARDENED; PR13_EXACT_HEAD_42_OF_42_PASS; HANDOFF",
+  "transition_status": "PR15_DIAGNOSTICS_SHELL_REPAIRED; NATIVE_SIGSEGV_SYMBOLICATED_TO_WORKER_B_MAIN_CPP; EXACT_HEAD_ANDROID_RERUN_PENDING",
   "phase": "HANDOFF",
-  "observed_on": "2026-12-27",
+  "observed_on": "2026-12-28",
   "source_repository": {
     "full_name": "ngl-damien/No-Gas-Labs-Alpha-1",
     "role": "BOOTSTRAP_AND_TRANSITION_CONTROL_PLANE_ONLY"
@@ -19,55 +19,60 @@
     "default_branch": "main",
     "root_agents_path": "AGENTS.md",
     "root_agents_status": "PRESENT_ON_MAIN; READ_IN_FULL",
-    "target_protocol_status": "ALPHA1_SEQUENTIAL_BOOTSTRAP_COMPLETE; GREENFIELD_README_ARCHITECTURE_IMPLEMENTATION_PLAN_ICRH_PROTOCOL_READ; CHECKPOINT_RELAY_PROPOSAL_READ",
-    "source_inspection": "PR3_PR9_ICRH_RETRY_AND_CONCURRENCY; PR5_PR8_ANDROID_BLOCKER; PR12_WORKER_B_EXACT_HEAD; PR6_CONTINUITY; ALPHA1_PR16_PR18_AUTHORITY_RECHECK",
+    "target_protocol_status": "ALPHA1_SEQUENTIAL_BOOTSTRAP_COMPLETE; GREENFIELD_AGENTS_READ_FIRST; README_ARCHITECTURE_IMPLEMENTATION_PLAN_READ; PR6_CHECKPOINT_AND_RELAY_READ",
+    "source_inspection": "PR15_ANDROID_DIAGNOSTICS_AND_WORKFLOW; PR16_WORKER_B_OBJECTIVE_REPORT; PR17_WORKER_B_NATIVE_MAIN_CPP; PR12_WORKER_B_WORLD; ALPHA1_PR16_PR18_AUTHORIZATION_RECHECK",
     "last_verified_head": "a3af93c3d77300e418a844014c61de9c30c3c58a",
-    "work_branch": "test/icrh-wal-retry-boundaries-20261227-run06",
-    "work_pr": 13,
-    "work_head": "38e5c9c6017b3eecddb0661d02c7fbeef7c33652",
-    "work_pr_status": "OPEN_DRAFT_UNMERGED; EXACT_HEAD_HOSTED_CI_42_OF_42_PASS",
-    "work_base_branch": "test/icrh-concurrent-first-open-20261227-run03",
-    "work_base_head": "69a6818a59df1a0e52eed73de9cded2028187ef3"
+    "work_branch": "fix/android-json-object-keys-compat-20261228-run10",
+    "work_pr": 15,
+    "work_head": "5d2ce8b38086bc644798388e483eac1c94dfa81c",
+    "work_pr_status": "OPEN_DRAFT_UNMERGED; DIAGNOSTICS_SHELL_REPAIRED; EXACT_HEAD_ANDROID_RUN_52226720762_IN_PROGRESS",
+    "work_base_branch": "fix/android-ci-maven-429-retry-20261227-run02",
+    "work_base_head": "58c7a427396d8e3ec65a99f4c28f6e6970c59836"
   },
   "scheduler_observation": {
     "recurrence": "HOURLY",
     "enabled": true,
     "status": "ACTIVE_CURRENT_SCHEDULED_RUN",
-    "current_run_id": "NGL-WA-2026-12-27-AUTO-RUN06-2145Z",
+    "current_run_id": "NGL-WA-2026-12-27-AUTO-20261228T0445Z-13",
     "prompt_modified": false,
-    "schedule_modified": false
+    "schedule_modified": false,
+    "observed_on": "2026-12-28"
   },
   "lease": {
-    "status": "CLAIMED",
-    "run_id": "NGL-WA-2026-12-27-AUTO-20261228T0445Z-13",
-    "claimed_at": "2026-12-28T04:45:00Z",
-    "expires_at": "2026-12-28T05:40:00Z",
-    "note": "Claimed after initial read-only inspection and first CI repair; this late claim is disclosed in the immutable run record."
+    "status": "NONE",
+    "run_id": null,
+    "claimed_at": null,
+    "expires_at": null,
+    "released_at": "2026-12-28T04:51:00Z",
+    "note": "Lease was claimed after the first diagnostics repair; this process deviation is preserved in the immutable run record."
   },
   "last_run": {
-    "run_id": "NGL-WA-2026-12-27-AUTO-RUN06-2145Z",
-    "status": "COMPLETED_WITH_SOURCE_FIX_AND_EXACT_HEAD_42_OF_42_PASS; PR5_OWNER_BLOCKER_REMAINS",
-    "completed_at": "2026-12-27T21:48:00Z",
-    "result": "PR13_ADDED_WAL_RETRY_BOUNDARY_TESTS_AND_FIXED_NONBUSY_SQLITE_ERROR_CODE_OVERRIDE; EXACT_HEAD_42_OF_42_PASS; WORKER_B_PR12_HOST_AND_ANDROID_BUILDS_VERIFIED; PR5_ANDROID_COMPILE_OWNER_UNKNOWN",
+    "run_id": "NGL-WA-2026-12-27-AUTO-20261228T0445Z-13",
+    "status": "COMPLETED_WITH_NATIVE_CRASH_SYMBOLICATED_AND_DIAGNOSTICS_WORKFLOW_REPAIRED; EXACT_HEAD_ANDROID_RERUN_PENDING",
+    "completed_at": "2026-12-28T04:51:00Z",
+    "result": "Downloaded PR15 diagnostics artifact 18017779687; x86_64 SIGSEGV at Surface::rect main.cpp:65, called by draw main.cpp:121. Fixed unmatched diagnostics shell fi, corrected nested guard/loop, local bash -n passed. Exact-head Android workflow 52226720762 still in progress. Cross-worker handoff to Worker B PR17; no main.cpp edits.",
     "verification": {
-      "pr13_head": "38e5c9c6017b3eecddb0661d02c7fbeef7c33652",
-      "workflow": 52176190995,
-      "tests": "42/42 PASS",
-      "local_tests": "NOT_RUN"
+      "pr15_head": "5d2ce8b38086bc644798388e483eac1c94dfa81c",
+      "failed_run": 52218356088,
+      "diagnostics_artifact": 18017779687,
+      "artifact_sha256": "a26dd02205374651732faa0f93f2f85aab3a1da691e513c4707f648318834795",
+      "current_workflow": 52226720762,
+      "current_workflow_status": "IN_PROGRESS",
+      "local_shell_syntax": "PASS_BASH_N_ON_RECONSTRUCTED_FINAL_DIAGNOSTICS_SCRIPT",
+      "local_android_tests": "NOT_RUN",
+      "physical_device": "NOT_TESTED"
     },
-    "process_deviation": "Worker A state branch was read at revision 7 with lease NONE; lease was not claimed before source/test commits. No competing lease was observed. Disclosed in run record; no lease remains held.",
-    "next_action": "Confirm PR5 source owner. If Worker A is explicitly confirmed, fix Android JSONObject.keys() compatibility while preserving Unicode-scalar ordering/golden vectors and rerun exact-head instrumentation; otherwise do not touch PR5."
+    "process_deviation": "Worker A lease claimed after first diagnostics repair; no competing lease observed; disclosed in run record."
   },
-  "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/2026-12-27-run-006.md",
-  "last_checkpoint": "docs/operations/hourly-agents/LATEST_CHECKPOINT.md",
-  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/13",
+  "last_run_record": "docs/operations/hourly-agents/run-records/worker-a/NGL-WA-2026-12-27-AUTO-20261228T0445Z-13.json",
+  "last_checkpoint": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/6",
+  "last_handoff": "https://github.com/ngl-damien/Greenfield-Foundation-/pull/17#issuecomment-8139439477",
   "blockers": [
-    "PR5_ANDROID_JAVA_COMPILATION: Android org.json.JSONObject.keySet() unavailable at IcrhStore.java lines 455 and 491; instrumentation and APK steps skipped on the last inspected exact-head run.",
-    "PR5_ACTIVE_SOURCE_OWNER_NOT_ESTABLISHED; no app source/workflow edits until ownership is confirmed.",
-    "PR6 Greenfield project checkpoint/relay remain OPEN/DRAFT/UNMERGED; mainline continuity not established.",
-    "PR9 and PR13 ICRH retry/concurrency improvements remain OPEN/DRAFT/UNMERGED; no merge authorized.",
-    "NO_PHYSICAL_DEVICE_INSTALL_LAUNCH_OR_FOUNDER_ACCEPTANCE.",
-    "FOUNDER_TRUST_ANCHOR_NOT_ENROLLED; live signed decision route remains not integrated and fail-closed; Founder-controlled custody/proof/authorization required."
+    "PR15_ANDROID_NATIVE_RENDERER_SIGSEGV: exact artifact maps x86_64 fault to Surface::rect in main.cpp:65; Worker B owns this file through PR17; root cause remains unknown pending buffer metadata and repair.",
+    "PR15_EXACT_HEAD_ANDROID_VERIFICATION_PENDING: run 52226720762 in progress after diagnostics shell repair; no instrumentation pass or APK claimed.",
+    "PR6_GREENFIELD_CHECKPOINT_AND_RELAY_REMAIN_DRAFT_OPEN_UNMERGED; continuity is proposed, not mainline.",
+    "NO_PHYSICAL_ANDROID_INSTALLATION_OR_FOUNDER_ACCEPTANCE.",
+    "FOUNDER_TRUST_ANCHOR_NOT_ENROLLED; live signed decision route remains fail-closed and explicitly NOT_INTEGRATED; Founder-controlled custody/proof/authorization required."
   ],
-  "next_action": "Confirm PR5 source ownership; if Worker A is explicitly confirmed, apply Android-compatible JSONObject.keys() enumeration preserving Unicode-scalar order and golden vectors, then rerun exact-head instrumentation. Otherwise preserve the diagnostic handoff."
+  "next_action": "Inspect exact-head Android workflow 52226720762 and its diagnostics artifact. Worker B should repair the native surface access failure on PR17's owned main.cpp after confirming ANativeWindow_Buffer metadata; Worker A should continue only PR15 Java/test/workflow paths and rerun instrumentation after the C++ fix is integrated."
 }
