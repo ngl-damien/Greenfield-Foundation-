@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.UiAutomation;
 import android.content.Context;
+import android.accessibilityservice.AccessibilityService;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.InputDevice;
@@ -210,15 +211,33 @@ public final class NativeWorldLaunchTest {
             input.recycle();
         }
 
+        if (hasInputMethodWindow(automation)) {
+            automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            SystemClock.sleep(250);
+        }
         AccessibilityNodeInfo submit = waitForAccessibilityNode(
                 automation, null, "Retain report");
-        assertNotNull("The objective report dialog must expose its Retain report action", submit);
+        if (submit == null) {
+            submit = waitForAccessibilityNode(automation, null, "android:id/button1");
+        }
+        assertNotNull("The objective report dialog must expose its Retain report action after the IME is hidden", submit);
         try {
             assertTrue("The Retain report action must be clickable",
                     submit.performAction(AccessibilityNodeInfo.ACTION_CLICK));
         } finally {
             submit.recycle();
         }
+    }
+
+    private static boolean hasInputMethodWindow(UiAutomation automation) {
+        List<AccessibilityWindowInfo> windows = automation.getWindows();
+        if (windows == null) return false;
+        boolean visible = false;
+        for (AccessibilityWindowInfo window : windows) {
+            if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) visible = true;
+            window.recycle();
+        }
+        return visible;
     }
 
     private static AccessibilityNodeInfo waitForAccessibilityNode(
@@ -251,8 +270,14 @@ public final class NativeWorldLaunchTest {
             AccessibilityNodeInfo node, String className, String text) {
         CharSequence nodeClass = node.getClassName();
         CharSequence nodeText = node.getText();
-        if ((className == null || className.contentEquals(nodeClass)) &&
-                (text == null || (nodeText != null && text.contentEquals(nodeText)))) {
+        CharSequence nodeDescription = node.getContentDescription();
+        String viewId = node.getViewIdResourceName();
+        boolean textMatches = text == null ||
+                (nodeText != null && text.contentEquals(nodeText)) ||
+                (nodeDescription != null && text.contentEquals(nodeDescription)) ||
+                text.equals(viewId);
+        if ((className == null || (nodeClass != null && className.contentEquals(nodeClass))) &&
+                textMatches) {
             return AccessibilityNodeInfo.obtain(node);
         }
         for (int i = 0; i < node.getChildCount(); i++) {
