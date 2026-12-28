@@ -120,6 +120,7 @@ struct ObjectiveHitbox {
 };
 
 struct AppState {
+    jlong state_handle = 0;
     ObjectiveReportQueue pending_reports;
     std::atomic<bool> submission_queue_full{false};
     android_app* app = nullptr;
@@ -139,7 +140,9 @@ struct AppState {
 };
 
 std::mutex g_active_state_mutex;
+std::atomic<jlong> g_next_state_handle{1};
 AppState* g_active_state = nullptr;
+jlong g_active_state_handle = 0;
 
 int ui_scale(int width, int height) {
     return std::max(1, std::min(width / 360, height / 640));
@@ -671,8 +674,7 @@ bool request_objective_entry(android_app* app, AppState* state,
         jstring criteria = env->NewStringUTF(hitbox.acceptance_criteria.c_str());
         if (quest && objective && title && criteria) {
             env->CallVoidMethod(app->activity->clazz, method,
-                static_cast<jlong>(reinterpret_cast<std::uintptr_t>(state)),
-                quest, objective, title, criteria);
+                state->state_handle, quest, objective, title, criteria);
             success = !env->ExceptionCheck();
         }
         if (env->ExceptionCheck()) env->ExceptionClear();
@@ -890,8 +892,8 @@ Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport
     const std::string content = java_string_to_utf8(env, report);
     std::lock_guard<std::mutex> lock(g_active_state_mutex);
     auto* state = g_active_state;
-    if (!state || state_handle != static_cast<jlong>(
-            reinterpret_cast<std::uintptr_t>(state))) return;
+    if (!state || state_handle == 0 ||
+        state_handle != g_active_state_handle) return;
 
     const bool queued = state->pending_reports.enqueue(
         PendingObjectiveReport{quest, objective, content});
@@ -909,6 +911,11 @@ void android_main(android_app* app) {
     }
     AppState state;
     state.app = app;
+    state.state_handle = g_next_state_handle.fetch_add(1, std::memory_order_relaxed);
+    if (state.state_handle == 0) {
+        LOGI("Native report callback handle exhausted");
+        return;
+    }
     state.pack = std::move(*pack);
     state.locations = state.pack.world.locations();
     std::string spawn_location = "guild_hall";
@@ -946,6 +953,7 @@ void android_main(android_app* app) {
     {
         std::lock_guard<std::mutex> lock(g_active_state_mutex);
         g_active_state = &state;
+        g_active_state_handle = state.state_handle;
     }
     app->userData = &state;
     app->onInputEvent = handle_input;
@@ -966,7 +974,10 @@ void android_main(android_app* app) {
     }
     {
         std::lock_guard<std::mutex> lock(g_active_state_mutex);
-        if (g_active_state == &state) g_active_state = nullptr;
+        if (g_active_state == &state) {
+            g_active_state = nullptr;
+            g_active_state_handle = 0;
+        }
     }
     app->userData = nullptr;
 }
