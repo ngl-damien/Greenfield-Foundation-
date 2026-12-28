@@ -1,6 +1,8 @@
 #include "ngl/world_submission_inbox.hpp"
 
 #include <cstdio>
+#include <algorithm>
+#include <vector>
 #include <cstdlib>
 #include <fstream>
 #include <stdexcept>
@@ -34,7 +36,90 @@ static PendingObjectiveReport report(std::string id, std::string content) {
             std::move(content), "2026-12-28T07:00:00Z"};
 }
 
+class CountingWorldHistoryStore final : public WorldHistoryStore {
+public:
+    mutable std::size_t read_calls = 0U;
+    std::size_t append_calls = 0U;
+    std::vector<WorldHistoryEvent> records;
+
+    WorldHistoryReadResult read_all() const override {
+        ++read_calls;
+        WorldHistoryReadResult result;
+        result.status = WorldHistoryStoreStatus::ok;
+        result.records = records;
+        return result;
+    }
+
+    WorldHistoryStoreAppendStatus append(const WorldHistoryEvent& event) override {
+        ++append_calls;
+        const auto found = std::find_if(records.begin(), records.end(),
+            [&](const WorldHistoryEvent& prior) { return prior.event_id == event.event_id; });
+        if (found != records.end()) {
+            const bool identical =
+                found->actor_id == event.actor_id &&
+                found->subject_id == event.subject_id &&
+                found->kind == event.kind &&
+                found->summary == event.summary &&
+                found->related_event_ids == event.related_event_ids &&
+                found->evidence_refs == event.evidence_refs &&
+                found->declared_at == event.declared_at &&
+                found->declared_provenance == event.declared_provenance;
+            return identical ? WorldHistoryStoreAppendStatus::replayed
+                              : WorldHistoryStoreAppendStatus::event_id_conflict;
+        }
+        records.push_back(event);
+        return WorldHistoryStoreAppendStatus::appended;
+    }
+};
+
+static void test_reuses_validated_journal_snapshot() {
+    CountingWorldHistoryStore store;
+    DurableObjectiveReportInbox inbox(&store);
+    const auto original = report("counted-001", "One durable report.");
+
+    require(inbox.enqueue(original) == ObjectiveReportInboxStatus::accepted,
+            "counted store accepts a first report");
+    require(store.read_calls == 1U && store.append_calls == 1U,
+            "enqueue performs one inbox snapshot read before its append");
+
+    store.read_calls = 0U;
+    store.append_calls = 0U;
+    require(inbox.enqueue(original) == ObjectiveReportInboxStatus::replayed,
+            "counted store recognizes an exact retry");
+    require(store.read_calls == 1U && store.append_calls == 0U,
+            "exact retry reuses the one validated snapshot");
+
+    store.read_calls = 0U;
+    store.append_calls = 0U;
+    auto changed = original;
+    changed.content = "Changed content under the same event ID.";
+    require(inbox.enqueue(changed) == ObjectiveReportInboxStatus::event_id_conflict,
+            "counted store rejects changed content under the same ID");
+    require(store.read_calls == 1U && store.append_calls == 0U,
+            "event conflict is decided from the same validated snapshot");
+
+    store.read_calls = 0U;
+    store.append_calls = 0U;
+    require(inbox.acknowledge(original.event_id, "2026-12-28T07:01:00Z") ==
+                ObjectiveReportInboxStatus::accepted,
+            "counted store records an acknowledgement");
+    require(store.read_calls == 1U && store.append_calls == 1U,
+            "acknowledgement uses one snapshot read before append");
+
+    store.read_calls = 0U;
+    store.append_calls = 0U;
+    PendingObjectiveReport restored;
+    bool found = false;
+    require(inbox.peek_front(restored, found) == WorldHistoryStoreStatus::ok && !found,
+            "acknowledged report is no longer pending");
+    require(store.read_calls == 1U && store.append_calls == 0U,
+            "peek performs one journal snapshot read");
+}
+
+
 int main() {
+    test_reuses_validated_journal_snapshot();
+
     const auto path = temporary_path();
     const auto original = report("report-001", "A falsifiable hypothesis with a measurable outcome.");
 
