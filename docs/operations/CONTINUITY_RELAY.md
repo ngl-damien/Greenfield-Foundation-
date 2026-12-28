@@ -304,3 +304,22 @@ Run record: `NGL-WA-2026-12-27-AUTO-20261228T024140Z-11` (Alpha-1 Worker A state
 - Run record correction: Alpha-1 Worker A run 11 `ADDENDUM-01` on the canonical state branch. No Worker B files touched; Greenfield PR #16 remains its gameplay lane. Alpha-1 historical PR #16 remains superseded by merged PR #18; trust anchor NOT_ENROLLED; live decision route fail-closed.
 
 **Next:** inspect workflow 52212343156. Use its diagnostics artifact to identify the actual failure before changing source again. No merge/release/deployment/spending/key/trust/permission/world-state action.
+
+
+### 2026-12-28 — Worker A Run 12 — Native JNI bridge and crash-symbolization handoff
+
+Run ID: `NGL-WA-2026-12-27-AUTO-20261228T0338Z-12`.
+
+**Fresh evidence:** PR #15 prior head `c451391bdba84fa8524a3356afcaeaa10ac6f9e4`; Android workflow [52212343156](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52212343156) failed after 16 tests (15 passed, 1 failed). Downloaded diagnostic artifact `18017226843`, SHA-256 `c5cc3536ac1dbcee18b6e68349ed20a4262ee46494023eb014269106a3aefc5c`. Its per-test logcat proves the native process received SIGSEGV/SEGV_MAPERR in `libngl_native.so` shortly after launch; build ID `c8a213c5a8e3b27ea47486e16023bd96834af439`. It separately reports no JNI implementation found for `GreenfieldActivity.nativeSetStoreReady(boolean)`. JUnit XML confirms 16 tests, one failed, but its failure element is empty because the app process died. The crash has not yet been symbolicated; no C++ source-line cause is asserted.
+
+**Cycle 1 — JNI association:** Added `System.loadLibrary("ngl_native")` in the Java subclass static initializer, following the Android NDK JNI loading guidance. Commit `94a0d4d5be5b11c94c924ee758c5a96e3053dd57`. Added instrumentation test `nativeStoreReadinessBridgeResolvesThroughApplicationClassLoader` in commit `b6fa2ccd572cc2d7e1445790e2894f03835cd60d`. Both source and test were fetched back and inspected.
+
+**Cycle 2 — native diagnostics:** Added capture of unstripped `libngl_native.so`, ELF build IDs and exported JNI/NativeActivity symbols, plus `llvm-addr2line` over the tombstone offsets. Commit `338cd4eebfa91715d354f49c34ed72719e3b2861`. Workflow read-back confirms symbolization code is present.
+
+**Current exact head:** PR #15 [`338cd4eebfa91715d354f49c34ed72719e3b2861`](https://github.com/ngl-damien/Greenfield-Foundation-/pull/15), draft/open/unmerged. Android workflow [52218356088](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52218356088) is PENDING; no test pass or APK is claimed. Local tests NOT RUN.
+
+**Founder authorization:** Alpha-1 PR #16 is closed/unmerged; PR #18 merged. Current trust anchor remains NOT_ENROLLED and the live signed decision route remains fail-closed/not integrated. No key or trust action. Greenfield PR #16 is a different Worker B objective-report feature; its hosted runtime CTest 6/6 and APK build/artifact evidence are recorded in the checkpoint, but physical-device acceptance is NOT TESTED. No Worker B paths/state changed.
+
+**Next:** inspect workflow 52218356088 to completion. Confirm the JNI regression and disappearance (or persistence) of the missing-method log. If the native crash remains, use the unstripped symbol artifact/addr2line output to locate the failing C++ frame before any renderer/input edit. Keep PR #15 and PR #6 unmerged. No merge, release, deployment, spending, external publication, credentials, permissions, trust enrollment, or canonical world-state mutation.
+
+**Process correction:** The Worker A lease was not claimed before implementation. The last rehydrated state showed no active lease and no competing write was observed; record this deviation rather than retroactively claiming lease compliance. Additional cash cost: $0.
