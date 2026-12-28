@@ -379,3 +379,19 @@ The objective-report JNI callback ran on the Java UI thread and directly mutated
 
 ### Next action
 Open a draft child PR, inspect exact-head World Runtime and Android workflows through terminal status, repair any attributable build/test failure without weakening assertions, and keep the candidate unmerged for Founder review.
+
+
+### Worker B Run 12 exact-head verification correction — 2026-12-28
+
+This addendum supersedes the pending-verification wording in the initial Run 12 entry; it does not rewrite the original entry.
+
+- Source/test head `e71c6c3875ef766bb83249c31210e8493fba03f3` is the current implementation head before this documentation append.
+- World Runtime workflow [52223781246](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52223781246) completed **SUCCESS**. CMake configure and C++ build passed; CTest reported **7/7 passed**, including `world_submission_queue_tests` (FIFO, empty drain, capacity bound, overflow rejection, eight concurrent producers, and no lost/duplicated accepted reports).
+- Android build workflow [52223781247](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52223781247) completed **SUCCESS**. Gradle `:app:assembleDebug` passed; APK SHA-256: `ae71462535c199baa87a4801da11e8ea53e975e945d81578ba9777eec745834f`. Artifact ID: `18020923587`; archive digest: `1e107b9e3dd533199337d105457f2a401f9c8a06f35e1774693ae5c0023918e2`.
+- This Android workflow is an APK build, not an instrumentation or physical-device acceptance run. No install, force-stop, activity-destruction callback, or device interaction was tested.
+- PR #17 remains draft/open/unmerged, parented to PR #16. The new documentation commit will create a new PR head; do not transfer the above code-head test results as exact-head evidence for the documentation child until the new head's CI completes.
+- Worker A PR #15 exact head `338cd4eebfa91715d354f49c34ed72719e3b2861` Android workflow [52218356088](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52218356088) completed **FAILURE** after 17/17 instrumentation tests; 16 passed, and `nativeWorkspaceCardTapPersistsThroughJniBridge` failed. The runner reports instrumentation process crash. Diagnostic artifact `18017779687` was uploaded. Worker A retains ownership; this run did not edit PR #15 paths.
+- Alpha-1 remains steering/control-plane only. PR #842 remains open/draft/unmerged at `42fd87bbcb317eadadbae2c1e05c99f47b99ad85`; its Browser, Quest Board and Android acceptance failures remain recorded in the current mainline steering lane.
+- Local host/Android tests and physical-device acceptance remain NOT RUN / NOT TESTED respectively.
+
+**Next:** verify the new documentation-head workflows after this append; retain PR #17 unmerged for Founder review; hand Worker A the exact PR #15 instrumentation result/artifact reference without editing its owned files.
