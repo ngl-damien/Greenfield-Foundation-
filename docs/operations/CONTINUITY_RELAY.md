@@ -889,3 +889,9 @@ Poll 52513232026 to terminal status. Inspect the exact report JUnit XML and all 
 - Movement then failed at test line 111 because the inbox journal was absent. The report stage used Gradle `connectedDebugAndroidTest`, which uninstalls target/test packages after its run and thereby removed app data before the next helper reinstalled the package.
 - Corrected workflow on head `2e181b9b1b2af81248240c2afff44ee7fe62ad76` runs report acceptance through the direct instrumentation helper after initial APK build; movement/restart use `adb install -r` to preserve the report journals.
 - Exact-head workflow `52513584839` is currently in progress; helper tests passed and emulator booted. No new report/movement/restart pass yet.
+
+
+### Run 12 latest CI observation — 2026-12-29
+- Superseded workflow `52513232026` is terminal FAILURE on head `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3`. Artifact `18140019306` proves report-specific JUnit `tests=1 failures=0 errors=0 skipped=0`; movement then failed at line 111 because Gradle's package uninstall removed the inbox journal.
+- Corrected head `2e181b9b1b2af81248240c2afff44ee7fe62ad76`, workflow `52513584839`, remains IN_PROGRESS at combined instrumentation. Helper suites, build toolchain, emulator creation, KVM and emulator startup passed. Direct report test, movement, restart, APK smoke/checksum/artifacts remain pending.
+- Do not treat the report-stage pass on the superseded head as verification of the corrected direct-runner workflow.
