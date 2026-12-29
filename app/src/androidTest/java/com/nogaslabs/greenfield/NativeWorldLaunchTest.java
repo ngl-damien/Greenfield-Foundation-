@@ -246,6 +246,8 @@ public final class NativeWorldLaunchTest {
                 retainedInput);
         try {
             assertNotNull("The report field must expose its validation error", retainedInput.getError());
+            assertEquals("The report field must explain how to correct blank input",
+                    "Enter the work you actually performed.", retainedInput.getError().toString());
         } finally {
             retainedInput.recycle();
         }
