@@ -755,3 +755,14 @@ Correction in PR #23: static `System.loadLibrary("ngl_native")` in `ObjectiveEnt
 **Status:** committed, read-back verified, hosted exact-head verification pending. Do not claim report submission succeeded until the workflow passes and the inbox/Chronicle/restart assertions are observed. Preserve local-device-session attribution, unknown provenance, and no XP/adjudication/completion. PR #23 and #22 remain draft/open/unmerged.
 
 **Next:** poll workflows for the exact commit; inspect diagnostics if failed; if passed, capture complete report → pending inbox → acknowledgement → Chronicle proposal → restart/no-duplicate evidence. Physical-device acceptance remains outstanding.
+
+
+### Run 13 closeout — JNI loading correction and public API cross-check
+
+The implementation uses the documented Android NDK pattern: load the library containing a Java-declared native method using `System.loadLibrary` from that class's static initializer. The native symbol itself was confirmed present in the workflow-built shared object. Public guidance: https://developer.android.com/ndk/guides/jni-tips.
+
+- PR #23 head: `0273cabb2cfa476f224958d04c26b29c2c4e66a5`.
+- Source blob read-back: `b544b82153fd4cac859d6043c12febc04a0eda5c`.
+- New exact-head workflow lookup returned no records at the last poll. Do not transfer the failed run 52412738142 result or its parent success to this new head.
+- This correction supersedes the earlier “test-only failure / no production defect established” interpretation: the diagnostics now establish a production Java↔JNI loader integration defect.
+- Next run must retrieve fresh PR checks and inspect the exact-head report-submission journey. The PR remains open/draft/unmerged.
