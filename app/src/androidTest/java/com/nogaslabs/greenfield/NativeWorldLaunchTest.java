@@ -302,7 +302,7 @@ public final class NativeWorldLaunchTest {
     private static String reportEditorValue(AccessibilityNodeInfo editor) {
         CharSequence text = editor.getText();
         CharSequence hint = editor.getHintText();
-        if (text == null || (hint != null && hint.length() > 0 && hint.contentEquals(text))) {
+        if (text == null || (hint != null && hint.length() > 0 && hint.toString().contentEquals(text))) {
             return "";
         }
         return text.toString();
