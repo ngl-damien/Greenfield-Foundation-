@@ -51,7 +51,7 @@ public final class ObjectiveEntryActivity extends NativeActivity {
                 editor.requestFocus();
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
                     final String report = editor.getText().toString();
-                    if (report.trim().isEmpty()) {
+                    if (isBlankReport(report)) {
                         editor.setError("Enter the work you actually performed.");
                         return;
                     }
@@ -62,6 +62,17 @@ public final class ObjectiveEntryActivity extends NativeActivity {
             });
             dialog.show();
         });
+    }
+
+    private static boolean isBlankReport(String report) {
+        for (int offset = 0; offset < report.length();) {
+            int codePoint = report.codePointAt(offset);
+            if (!Character.isWhitespace(codePoint) && !Character.isSpaceChar(codePoint)) {
+                return false;
+            }
+            offset += Character.charCount(codePoint);
+        }
+        return true;
     }
 
     private static native void nativeSubmitObjectiveReport(
