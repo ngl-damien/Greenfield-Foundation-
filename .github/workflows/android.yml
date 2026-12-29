@@ -147,7 +147,6 @@ jobs:
           fi
 
           echo "Stage 3: verify reachable horizontal/vertical movement and reject a non-adjacent teleport."
-          echo "Stage 3: verify reachable horizontal/vertical movement and reject a non-adjacent teleport."
           movement_output="android-test-diagnostics/movement-stage-instrumentation.txt"
           bash scripts/ci/android-instrumentation-runner.sh \
             "${test_apks[0]}" \
@@ -157,13 +156,13 @@ jobs:
             "-" \
             "$movement_output"
           if [ ! -s "$movement_output" ] ||
-             ! grep -Eq 'OK ([0-9]+ tests?)' "$movement_output" ||
+             ! grep -Fq 'OK (1 test)' "$movement_output" ||
              grep -q 'FAILURES!!!' "$movement_output"; then
             echo "::error::The movement-stage evidence file does not contain a clean JUnit success summary."
             exit 1
           fi
 
-          echo "Stage 3: capture the exact non-default NGLPOS2 record after the touch-driven move."
+          echo "Stage 4: capture the exact non-default NGLPOS2 record after the touch-driven move."
           expected_position_hex=""
           for attempt in $(seq 1 20); do
             set +e
