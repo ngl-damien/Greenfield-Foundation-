@@ -10,6 +10,14 @@ import android.widget.Toast;
 
 /** A small native-activity dialog for submitting the player's own work report. */
 public final class ObjectiveEntryActivity extends NativeActivity {
+    // NativeActivity loads libngl_native with dlopen for android_main, but that
+    // does not register the library with this Java ClassLoader for JNI methods.
+    // Load the same library through the VM as well so nativeSubmitObjectiveReport
+    // resolves to the exported JNI symbol in main.cpp.
+    static {
+        System.loadLibrary("ngl_native");
+    }
+
     public void openObjectiveReport(
             long stateHandle,
             String questId,
