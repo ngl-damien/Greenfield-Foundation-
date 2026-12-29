@@ -64,16 +64,57 @@ public final class NativeWorldLaunchTest {
     }
 
     @Test
+    public void nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory()
+            throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        context.deleteFile("ngl-world-position.dat");
+        context.deleteFile("ngl-objective-inbox.dat");
+        context.deleteFile("ngl-world-chronicle.dat");
+        File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
+        File inboxFile = new File(context.getFilesDir(), "ngl-objective-inbox.dat");
+        File chronicleFile = new File(context.getFilesDir(), "ngl-world-chronicle.dat");
+        assertFalse("A fresh report-acceptance stage must start without an inbox", inboxFile.exists());
+        assertFalse("A fresh report-acceptance stage must start without a Chronicle",
+                chronicleFile.exists());
+
+        try (ActivityScenario<ObjectiveEntryActivity> scenario =
+                     ActivityScenario.launch(ObjectiveEntryActivity.class)) {
+            waitForPositionFile(positionFile);
+            assertValidPositionRecord(readFile(positionFile), "guild_hall");
+            int[] window = readNativeWindowMetrics(scenario);
+            UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+            assertNotNull("UiAutomation must be available for cross-window touch injection", automation);
+
+            // Move one adjacent step to Research Observatory, then open its report dialog.
+            tapMapCard(automation, window, 0, 0);
+            waitForPositionLocation(positionFile, "research_observatory");
+            tapMapCard(automation, window, 0, 0);
+            SystemClock.sleep(250);
+            tapResearchObjectiveReportButton(automation, window);
+
+            assertBlankReportRejected(automation, inboxFile, chronicleFile, "   \n\t  ");
+            assertBlankReportRejected(automation, inboxFile, chronicleFile, "\u2003\u00A0");
+            assertBlankReportRejected(automation, inboxFile, chronicleFile, "");
+            enterAndSubmitReport(automation, REPORT_TEXT);
+            waitForObjectiveReportJournals(inboxFile, chronicleFile, REPORT_TEXT);
+            assertObjectiveReportJournals(readFile(inboxFile), readFile(chronicleFile), REPORT_TEXT);
+        }
+    }
+
+    @Test
     public void nativeWorldNavigationMovesAlongReachablePathsAndRejectsTeleport() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.deleteFile("ngl-world-position.dat");
         File positionFile = new File(context.getFilesDir(), "ngl-world-position.dat");
         File inboxFile = new File(context.getFilesDir(), "ngl-objective-inbox.dat");
         File chronicleFile = new File(context.getFilesDir(), "ngl-world-chronicle.dat");
-        assertFalse("A fresh Android acceptance run must not inherit an objective inbox",
-                inboxFile.exists());
-        assertFalse("A fresh Android acceptance run must not inherit a Chronicle",
-                chronicleFile.exists());
+        assertTrue("The isolated report-acceptance stage must have retained the inbox journal",
+                inboxFile.isFile());
+        assertTrue("The isolated report-acceptance stage must have retained the Chronicle journal",
+                chronicleFile.isFile());
+        byte[] inboxBeforeRoute = readFile(inboxFile);
+        byte[] chronicleBeforeRoute = readFile(chronicleFile);
+        assertObjectiveReportJournals(inboxBeforeRoute, chronicleBeforeRoute, REPORT_TEXT);
 
         try (ActivityScenario<ObjectiveEntryActivity> scenario =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
@@ -91,21 +132,6 @@ public final class NativeWorldLaunchTest {
             waitForPositionLocation(positionFile, "research_observatory");
             byte[] observatoryRecord = readFile(positionFile);
             assertValidPositionRecord(observatoryRecord, "research_observatory");
-
-            // Open the current Research Observatory detail page and submit its first objective report.
-            tapMapCard(automation, window, 0, 0);
-            SystemClock.sleep(250);
-            tapResearchObjectiveReportButton(automation, window);
-            assertBlankReportRejected(automation, inboxFile, chronicleFile, "   \n\t  ");
-            assertBlankReportRejected(automation, inboxFile, chronicleFile, "\u2003\u00A0");
-            assertBlankReportRejected(automation, inboxFile, chronicleFile, "");
-            enterAndSubmitReport(automation, REPORT_TEXT);
-            waitForObjectiveReportJournals(inboxFile, chronicleFile, REPORT_TEXT);
-
-            // Return to the world map without changing the player's location.
-            tapLocationHeader(automation, window);
-            SystemClock.sleep(250);
-            assertValidPositionRecord(readFile(positionFile), "research_observatory");
 
             // Research Observatory -> Guild Hall (right): retrace the same corridor.
             tapMapCard(automation, window, 0, 1);
@@ -125,6 +151,10 @@ public final class NativeWorldLaunchTest {
             tapMapCard(automation, window, 1, 1);
             waitForPositionLocation(positionFile, "evidence_archive");
             assertValidPositionRecord(readFile(positionFile), "evidence_archive");
+            assertArrayEquals("World navigation must not mutate the retained objective inbox",
+                    inboxBeforeRoute, readFile(inboxFile));
+            assertArrayEquals("World navigation must not mutate the retained Chronicle",
+                    chronicleBeforeRoute, readFile(chronicleFile));
             assertActivityRemainsLive(scenario, "NativeActivity must remain live after route traversal");
         }
     }
