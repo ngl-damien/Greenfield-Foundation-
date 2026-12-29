@@ -217,8 +217,6 @@ public final class NativeWorldLaunchTest {
                     AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fixture);
             assertTrue("The report field must accept the blank-input regression fixture",
                     input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments));
-            input.recycle();
-            input = null;
             AccessibilityNodeInfo injectedInput = waitForAccessibilityNode(
                     automation, "android.widget.EditText", null);
             assertNotNull("The report field must remain available after text injection", injectedInput);
