@@ -98,6 +98,7 @@ public final class NativeWorldLaunchTest {
             tapResearchObjectiveReportButton(automation, window);
             assertBlankReportRejected(automation, inboxFile, chronicleFile, "   \n\t  ");
             assertBlankReportRejected(automation, inboxFile, chronicleFile, "\u2003\u00A0");
+            assertBlankReportRejected(automation, inboxFile, chronicleFile, "");
             enterAndSubmitReport(automation, REPORT_TEXT);
             waitForObjectiveReportJournals(inboxFile, chronicleFile, REPORT_TEXT);
 
