@@ -1213,3 +1213,9 @@ Observed: 2026-12-29 11:35–11:44 UTC. Run ID: NGL-WA-2026-12-29-AUTO-20261229T
 - The subsequent movement test failed at `NativeWorldLaunchTest.java:111`: expected inbox journal absent. The report stage used `:app:connectedDebugAndroidTest`; that task uninstalls app/test packages, so its report journals were removed before the movement helper reinstalled the app. The diagnostic artifact confirms this exact failure.
 - Corrected on new head `2e181b9b1b2af81248240c2afff44ee7fe62ad76` by running report acceptance through the direct helper after the initial APK build; subsequent movement/restart replace-installs use `adb install -r` to preserve app data.
 - Exact-head workflow `52513584839` is IN_PROGRESS; helper suites passed, emulator booted, instrumentation step running. Report/movement/restart/APK results for this corrected head remain pending.
+
+
+### Run 12 latest CI observation — 2026-12-29 11:50 UTC
+- The superseded workflow `52513232026` is now terminal FAILURE on prior head `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3`. Diagnostics artifact `18140019306` was inspected. The isolated report JUnit test passed exactly 1/1 (zero failures/errors/skips); the next movement test failed because the inbox journal had been removed by the Gradle test task's package uninstall. This confirms the stage-boundary defect and justifies the direct-runner correction.
+- Corrected exact head `2e181b9b1b2af81248240c2afff44ee7fe62ad76`; workflow `52513584839` remains IN_PROGRESS at the combined instrumentation step. All four helper suites (3/9/11/6), Java, Gradle, SDK, NDK/CMake, emulator creation, KVM and emulator startup have passed. Report-specific direct instrumentation, movement, restart, APK smoke/checksum/artifacts remain pending.
+- The report test's prior pass is evidence for the test method on the superseded head only; do not transfer it as a final pass for the corrected exact head.
