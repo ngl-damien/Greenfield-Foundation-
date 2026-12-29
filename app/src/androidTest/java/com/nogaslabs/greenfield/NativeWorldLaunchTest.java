@@ -215,6 +215,8 @@ public final class NativeWorldLaunchTest {
                     AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "   \n\t  ");
             assertTrue("The report field must accept the blank-input regression fixture",
                     input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments));
+            assertTrue("The report field accessibility snapshot must refresh after text injection",
+                    input.refresh());
             CharSequence blankFixture = input.getText();
             assertNotNull("The whitespace fixture must be readable after injection", blankFixture);
             assertTrue("The injected fixture must contain whitespace only",
