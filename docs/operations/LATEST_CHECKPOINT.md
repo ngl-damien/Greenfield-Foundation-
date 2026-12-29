@@ -983,3 +983,15 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 - Second exact-head workflow [52412738142](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52412738142) is IN_PROGRESS at last observation; SDK setup completed, NDK/CMake/emulator installation was still running. No second-attempt test result yet.
 - PR #23 remains draft/open/unmerged. Only Android instrumentation test source changed; no production Java/JNI/C++/workflow/Worker B ownership changed.
 - Next: inspect 52412738142 to terminal status and use its diagnostics if the helper still fails. The next run must not infer a successful report submission from the first failed attempt.
+
+
+### Run 13 — report-submission JNI loader defect diagnosed and corrected
+
+- Fresh inspection: Greenfield PR #23 head before correction was `e4fe3dbfc79d4b05e227c87868c48fa38d592e9a`; Android workflow [52412738142](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52412738142) failed during the report-submit path. Its job built/installed/launched the APK and uploaded diagnostics, but the movement-stage instrumentation process crashed.
+- Downloaded diagnostics artifact [18098978012](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52412738142/artifacts/18098978012). Exact failure: `UnsatisfiedLinkError` for `ObjectiveEntryActivity.nativeSubmitObjectiveReport(long, String, String, String)` when the positive report button invoked it.
+- Re-inspected base source: `ObjectiveEntryActivity.java` declared a Java native method; manifest loaded `ngl_native` via NativeActivity metadata; `main.cpp` exported the matching JNI symbol. `nm -D` on the exact workflow-built x86_64 `libngl_native.so` confirmed `Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport` exists. Root cause: NativeActivity's native-library loading did not register the library with the Java ClassLoader for Java-declared JNI resolution.
+- Corrected `ObjectiveEntryActivity.java` with a static `System.loadLibrary("ngl_native")` initializer. This registers the same shared library with the VM; no C++/Worker B gameplay source changed.
+- Commit: `0273cabb2cfa476f224958d04c26b29c2c4e66a5`; Java blob: `b544b82153fd4cac859d6043c12febc04a0eda5c`. Read-back from the PR branch confirmed the initializer.
+- PR #23 updated to reflect runtime + test scope; it remains draft/open/unmerged. No exact-head hosted verification was returned yet for the new commit; report acceptance is NOT VERIFIED.
+- Next: inspect fresh exact-head CI for `0273cabb2cfa476f224958d04c26b29c2c4e66a5`; if it passes, verify inbox pending/ack + Chronicle proposal and byte-identical restart replay. If it fails, inspect new logcat and native library registration evidence.
+- Authority: report attribution remains `local-device-session`, provenance `unknown`; no XP, adjudication, quest completion, merge, deployment, trust or key changes.
