@@ -1098,3 +1098,47 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 ### Process and authority boundaries
 - The initial source implementation commit preceded the Worker A lease claim; the lease was claimed afterward at state revision 88. This late-claim deviation is disclosed. No competing lease was observed.
 - No merge, release, deployment, external publication, spending, credential/permission/key/trust change, scheduler prompt/schedule change, or protected Founder-authority action occurred. Additional cash cost: $0.
+
+
+## Worker A Run 11B — 2026-12-29 — PR #27 Android instrumentation compile correction
+
+**Run ID:** NGL-WA-2026-12-29-AUTO-20261229T0737Z-11B  
+**Status:** Android test-source compile defect corrected and committed; exact-head hosted emulator workflow in progress. No report acceptance pass claimed.
+
+### Fresh baseline, governance and ownership
+- Alpha-1 is the transition/steering control plane; Greenfield Foundation is the substantive implementation repository. Alpha-1 main remains `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`; Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`.
+- Completed the prescribed Alpha-1 and Greenfield sequential bootstrap reads, including the full 834-line Greenfield continuity relay and 1,101-line checkpoint in bounded ranges. The initial parallel repository read occurred before the bootstrap sequence; those early observations were not used for the implementation decision. This process deviation is disclosed.
+- Worker B state revision 46 was read-only/RELEASED; Worker B owns PR #18 gameplay/C++ paths. No Worker B source or state changed.
+- Alpha-1 Worker A state was revision 89 / RELEASED before this run. Lease was claimed late at revision 90 after the first PR #27 compile correction; this timing deviation is disclosed. No competing lease was observed.
+- Greenfield PR #6 checkpoint/relay branch was re-read; both files are still proposal-only and unmerged. Greenfield mainline checkpoint/relay remain absent.
+
+### Cycle 1 — exact-head failure diagnosis
+- PR #27 prior head: `7cacb178f525f46af09bf28b8560d6943a71e400`, open/draft/unmerged, child of PR #26.
+- Exact-head Android workflow [52466551611](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52466551611) failed during Android test-source compilation, before instrumentation. Compiler log identified `NativeWorldLaunchTest.java:305`: `CharSequence.contentEquals(CharSequence)` is not defined on `CharSequence`. This is a compile defect in the test harness, not a report-validation runtime result.
+- Earlier helper suites passed: native symbolization 3; APK install/launch 9; instrumentation runner 11; NGL position record 6. Java/Gradle/SDK setup passed; no report acceptance tests ran on that failed workflow.
+
+### Cycle 2 — narrow correction and read-back
+- Re-fetched the exact PR #27 source and confirmed exactly one invalid expression, `hint.contentEquals(text)`.
+- Corrected it to `hint.toString().contentEquals(text)` in commit `70f7f1277788760da6fca0c571b2a996673d7752`.
+- Exact source blob read-back: `56f61043813c81890a797062c62b4abeb945dbc9`. Read-back confirms the invalid expression is absent and the corrected String comparison is present.
+- PR #27 body updated to preserve the compile failure, correction, exact blob, and current verification state. PR remains open/draft/unmerged.
+
+### Cycle 3 — exact-head verification
+- New exact-head workflow [52474637908](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52474637908) on commit `70f7f1277788760da6fca0c571b2a996673d7752` is IN_PROGRESS.
+- Hosted helper regressions passed: 3/3 native crash-address; 9/9 packaged APK install/launch; 11/11 instrumentation runner; 6/6 NGL position-record. Java, Gradle and Android SDK setup passed. At last poll, NDK/CMake/emulator installation was still IN_PROGRESS; emulator creation, KVM, instrumentation, report cases, restart replay, APK smoke/checksum/artifacts remain pending.
+- No local Gradle/Android test or physical-device test was run. No report acceptance pass is claimed.
+
+### Alpha-1 Founder authorization recheck
+- Alpha-1 PR #16 is CLOSED/UNMERGED and titled “Experiment 001: competing proposals → durable capability → restart and reuse”; it is not the current self-signing authorization defect. PR #18 is CLOSED/MERGED.
+- Current main `game/server.mjs` blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` does not invoke `authorizationEvent()`; live signed decision route remains fail-closed with `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`.
+- Current `src/authority/decision.js` blob `136a20739e9a619096443d89d3d8ff3b4053297b` contains host-trust and durable nonce handling. Founder trust anchor blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` remains `NOT_ENROLLED`. No key, trust, credential, permission, or authority changes.
+- PR #848 remains open/draft/unmerged and quarantined pending Founder review due to earlier pre-bootstrap scope deviation. No new Alpha-1 product edits.
+
+### Next actions
+1. Poll exact-head workflow 52474637908 to terminal status and inspect full job logs/JUnit.
+2. If compile succeeds but the report editor still fails, use the exact hint/text/focus diagnostics to isolate injection; do not change production validation without evidence.
+3. If negative tests pass, require ASCII whitespace, Unicode whitespace and empty input to keep the dialog open with the exact validation message and create no inbox/Chronicle records.
+4. Require the positive report → inbox pending/acknowledgement → Chronicle proposal → byte-identical restart replay journey, then APK smoke/checksum/artifacts.
+5. Continue physical-device acceptance separately. Preserve Worker B ownership and the Alpha-1 fail-closed Founder boundary.
+
+**Authority/cost:** no merge, release, deployment, external publication, spending, credential/permission/key/trust change, scheduler change, XP, adjudication, quest completion, or canonical world-state mutation. Additional cash cost: $0.
