@@ -844,3 +844,34 @@ The implementation uses the documented Android NDK pattern: load the library con
 - **Alpha-1 authority:** PR #16 is closed/unmerged Experiment 001; PR #18 is merged. Current server blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` does not invoke `authorizationEvent()`; live signed Decision route remains fail-closed. Trust anchor blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` remains `NOT_ENROLLED`. No key/trust/credential/authority changes. PR #848 remains quarantined/open/draft pending Founder review; no new Alpha-1 product edits.
 - **Next:** poll 52474637908; inspect JUnit and exact report-editor diagnostics. Repair only a demonstrated remaining defect. Require all negative cases, positive report/inbox/ack/Chronicle, byte-identical restart, APK checksum/artifacts. Physical-device acceptance remains NOT TESTED.
 - **Boundaries:** no merge, release, deployment, spending, external publication, permission/credential change, key/trust enrollment, XP, adjudication, quest completion or canonical world-state mutation. Additional cash cost: $0.
+
+
+---
+
+## Worker A Run 12 handoff — 2026-12-29 11:35 UTC
+
+Run ID: `NGL-WA-2026-12-29-AUTO-20261229T1135Z-12`
+
+**Target:** Greenfield PR #27, branch `test/android-report-editor-focus-20261229-run11`, exact head `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3`, base PR #26 head `807a9724ff5e8caa6228163c4a0e434d4a43d748`. Draft/open/unmerged.
+
+### Run findings and changes
+- Corrected the prior inaccurate claim that workflow 52474637908 never executed report acceptance. The test source embeds report rejection/submission inside the movement test; the exact workflow invokes that method and reports `OK (1 test)`. Restart stage also reports `OK (1 test)`.
+- The prior hosted run exercised ASCII whitespace, Unicode EM SPACE/NO-BREAK SPACE, empty input, exact validation message, no invalid-report journal side effects, positive report submission, pending/acknowledgement/Chronicle linkage, and restart byte equality. Evidence is source assertions plus exact-head workflow logs and diagnostics artifact 18126250468.
+- Extracted APK artifact 18125037821; SHA-256 independently recomputed and matched: `09572eb8fe42ffc82c0476270e390ed3a69a89143479ca132ef1ba725315a`.
+- Isolated report acceptance as a distinct JUnit method; workflow now runs that method separately and requires a matching JUnit XML result with one test and zero failures/errors/skips. Navigation asserts that it does not mutate either report journal.
+- Fixed helper test's output-stream mistake: the helper's own success message is stdout, not part of the adb instrumentation output file. The first split-stage workflow failed before emulator startup; job-log download was unavailable (BlobNotFound), but source inspection proved the mismatch. The test now captures helper stdout separately.
+
+### Exact commits
+`2d8b8620e9ee2b9e94d19b6211a369f7e1a7ba5a`, `ee91780ca2477302f139fe32c1a38970c86cf3d7`, `5038641f486bca6b38dbf739f2ed4a641302238b`, `326d5918dd5bf683edd70286af40fd49f42f7694`, `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3`.
+
+### Verification state
+- Workflow 52474637908: SUCCESS on prior head 70f7f127...; report journey embedded in movement method; report and restart instrumentation each `OK (1 test)`; exact Evidence Archive position and restart journal byte equality asserted.
+- Workflow 52512962898: FAILED in instrumentation helper fixture before emulator setup; root cause identified from source stream handling, not fetched job logs.
+- Workflow 52513232026: IN_PROGRESS on exact head 1021ea656...; four helper suites passed; Gradle/SDK passed; NDK/CMake/emulator setup was in progress at last observation. Report-specific JUnit, navigation, restart, APK checksum/artifact are not yet verified on this head.
+- Local Android tests and physical Moto G Play acceptance: NOT RUN / NOT TESTED.
+
+### Alpha-1 security
+PR #16 remains closed/unmerged and is superseded by merged PR #18. Current source does not show the old self-signing allegation as a live defect. The real remaining gap is that current server mutation path does not invoke `authorizationEvent()`; Founder trust remains `NOT_ENROLLED`, so the route remains fail-closed. PR #441 is 1,370 commits behind current main and must not be treated as merge-ready. No key or trust operation performed.
+
+### Next run
+Poll 52513232026 to terminal status. Inspect the exact report JUnit XML and all later stages. Fix only an observed defect. If successful, record the exact-head report, navigation, restart and APK evidence, update Worker A state and immutable run record, and keep PR #27 draft/unmerged for Founder review. Do not modify Worker B state or gameplay ownership.
