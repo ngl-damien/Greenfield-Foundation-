@@ -96,6 +96,7 @@ public final class NativeWorldLaunchTest {
             tapMapCard(automation, window, 0, 0);
             SystemClock.sleep(250);
             tapResearchObjectiveReportButton(automation, window);
+            assertBlankReportRejected(automation, inboxFile, chronicleFile);
             enterAndSubmitReport(automation, REPORT_TEXT);
             waitForObjectiveReportJournals(inboxFile, chronicleFile, REPORT_TEXT);
 
@@ -194,6 +195,52 @@ public final class NativeWorldLaunchTest {
             result.setLength(result.length() - 1);
         }
         return result.toString();
+    }
+
+    private static void assertBlankReportRejected(
+            UiAutomation automation, File inboxFile, File chronicleFile)
+            throws InterruptedException {
+        AccessibilityNodeInfo input = waitForAccessibilityNode(
+                automation, "android.widget.EditText", null);
+        assertNotNull("The objective report dialog must expose its editable report field", input);
+        try {
+            Bundle arguments = new Bundle();
+            arguments.putCharSequence(
+                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "   \\n\\t  ");
+            assertTrue("The report field must accept the blank-input regression fixture",
+                    input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments));
+        } finally {
+            input.recycle();
+        }
+
+        if (hasInputMethodWindow(automation)) {
+            automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            SystemClock.sleep(250);
+        }
+        AccessibilityNodeInfo submit = waitForAccessibilityNode(
+                automation, null, "Retain report");
+        if (submit == null) {
+            submit = waitForAccessibilityNode(automation, null, "android:id/button1");
+        }
+        assertNotNull("The blank report must still expose its submit action", submit);
+        try {
+            assertTrue("The blank report action must be clickable for validation",
+                    submit.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        } finally {
+            submit.recycle();
+        }
+
+        AccessibilityNodeInfo retainedInput = waitForAccessibilityNode(
+                automation, "android.widget.EditText", null);
+        assertNotNull("A whitespace-only report must leave the dialog open for correction",
+                retainedInput);
+        try {
+            assertNotNull("The report field must expose its validation error", retainedInput.getError());
+        } finally {
+            retainedInput.recycle();
+        }
+        assertFalse("A whitespace-only report must not create a durable inbox", inboxFile.exists());
+        assertFalse("A whitespace-only report must not create a Chronicle", chronicleFile.exists());
     }
 
     private static void enterAndSubmitReport(UiAutomation automation, String report)
