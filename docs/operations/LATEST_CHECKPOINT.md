@@ -1056,3 +1056,45 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 3. If passed, require all three blank cases to keep dialog open with exact validation message and create no inbox/Chronicle files; then require the positive report/inbox/Chronicle/restart journey and APK checksum/artifacts.
 4. Continue physical-device acceptance separately.
 5. Keep Founder authorization fail-closed; do not revive PR #16 or alter trust enrollment.
+
+
+## Worker A Run 11 — Android report-editor input diagnosis and targeted harness correction — 2026-12-29
+
+**Run ID:** `NGL-WA-2026-12-29-AUTO-20261229T063904Z-11`
+
+### Fresh baseline and routing
+- Completed the required Alpha-1 sequential governance bootstrap and Greenfield root/project bootstrap before source implementation. Alpha-1 remains the steering/control plane; Greenfield remains the substantive Android/MMORPG implementation repository.
+- Alpha-1 main was rechecked. PR #16 is CLOSED/UNMERGED and is titled “Experiment 001: competing proposals → durable capability → restart and reuse”; it is not a current self-signing Founder-authorization PR. PR #18 is CLOSED/MERGED as its content-preserving replacement. Do not revive PR #16's obsolete allegation.
+- Current Alpha-1 `game/server.mjs` blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` still does not invoke `authorizationEvent()` at the live decision mutation boundary; `/api/decisions/choose` returns fail-closed `SIGNED_DECISION_ROUTE_NOT_INTEGRATED`. `src/authority/decision.js` blob `136a20739e9a619096443d89d3d8ff3b4053297b` uses host-loaded trust and durable nonce consumption. Trust anchor blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` remains `NOT_ENROLLED`. No key, trust, credential, or authority changes.
+- Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. Open PR inventory rechecked; PRs #6, #13, #15–#27 remain proposals with no merge performed. Worker B state revision 46 was read-only/RELEASED; no Worker B state or C++ source changed.
+- Worker A state branch was revision 87 / RELEASED before this run. The run lease was claimed late, after the first source write; this procedural deviation is disclosed. State is revision 88 with this run's lease ACTIVE pending closeout.
+
+### Cycle 1 — exact-head PR #26 failure and source-backed diagnosis
+- PR #26 head `807a9724ff5e8caa6228163c4a0e434d4a43d748`, draft/open/unmerged, child of PR #25.
+- Exact-head Android workflow [52458191036](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52458191036) completed FAILURE. Hosted helper suites passed (native symbolization 3 cases; APK install/launch 9 cases; instrumentation runner 11 cases; NGL position record 6 cases). Java/Gradle/SDK/NDK/CMake, emulator/KVM/startup, APK assembly, packaged APK install/launch, checksum and artifact upload passed.
+- The actual instrumentation failure is in `assertBlankReportRejected`. Job log [162280449307](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52458191036) reports observed code points for the EditText value as `U+0044 U+0065 U+0073 U+0063 U+0072 U+0069 U+0062 U+0065 U+0020 ... U+002E`, i.e. the hint `Describe the work you actually performed.`, not the requested whitespace fixture. This establishes that the fixture was not present in the field at assertion time. It does not establish a production Unicode-validator defect.
+- The earlier stale-node-only hypothesis was insufficient. Reinspection of `ObjectiveEntryActivity.java` confirms the intended EditText has the hint “Describe the work you actually performed.”; the test's generic EditText search could accept any EditText accessibility node and did not establish focus or exact value.
+
+### Cycle 2 — targeted accessibility harness correction
+- Created draft child PR [#27](https://github.com/ngl-damien/Greenfield-Foundation-/pull/27), branch `test/android-report-editor-focus-20261229-run11`, based on the exact PR #26 head.
+- Commit: `7cacb178f525f46af09bf28b8560d6943a71e400`.
+- Test blob read-back: `7bab48aa7e0a2255f2cdca29acb3203ff5bee72b`.
+- The test now identifies the intended EditText by its exact hint, requires it to be editable, clicks/focuses it before `ACTION_SET_TEXT`, reacquires the same hinted editor, waits for the exact fixture value, and distinguishes an empty editor's exposed hint from actual text. Failure diagnostics retain code-point and hint information without logging report content.
+- No production Java, JNI, C++, workflow, Worker B-owned files, XP, quest state, or canonical world state changed.
+- GitHub source read-back matched the exact blob SHA. PR #27 is OPEN/DRAFT/UNMERGED; mergeable=true at latest metadata read.
+
+### Exact-head verification
+- PR #27 exact head `7cacb178f525f46af09bf28b8560d6943a71e400`.
+- Exact-head workflow [52466551611](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52466551611) is IN_PROGRESS. Latest poll: helper suites passed (3, 9, 11, and 6 cases); Java/Gradle/Android SDK passed; NDK/CMake/emulator installation was IN_PROGRESS. Android instrumentation, blank-input assertions, positive report submission, restart replay, APK smoke/checksum/artifacts remain pending.
+- Local Gradle/Android tests NOT RUN. Physical-device acceptance NOT TESTED. Do not claim the new focus/input correction works until exact-head CI is terminal and logs are inspected.
+
+### Next prioritized actions
+1. Poll workflow 52466551611 to terminal status and inspect the exact instrumentation/JUnit diagnostics.
+2. If it fails, inspect observed editor hint, text, focus/editable state, and view identity. Repair only the demonstrated cause; do not change production validation without evidence that the intended fixture reaches it.
+3. If it passes, require all three invalid inputs (ASCII whitespace, Unicode EM SPACE/NBSP, empty string) to leave the dialog open with the exact validation message and create no inbox/Chronicle files; then require positive report submission, inbox/acknowledgement + Chronicle proposal, byte-identical restart replay, APK smoke/checksum/artifact.
+4. Keep PRs #23–#27 and PR #6 open/draft/unmerged pending Founder review. Physical-device acceptance remains a separate outstanding milestone.
+5. Preserve Alpha-1's fail-closed Founder boundary. Founder trust enrollment and live server integration remain separate, uncompleted prerequisites; no key/custody/enrollment operation is authorized or performed.
+
+### Process and authority boundaries
+- The initial source implementation commit preceded the Worker A lease claim; the lease was claimed afterward at state revision 88. This late-claim deviation is disclosed. No competing lease was observed.
+- No merge, release, deployment, external publication, spending, credential/permission/key/trust change, scheduler prompt/schedule change, or protected Founder-authority action occurred. Additional cash cost: $0.
