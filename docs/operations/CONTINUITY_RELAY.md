@@ -875,3 +875,10 @@ PR #16 remains closed/unmerged and is superseded by merged PR #18. Current sourc
 
 ### Next run
 Poll 52513232026 to terminal status. Inspect the exact report JUnit XML and all later stages. Fix only an observed defect. If successful, record the exact-head report, navigation, restart and APK evidence, update Worker A state and immutable run record, and keep PR #27 draft/unmerged for Founder review. Do not modify Worker B state or gameplay ownership.
+
+
+### Run 12 addendum — CI stage state preservation
+- The initial split report-stage design used a second Gradle `connectedDebugAndroidTest` invocation. The existing helper source documents that Gradle removes the target/test packages after the run, which would discard the report journals before navigation/restart assertions.
+- Corrected the workflow to run the isolated report method through `scripts/ci/android-instrumentation-runner.sh` after Stage 1 has built the APKs. The helper uses `adb install -r`; movement and restart re-install the already-installed packages without clearing app data. The report JUnit output and exact helper method invocation are captured separately as diagnostic artifacts.
+- Commit `2e181b9b1b2af81248240c2afff44ee7fe62ad76`; workflow blob `88c5396bb21f8bc5116346ced36cce23b8651a76`.
+- New-head workflow was not yet returned when this addendum was written. Do not transfer the previous head's in-progress status or results to the corrected head.
