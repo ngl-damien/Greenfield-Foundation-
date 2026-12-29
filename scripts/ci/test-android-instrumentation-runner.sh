@@ -91,6 +91,8 @@ grep -Fq "<$test_apk>" "$adb_log"
 grep -Fq '<expectedPositionHex>' "$adb_log"
 grep -Fq "<$expected_hex>" "$adb_log"
 grep -Fq 'OK (1 test)' "$output_file"
+grep -Fq 'Android instrumentation passed.' "$output_file"
+grep -Fq 'Android instrumentation passed.' "$movement_output"
 target_install_line="$(grep -nF "<$target_apk>" "$adb_log" | head -n 1 | cut -d: -f1)"
 test_install_line="$(grep -nF "<$test_apk>" "$adb_log" | head -n 1 | cut -d: -f1)"
 [[ "$target_install_line" -lt "$test_install_line" ]]
