@@ -111,37 +111,10 @@ jobs:
             cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/initial-stage-results/
           fi
 
-          echo "Stage 2: execute the isolated objective-report acceptance journey."
-          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$test_class#nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory"
-          report_results_dir="app/build/outputs/androidTest-results/connected/debug"
-          if [ ! -d "$report_results_dir" ]; then
-            echo "::error::Android report-acceptance JUnit results directory is missing."
-            exit 1
-          fi
-          mapfile -t report_result_files < <(find "$report_results_dir" -type f -name 'TEST-*.xml' -print)
-          report_junit=""
-          for candidate in "${report_result_files[@]}"; do
-            if grep -q 'name="nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory"' "$candidate"; then
-              report_junit="$candidate"
-              break
-            fi
-          done
-          if [ -z "$report_junit" ]; then
-            echo "::error::The report-specific JUnit method is absent from connected-test results."
-            find "$report_results_dir" -type f -maxdepth 4 -print
-            exit 1
-          fi
-          if ! grep -Eq 'tests="1" failures="0" errors="0" skipped="0"' "$report_junit"; then
-            echo "::error::The report-specific JUnit suite did not record exactly one passing test."
-            cat "$report_junit"
-            exit 1
-          fi
-          mkdir -p android-test-diagnostics/report-stage-results
-          cp -R "$report_results_dir"/. android-test-diagnostics/report-stage-results/
-
+          echo "Stage 2: execute isolated report acceptance with the direct runner so app data survives into navigation and restart."
           target_apk="app/build/outputs/apk/debug/app-debug.apk"
           if [ ! -s "$target_apk" ]; then
-            echo "::error::The report-stage connected-test build did not produce the target APK at $target_apk."
+            echo "::error::The initial connected-test build did not produce the target APK at $target_apk."
             find app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
@@ -151,7 +124,29 @@ jobs:
             find app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
+          report_output="android-test-diagnostics/report-stage-instrumentation.txt"
+          report_helper_log="android-test-diagnostics/report-stage-helper.log"
+          bash scripts/ci/android-instrumentation-runner.sh \
+            "${test_apks[0]}" \
+            "$target_apk" \
+            "$app_package" \
+            "$test_class#nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory" \
+            "-" \
+            "$report_output" > "$report_helper_log"
+          if [ ! -s "$report_output" ] ||
+             ! grep -Eq 'OK \(1 test\)' "$report_output" ||
+             grep -q 'FAILURES!!!' "$report_output"; then
+            echo "::error::The report-stage evidence does not contain exactly one clean JUnit success."
+            cat "$report_output"
+            exit 1
+          fi
+          if ! grep -Fq "Running $test_class#nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory" "$report_helper_log"; then
+            echo "::error::The report-stage helper log does not identify the exact report acceptance method."
+            cat "$report_helper_log"
+            exit 1
+          fi
 
+          echo "Stage 3: verify reachable horizontal/vertical movement and reject a non-adjacent teleport."
           echo "Stage 3: verify reachable horizontal/vertical movement and reject a non-adjacent teleport."
           movement_output="android-test-diagnostics/movement-stage-instrumentation.txt"
           bash scripts/ci/android-instrumentation-runner.sh \
