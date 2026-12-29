@@ -200,6 +200,12 @@ public final class NativeWorldLaunchTest {
     private static void assertBlankReportRejected(
             UiAutomation automation, File inboxFile, File chronicleFile)
             throws InterruptedException {
+        AccessibilityNodeInfo disclosure = waitForAccessibilityTextContaining(
+                automation, "does not complete the objective or award XP");
+        assertNotNull("The report dialog must disclose that submission does not complete objectives or award XP",
+                disclosure);
+        disclosure.recycle();
+
         AccessibilityNodeInfo input = waitForAccessibilityNode(
                 automation, "android.widget.EditText", null);
         assertNotNull("The objective report dialog must expose its editable report field", input);
@@ -285,6 +291,50 @@ public final class NativeWorldLaunchTest {
             window.recycle();
         }
         return visible;
+    }
+
+    private static AccessibilityNodeInfo waitForAccessibilityTextContaining(
+            UiAutomation automation, String phrase) throws InterruptedException {
+        long deadline = SystemClock.elapsedRealtime() + 10000;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            List<AccessibilityWindowInfo> windows = automation.getWindows();
+            if (windows != null) {
+                for (AccessibilityWindowInfo window : windows) {
+                    AccessibilityNodeInfo root = window.getRoot();
+                    AccessibilityNodeInfo found = root == null
+                            ? null : findAccessibilityTextContaining(root, phrase);
+                    if (root != null) root.recycle();
+                    window.recycle();
+                    if (found != null) return found;
+                }
+            }
+            AccessibilityNodeInfo root = automation.getRootInActiveWindow();
+            if (root != null) {
+                AccessibilityNodeInfo found = findAccessibilityTextContaining(root, phrase);
+                root.recycle();
+                if (found != null) return found;
+            }
+            SystemClock.sleep(100);
+        }
+        return null;
+    }
+
+    private static AccessibilityNodeInfo findAccessibilityTextContaining(
+            AccessibilityNodeInfo node, String phrase) {
+        CharSequence text = node.getText();
+        CharSequence description = node.getContentDescription();
+        if ((text != null && text.toString().contains(phrase)) ||
+                (description != null && description.toString().contains(phrase))) {
+            return AccessibilityNodeInfo.obtain(node);
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child == null) continue;
+            AccessibilityNodeInfo found = findAccessibilityTextContaining(child, phrase);
+            child.recycle();
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static AccessibilityNodeInfo waitForAccessibilityNode(
