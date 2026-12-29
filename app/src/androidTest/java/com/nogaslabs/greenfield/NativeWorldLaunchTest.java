@@ -212,9 +212,13 @@ public final class NativeWorldLaunchTest {
         try {
             Bundle arguments = new Bundle();
             arguments.putCharSequence(
-                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "   \\n\\t  ");
+                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "   \n\t  ");
             assertTrue("The report field must accept the blank-input regression fixture",
                     input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments));
+            CharSequence blankFixture = input.getText();
+            assertNotNull("The whitespace fixture must be readable after injection", blankFixture);
+            assertTrue("The injected fixture must contain whitespace only",
+                    blankFixture.toString().trim().isEmpty());
         } finally {
             input.recycle();
         }
