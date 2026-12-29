@@ -1205,3 +1205,11 @@ Observed: 2026-12-29 11:35–11:44 UTC. Run ID: NGL-WA-2026-12-29-AUTO-20261229T
 - Replaced the report stage with the existing direct runner after Stage 1 has built both APKs. The direct helper installs target and instrumentation APKs with `adb install -r` and does not uninstall them. Subsequent movement and restart stages use the same helper and replace-install the already-installed packages, preserving app data/journals between stages.
 - Exact correction commit: `2e181b9b1b2af81248240c2afff44ee7fe62ad76`; workflow blob `88c5396bb21f8bc5116346ced36cce23b8651a76`.
 - Previous exact-head workflow `52513232026` belongs to head `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3` and was at emulator instrumentation; its outcome does not verify this newer head. New exact-head workflow had not yet appeared in the GitHub run list at this checkpoint.
+
+
+### Run 12 verification update — report-stage result and journal-loss failure
+- Workflow `52513232026` on prior head `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3` failed after report acceptance. Downloaded diagnostics artifact `18140019306` (ZIP SHA-256 `29066ef5d214e55af1c0fe1686e71cb69794b52a8db0d96defb952100b95de8e`).
+- The artifact's report-stage JUnit XML records `nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory` with `tests=1 failures=0 errors=0 skipped=0`, runtime 44.26 s. The report-specific test passed, including invalid ASCII/Unicode/empty submissions and positive report/journal assertions.
+- The subsequent movement test failed at `NativeWorldLaunchTest.java:111`: expected inbox journal absent. The report stage used `:app:connectedDebugAndroidTest`; that task uninstalls app/test packages, so its report journals were removed before the movement helper reinstalled the app. The diagnostic artifact confirms this exact failure.
+- Corrected on new head `2e181b9b1b2af81248240c2afff44ee7fe62ad76` by running report acceptance through the direct helper after the initial APK build; subsequent movement/restart replace-installs use `adb install -r` to preserve app data.
+- Exact-head workflow `52513584839` is IN_PROGRESS; helper suites passed, emulator booted, instrumentation step running. Report/movement/restart/APK results for this corrected head remain pending.
