@@ -902,3 +902,9 @@ Poll 52513232026 to terminal status. Inspect the exact report JUnit XML and all 
 - Workflow then failed at the movement output guard: regex `OK ([0-9]+ tests?)` did not match the literal JUnit summary `OK (1 test)`. This is a CI assertion defect, not a movement test failure. Stage 4 position capture and restart were not reached.
 - Diagnostics artifact `18139654704`, SHA-256 `40ac6763cf38f0968cc542b4a5f1b68d39dd6c25b7e93754bde8fd169b7d48aa`, includes both successful instrumentation outputs.
 - Fix commit `c12b637aca350937edb13d19dc625d266ad83742` uses fixed-string `OK (1 test)`, removes the duplicate Stage 3 log label and labels position capture Stage 4. New exact-head CI not yet returned.
+
+
+### Run 12 corrected-head CI start
+- Greenfield PR #27 head `c12b637aca350937edb13d19dc625d266ad83742`.
+- Exact-head workflow `52514494758` IN_PROGRESS. Helper suites 3/9/11/6 and Java/Gradle/SDK passed; NDK/CMake/emulator installation active. Report/movement/position/restart/APK verification pending.
+- Previous head `2e181b9b1b2af81248240c2afff44ee7fe62ad76` report and movement tests each passed 1/1; the workflow guard's unescaped-parenthesis regex caused failure and is corrected in c12b637.
