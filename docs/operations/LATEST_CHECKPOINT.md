@@ -995,3 +995,12 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 - PR #23 updated to reflect runtime + test scope; it remains draft/open/unmerged. No exact-head hosted verification was returned yet for the new commit; report acceptance is NOT VERIFIED.
 - Next: inspect fresh exact-head CI for `0273cabb2cfa476f224958d04c26b29c2c4e66a5`; if it passes, verify inbox pending/ack + Chronicle proposal and byte-identical restart replay. If it fails, inspect new logcat and native library registration evidence.
 - Authority: report attribution remains `local-device-session`, provenance `unknown`; no XP, adjudication, quest completion, merge, deployment, trust or key changes.
+
+
+### Run 13 closeout — JNI registration correction persisted
+
+- Confirmed Android NDK guidance recommends loading a shared library containing Java native methods with `System.loadLibrary` in a static initializer; this matches the source-backed diagnosis. See Android NDK JNI guidance: https://developer.android.com/ndk/guides/jni-tips.
+- PR #23 current head `0273cabb2cfa476f224958d04c26b29c2c4e66a5`; static loader source read-back blob `b544b82153fd4cac859d6043c12febc04a0eda5c`.
+- New exact-head workflow lookup returned no run records at 00:40 UTC; hosted verification is pending, not passed.
+- PR #23 body and this checkpoint/relay now supersede the earlier Run 12 statement that no production defect had been established. The artifact proved a real Java↔JNI loader integration defect.
+- No merge, release, deployment, publication, spending, Founder authority change, XP, or quest adjudication.
