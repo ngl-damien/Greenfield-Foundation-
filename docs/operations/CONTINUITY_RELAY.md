@@ -779,3 +779,42 @@ The implementation uses the documented Android NDK pattern: load the library con
 - **Alpha-1 authorization:** PR #16 remains closed/unmerged and superseded by merged #18. Current issue #17 still records the live mutation-boundary integration gap; trust remains `NOT_ENROLLED` and signed decisions remain fail-closed. No key/custody/enrollment/permission changes.
 - **Limits:** no local Gradle/Android tests run; hosted emulator only. Physical-device acceptance remains NOT TESTED. Greenfield main has no canonical checkpoint/relay; these files remain on open draft PR #6. No merges, releases, deployments, external publication, spending, credentials, trust, or canonical world-state/XP changes.
 - **Next:** inspect workflow 52426771253 to terminal status; if it fails, use the exact instrumentation log to correct the assertion or helper. If it passes, record blank-input rejection + visible no-XP disclosure on exact head. Then progress toward physical-device acceptance and keep Founder authorization fail-closed.
+
+
+## Worker A Run 11 — blank-report validation repair and Unicode whitespace hardening — 2026-12-28
+
+**Run ID:** `NGL-WA-2026-12-28-AUTO-20261228T213840Z-11`
+
+### Fresh state and routing
+- Completed the Alpha-1 sequential governance bootstrap and Greenfield root/project bootstrap before restarting the implementation baseline. Alpha-1 is the steering/control plane; Greenfield is the substantive implementation target.
+- Alpha-1 main source recheck: server blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` does not invoke `authorizationEvent()`; live signed-decision mutation remains fail-closed. Decision helper blob `136a20739e9a619096443d89d3d8ff3b4053297b` validates host-loaded trust and consumes nonce. Founder trust anchor blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` remains `NOT_ENROLLED`. Historical Alpha-1 PR #16 self-signing allegation is superseded; do not revive it or enroll keys.
+- Worker A state revision 85 was re-read with lease RELEASED; this run claimed revision 86. Worker B state revision 46 was read-only/RELEASED. No Worker B source or state changed.
+- Greenfield main remains `a3af93c3d77300e418a844014c61de9c30c3c58a`. PR #24 is open/draft/unmerged; exact parent head `29c28bd0e3ab4c81cafa272865050f721239c0ca`. PR #23 remains open/draft/unmerged.
+
+### Cycle 1 — exact-head failure and harness repair
+- Parent workflow [52434912073](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52434912073) failed on PR #24 head `29c28bd0e3ab4c81cafa272865050f721239c0ca`. Job `162203444034` confirms the Android test failed in `assertBlankReportRejected` at the fixture assertion: “The injected fixture must contain whitespace only.” APK assembly, packaged APK install/launch, checksum and upload succeeded; the report negative-path assertion did not pass.
+- A likely harness issue is reading the same `AccessibilityNodeInfo` snapshot immediately after `ACTION_SET_TEXT`. The Android API exposes `refresh()` to refresh node information; this is a reasoned hypothesis, not a directly captured text value. Official API: https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo.
+- Created child draft PR [#25](https://github.com/ngl-damien/Greenfield-Foundation-/pull/25) on branch `fix/report-blank-validation-20261229-run11`, based on PR #24's exact head. Commit `eef8bb0729ad4efe59e88c34698a41ed589fdcb7` refreshes the node before reading the injected text; read-back blob `78ff4dd94506f3861e48746a91c7273c49fd1732`.
+
+### Cycle 2 — production Unicode blank-input correctness
+- Source reinspection confirmed production used `report.trim().isEmpty()`, which does not classify all Unicode space separators (e.g. EM SPACE and NO-BREAK SPACE) as blank.
+- Commit `2efb6cf6eaf803ceebcb54bc0e375aee2b55a623` replaces the ASCII-oriented trim check with a code-point scan accepting `Character.isWhitespace` or `Character.isSpaceChar`; empty input is also blank. Source blob read-back: `f5b5dfe6d526c65ddd8091b87e1ebb2c81f41d36`.
+- Commit `1394a6b85287bf093cbfc72c68c2b7f1e69c978c` expands the real Android dialog regression to ordinary space/newline/tab, Unicode EM SPACE + NO-BREAK SPACE, and verifies the refreshed fixture using the same Unicode whitespace categories. Test blob: `ac3df0d8de762b3c4f122ade05e9bd07098154c4`.
+- Commit `04e9095a92432ff14b05a9b78e03cfd11e680983` adds a separate empty-string rejection case. Test blob: `0694514b78ddeff61b6f8a2a9f438c7bd88b1994`.
+- PR #25 exact head: `04e9095a92432ff14b05a9b78e03cfd11e680983`, 4 commits ahead / 0 behind PR #24. PR is draft/open/unmerged and reports mergeable=true at latest metadata read.
+
+### Verification and limits
+- Parent PR #24 workflow [52434912073](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52434912073) is a FAILURE due to the blank-fixture assertion; it is not evidence that the production report submit path failed. The exact test fixture text was not printed in that job log.
+- New exact-head PR #25 workflow [52442896705](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52442896705) is IN_PROGRESS. At last poll, helper regression suites and Java/Gradle/SDK setup passed; NDK/CMake/emulator installation was running. Android instrumentation, blank-input assertions, positive report submission, restart replay, APK smoke and checksum remain pending.
+- No local Gradle/Android tests were run. Hosted emulator only; physical-device acceptance NOT TESTED. Do not claim the Unicode validation or blank-input journey passes until exact-head CI is terminal and logs are inspected.
+
+### Founder authority and boundaries
+- Alpha-1 main server still does not call `authorizationEvent()`; decision mutation remains fail-closed; trust anchor remains NOT_ENROLLED. Historical PR #16 self-signing allegation is superseded by the current lineage; no key/custody/enrollment/trust/credential/permission change.
+- No Worker B source/state change; no merge, release, deployment, external publication, spending, XP, adjudication, quest completion, or canonical world-state mutation. Additional cash cost: $0.
+
+### Next prioritized actions
+1. Poll exact-head workflow 52442896705 on commit 04e9095a92432ff14b05a9b78e03cfd11e680983.
+2. If failed, inspect JUnit/logcat and capture actual accessibility text; distinguish fixture injection, node refresh, Unicode validation, and report-runtime defects.
+3. If passed, require all three blank cases to keep dialog open with exact validation message and create no inbox/Chronicle files; then require the positive report/inbox/Chronicle/restart journey and APK checksum/artifacts.
+4. Continue physical-device acceptance separately.
+5. Keep Founder authorization fail-closed; do not revive PR #16 or alter trust enrollment.
