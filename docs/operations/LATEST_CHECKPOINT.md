@@ -1142,3 +1142,59 @@ The new test taps Research Observatory (row 0/column 0), adjacent to Guild Hall 
 5. Continue physical-device acceptance separately. Preserve Worker B ownership and the Alpha-1 fail-closed Founder boundary.
 
 **Authority/cost:** no merge, release, deployment, external publication, spending, credential/permission/key/trust change, scheduler change, XP, adjudication, quest completion, or canonical world-state mutation. Additional cash cost: $0.
+
+
+---
+
+## Worker A Run 12 — Android report acceptance isolation and CI correction
+Observed: 2026-12-29 11:35–11:44 UTC. Run ID: NGL-WA-2026-12-29-AUTO-20261229T1135Z-12.
+
+### Current exact target
+- Greenfield PR #27 remains OPEN / DRAFT / UNMERGED.
+- Branch: `test/android-report-editor-focus-20261229-run11`.
+- Exact head: `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3`.
+- Base: PR #26 head `807a9724ff5e8caa6228163c4a0e434d4a43d748`.
+- Six commits ahead of that base; four changed files in this run's incremental diff.
+- No merge, release, deployment, external publication, spend, XP, adjudication, or Founder authority change.
+
+### Corrections and implementation
+1. Prior exact-head workflow `52474637908` is SUCCESS. Correction to earlier handoffs: the report journey **was executed** in that run, embedded in `nativeWorldNavigationMovesAlongReachablePathsAndRejectsTeleport`; it was not yet a separate JUnit method. The actual workflow invokes that method and its output is `OK (1 test)`. The method includes:
+   - ASCII whitespace fixture `"   \n\t  "`;
+   - Unicode EM SPACE + NO-BREAK SPACE fixture;
+   - empty-string fixture;
+   - exact validation error and no inbox/Chronicle creation for invalid reports;
+   - positive report submission and validation of pending inbox, acknowledgement, Chronicle proposal, CRC, exact content, actor label and unknown provenance;
+   - restart test checks exact position bytes and byte-identical inbox/Chronicle journals.
+2. Split report acceptance into `nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory`, separate from navigation. Navigation now snapshots and asserts both report journals remain byte-identical while moving.
+3. CI now runs the report method as its own connected Android test stage, requires a JUnit XML record for that exact method with tests=1/failures=0/errors=0/skipped=0, then runs navigation and host-orchestrated restart.
+4. Instrumentation helper's misleading generic output changed from “process-restart instrumentation passed” to “Android instrumentation passed”; helper test captures the helper's stdout separately from the adb instrumentation output file.
+
+### Commits
+- `2d8b8620e9ee2b9e94d19b6211a369f7e1a7ba5a` — split report acceptance from navigation.
+- `ee91780ca2477302f139fe32c1a38970c86cf3d7` — add independent report CI stage and JUnit gate.
+- `5038641f486bca6b38dbf739f2ed4a641302238b` — correct instrumentation helper success label.
+- `326d5918dd5bf683edd70286af40fd49f42f7694` — assert helper stdout label.
+- `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3` — capture helper stdout separately after first split-stage CI exposed an assertion reading the wrong stream.
+- Earlier PR #27 commits: `7cacb178f525f46af09bf28b8560d6943a71e400`, `70f7f1277788760da6fca0c571b2a996673d7752`.
+
+### Verification
+- Previous exact-head workflow `52474637908`: SUCCESS. Report journey embedded in movement test: `OK (1 test)`; restart stage: `OK (1 test)`; exact Evidence Archive NGLPOS2 position captured; host force-stop confirmed no process remained; restart verified byte-identical inbox/Chronicle.
+- APK artifact `18125037821`; extracted APK SHA-256 `09572eb8fe42ffc82c0476270e390ed3a69a89143479ca132ef1ba725315a`, independently recomputed and matched the packaged `app-debug.apk.sha256`.
+- Diagnostics artifact `18126250468`; archive SHA-256 `ed675c2debbff2f23ce8b1504b1009ad1186c8d7c111ddd2a4bde91d6cfbb7e3`.
+- First split-stage attempt `52512962898` failed in the helper regression before emulator setup. Job-log download returned BlobNotFound. Source inspection identified the test was searching the instrumentation-output file for a helper stdout message; the helper only tees adb instrumentation output to that file. Corrected by capturing helper stdout in separate files.
+- Current exact-head workflow `52513232026` is IN_PROGRESS at NDK/CMake/emulator installation. Helper suites (native symbolization, APK install/launch, instrumentation runner, NGLPOS2 record) passed. Emulator, report-specific JUnit, movement, restart, APK checksum/artifacts are pending.
+- Local Gradle/Android execution: NOT RUN. Physical-device acceptance: NOT TESTED.
+
+### Alpha-1 security reassessment
+- PR #16 is CLOSED / UNMERGED; PR #18 is CLOSED / MERGED. The old PR #16 self-signing allegation is superseded and is not the current defect.
+- Current Alpha-1 main: `c90a28c1915a73ca2da14098ba3e4701cf3ca4ce`.
+- Current `src/authority/decision.js` blob `136a20739e9a619096443d89d3d8ff3b4053297b`: `authorizationEvent()` loads host-configured trust, requires enrolled PRODUCTION mode, verifies the signed decision, and consumes the nonce before returning the frozen event.
+- Current `game/server.mjs` blob `f7cb11031331a8fafe6ab5a6cb3d93992d880cc6` does not invoke `authorizationEvent()`; the live mutation route remains fail-closed.
+- Trust anchor blob `b3e805c2e7233ff866db1aabe004c0859fe7cde1` explicitly remains `NOT_ENROLLED`. No key creation, proof-of-possession, enrollment, trust-path change, or authority bypass was attempted.
+- Security PR #441 head `3bd6db92f69044e3d54932eaf261313d1e94d79b` is 22 commits ahead and 1,370 behind current Alpha-1 main (merge base `6f1a4aefb87334ddad359af12f754505965e29a5`); it is not a safe integration candidate. Issue #17 remains open for custody, concurrency and live-boundary blockers.
+
+### Next prioritized actions
+1. Poll workflow `52513232026` to terminal status; verify report JUnit method, all three blank fixtures, positive journal submission, navigation journal immutability, host force-stop, restart byte equality, APK smoke/checksum/artifacts.
+2. If the exact-head report stage fails, inspect the JUnit XML and emulator diagnostics before changing production code.
+3. If it passes, update the immutable run record and state; keep PR #27 draft/unmerged pending Founder review.
+4. Keep Alpha-1 Founder trust fail-closed and NOT_ENROLLED; reconcile #441 against current main before any future security integration. Physical Moto G Play acceptance remains a separate unperformed check.
