@@ -738,3 +738,20 @@ The first Android workflow, 52411962393, failed in test code only: the real repo
 Correction commit: `e4fe3dbfc79d4b05e227c87868c48fa38d592e9a`. The helper now dismisses a visible input-method window before searching for the positive action and supports content-description/view-ID matching plus `android:id/button1` fallback.
 
 Second workflow 52412738142 is IN_PROGRESS at last observation; NDK/CMake/emulator installation is running. Exact-head report acceptance remains UNVERIFIED. Next run must inspect 52412738142 to terminal status and repair only test code if needed. PR #23 remains draft/open/unmerged; Worker B C++ ownership unchanged.
+
+
+### Run 13 — exact JNI report-submit crash diagnosis and correction
+
+The second Android report-acceptance attempt did not fail in the accessibility helper. Workflow [52412738142](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52412738142) built and launched the APK, then failed when the user pressed Retain report. Diagnostic artifact [18098978012](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52412738142/artifacts/18098978012) showed `java.lang.UnsatisfiedLinkError` for `ObjectiveEntryActivity.nativeSubmitObjectiveReport(long, String, String, String)`.
+
+Inspection of the exact PR #22 base source established:
+- Manifest metadata loads `ngl_native` through NativeActivity.
+- `main.cpp` already exports the exact JNI symbol.
+- `nm -D` on the workflow-built x86_64 shared object confirmed the export.
+- The Java ClassLoader had not loaded the library for Java-declared native method resolution.
+
+Correction in PR #23: static `System.loadLibrary("ngl_native")` in `ObjectiveEntryActivity`. Commit `0273cabb2cfa476f224958d04c26b29c2c4e66a5`; read-back blob `b544b82153fd4cac859d6043c12febc04a0eda5c`. This is a Java/VM loader integration correction; no C++/Worker B source changed. PR body was updated with the exact failure and correction.
+
+**Status:** committed, read-back verified, hosted exact-head verification pending. Do not claim report submission succeeded until the workflow passes and the inbox/Chronicle/restart assertions are observed. Preserve local-device-session attribution, unknown provenance, and no XP/adjudication/completion. PR #23 and #22 remain draft/open/unmerged.
+
+**Next:** poll workflows for the exact commit; inspect diagnostics if failed; if passed, capture complete report → pending inbox → acknowledgement → Chronicle proposal → restart/no-duplicate evidence. Physical-device acceptance remains outstanding.
