@@ -1198,3 +1198,10 @@ Observed: 2026-12-29 11:35–11:44 UTC. Run ID: NGL-WA-2026-12-29-AUTO-20261229T
 2. If the exact-head report stage fails, inspect the JUnit XML and emulator diagnostics before changing production code.
 3. If it passes, update the immutable run record and state; keep PR #27 draft/unmerged pending Founder review.
 4. Keep Alpha-1 Founder trust fail-closed and NOT_ENROLLED; reconcile #441 against current main before any future security integration. Physical Moto G Play acceptance remains a separate unperformed check.
+
+
+### Run 12 addendum — preserve journal state across separate instrumentation stages
+- Reinspection of `scripts/ci/android-instrumentation-runner.sh` showed that the connected Gradle test task uninstalls target and test packages after its run. The first split-stage workflow design used a second Gradle invocation for report acceptance; that would erase the inbox/Chronicle before movement and restart could validate them.
+- Replaced the report stage with the existing direct runner after Stage 1 has built both APKs. The direct helper installs target and instrumentation APKs with `adb install -r` and does not uninstall them. Subsequent movement and restart stages use the same helper and replace-install the already-installed packages, preserving app data/journals between stages.
+- Exact correction commit: `2e181b9b1b2af81248240c2afff44ee7fe62ad76`; workflow blob `88c5396bb21f8bc5116346ced36cce23b8651a76`.
+- Previous exact-head workflow `52513232026` belongs to head `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3` and was at emulator instrumentation; its outcome does not verify this newer head. New exact-head workflow had not yet appeared in the GitHub run list at this checkpoint.
