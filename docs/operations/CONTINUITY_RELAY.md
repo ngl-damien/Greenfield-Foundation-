@@ -882,3 +882,10 @@ Poll 52513232026 to terminal status. Inspect the exact report JUnit XML and all 
 - Corrected the workflow to run the isolated report method through `scripts/ci/android-instrumentation-runner.sh` after Stage 1 has built the APKs. The helper uses `adb install -r`; movement and restart re-install the already-installed packages without clearing app data. The report JUnit output and exact helper method invocation are captured separately as diagnostic artifacts.
 - Commit `2e181b9b1b2af81248240c2afff44ee7fe62ad76`; workflow blob `88c5396bb21f8bc5116346ced36cce23b8651a76`.
 - New-head workflow was not yet returned when this addendum was written. Do not transfer the previous head's in-progress status or results to the corrected head.
+
+
+### Run 12 verification update — 2026-12-29
+- Workflow `52513232026` (head `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3`) failed in movement after the separate report stage. Diagnostics artifact `18140019306`, SHA-256 `29066ef5d214e55af1c0fe1686e71cb69794b52a8db0d96defb952100b95de8e`, contains report JUnit XML: exact report method `tests=1, failures=0, errors=0, skipped=0` (44.26 s). Report acceptance itself passed.
+- Movement then failed at test line 111 because the inbox journal was absent. The report stage used Gradle `connectedDebugAndroidTest`, which uninstalls target/test packages after its run and thereby removed app data before the next helper reinstalled the package.
+- Corrected workflow on head `2e181b9b1b2af81248240c2afff44ee7fe62ad76` runs report acceptance through the direct instrumentation helper after initial APK build; movement/restart use `adb install -r` to preserve the report journals.
+- Exact-head workflow `52513584839` is currently in progress; helper tests passed and emulator booted. No new report/movement/restart pass yet.
