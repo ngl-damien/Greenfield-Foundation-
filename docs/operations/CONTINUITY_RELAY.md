@@ -895,3 +895,10 @@ Poll 52513232026 to terminal status. Inspect the exact report JUnit XML and all 
 - Superseded workflow `52513232026` is terminal FAILURE on head `1021ea656a6e0e5f1de33f09ca0c08c19e5bf9f3`. Artifact `18140019306` proves report-specific JUnit `tests=1 failures=0 errors=0 skipped=0`; movement then failed at line 111 because Gradle's package uninstall removed the inbox journal.
 - Corrected head `2e181b9b1b2af81248240c2afff44ee7fe62ad76`, workflow `52513584839`, remains IN_PROGRESS at combined instrumentation. Helper suites, build toolchain, emulator creation, KVM and emulator startup passed. Direct report test, movement, restart, APK smoke/checksum/artifacts remain pending.
 - Do not treat the report-stage pass on the superseded head as verification of the corrected direct-runner workflow.
+
+
+### Run 12 direct-runner and movement guard evidence
+- Workflow `52513584839` on head `2e181b9b1b2af81248240c2afff44ee7fe62ad76`: report JUnit `OK (1 test)` (44.748 s) and movement JUnit `OK (1 test)` (2.856 s). The direct helper preserved report journals across the app replace-install.
+- Workflow then failed at the movement output guard: regex `OK ([0-9]+ tests?)` did not match the literal JUnit summary `OK (1 test)`. This is a CI assertion defect, not a movement test failure. Stage 4 position capture and restart were not reached.
+- Diagnostics artifact `18139654704`, SHA-256 `40ac6763cf38f0968cc542b4a5f1b68d39dd6c25b7e93754bde8fd169b7d48aa`, includes both successful instrumentation outputs.
+- Fix commit `c12b637aca350937edb13d19dc625d266ad83742` uses fixed-string `OK (1 test)`, removes the duplicate Stage 3 log label and labels position capture Stage 4. New exact-head CI not yet returned.
