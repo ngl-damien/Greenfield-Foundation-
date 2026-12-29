@@ -1226,3 +1226,9 @@ Observed: 2026-12-29 11:35–11:44 UTC. Run ID: NGL-WA-2026-12-29-AUTO-20261229T
 - Workflow then failed because the movement-output guard used regex `OK ([0-9]+ tests?)`, which does not match literal parentheses in `OK (1 test)`. The movement test itself passed; the guard prevented Stage 4 position capture and Stage 6 restart from executing.
 - Diagnostics artifact `18139654704`, ZIP SHA-256 `40ac6763cf38f0968cc542b4a5f1b68d39dd6c25b7e93754bde8fd169b7d48aa`, contains `report-stage-instrumentation.txt` and `movement-stage-instrumentation.txt` proving both JUnit successes.
 - Corrected exact-head workflow source at commit `c12b637aca350937edb13d19dc625d266ad83742` uses fixed-string `OK (1 test)`, removes duplicate Stage 3 label, and renumbers position capture to Stage 4. Workflow blob `580ac85a9d711247c8f80f69c5af6844fdebab47`. New exact-head CI had not yet appeared at this checkpoint.
+
+
+### Run 12 current corrected-head workflow
+- PR #27 exact head is now `c12b637aca350937edb13d19dc625d266ad83742`; branch remains draft/open/unmerged.
+- Workflow `52514494758` is IN_PROGRESS. Helper suites 3/9/11/6 and Java/Gradle/SDK setup passed; NDK/CMake/emulator installation is running. The corrected movement guard, Stage 4 position capture, Stage 5 process termination, Stage 6 restart, APK smoke/checksum/artifacts remain pending.
+- The prior head `2e181b9b1b2af81248240c2afff44ee7fe62ad76` report and movement tests both passed 1/1; workflow guard failure was due unescaped parentheses and is corrected in c12b637.
