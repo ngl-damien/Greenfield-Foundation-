@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -289,6 +290,58 @@ class EventLedger:
         }
 
 
+def _enable_wal_with_bounded_lock_retry(connection: sqlite3.Connection) -> None:
+    """Enable WAL, retrying only transient SQLite busy/locked initialization races."""
+    deadline = time.monotonic() + 5.0
+    delay = 0.01
+    while True:
+        try:
+            cursor = connection.execute("PRAGMA journal_mode = WAL")
+            row = cursor.fetchone()
+            mode = row[0] if row and isinstance(row[0], str) else None
+            if mode is None or mode.lower() != "wal":
+                raise sqlite3.DatabaseError(
+                    f"SQLite did not enable WAL mode (reported {mode!r})"
+                )
+            return
+        except sqlite3.OperationalError as exc:
+            code = getattr(exc, "sqlite_errorcode", None)
+            # SQLite result-code constants are absent from older Python
+            # sqlite3 modules. SQLite's primary BUSY/LOCKED codes are stable
+            # (5 and 6), so retain the message fallback on those runtimes.
+            busy_codes = (
+                getattr(sqlite3, "SQLITE_BUSY", 5),
+                getattr(sqlite3, "SQLITE_LOCKED", 6),
+            )
+            if code is not None:
+                # An available SQLite result code is authoritative. Do not
+                # retry a non-BUSY/LOCKED failure merely because its message
+                # happens to contain the word "locked".
+                is_busy = (code & 0xFF) in busy_codes
+            else:
+                # Older runtimes may omit sqlite_errorcode. Match only
+                # SQLite's known lock diagnostics; substring matching would
+                # also retry messages such as "database is not locked".
+                message = str(exc).strip().lower()
+                lock_messages = (
+                    "database is locked",
+                    "database table is locked",
+                    "database schema is locked",
+                )
+                is_busy = any(
+                    message == prefix or message.startswith(prefix + ": ")
+                    for prefix in lock_messages
+                )
+            remaining = deadline - time.monotonic()
+            if not is_busy or remaining <= 0:
+                raise
+            time.sleep(min(delay, remaining))
+            # Do not issue another SQLite call if backoff consumed the retry budget.
+            if time.monotonic() >= deadline:
+                raise
+            delay = min(delay * 2, 0.25)
+
+
 class SQLiteEventLedger(EventLedger):
     """Durable, append-only SQLite ledger.
 
@@ -306,7 +359,7 @@ class SQLiteEventLedger(EventLedger):
         self._closed = False
         try:
             self._connection.execute("PRAGMA busy_timeout = 5000")
-            self._connection.execute("PRAGMA journal_mode = WAL")
+            _enable_wal_with_bounded_lock_retry(self._connection)
             self._connection.execute("PRAGMA synchronous = FULL")
             version = self._connection.execute("PRAGMA user_version").fetchone()[0]
             if version > self.DATABASE_VERSION:
