@@ -3,6 +3,8 @@
 #include "ngl/world_history_view.hpp"
 #include "ngl/world_navigation.hpp"
 #include "ngl/world_submission.hpp"
+#include "ngl/world_submission_inbox.hpp"
+#include "ngl/rgba_surface.hpp"
 
 #include <android_native_app_glue.h>
 #include <android/log.h>
@@ -19,6 +21,7 @@
 #include <cstddef>
 #include <ctime>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -30,6 +33,9 @@ namespace {
 using ngl::world::InstitutionalWorldPack;
 using ngl::world::LocationDefinition;
 using ngl::world::WorldNavigation;
+using ngl::world::DurableObjectiveReportInbox;
+using ngl::world::ObjectiveReportInboxStatus;
+using ngl::world::PendingObjectiveReport;
 
 constexpr uint32_t BG = 0xFF0C0D0B;
 constexpr uint32_t PANEL = 0xFF141512;
@@ -77,13 +83,8 @@ struct Surface {
     int stride = 0;
 
     void rect(int x, int y, int w, int h, uint32_t color) {
-        const int x0 = std::max(0, x);
-        const int y0 = std::max(0, y);
-        const int x1 = std::min(width, x + w);
-        const int y1 = std::min(height, y + h);
-        for (int py = y0; py < y1; ++py) {
-            std::fill(pixels + py * stride + x0, pixels + py * stride + x1, color);
-        }
+        ngl::world::fill_rgba8888_rect(
+            pixels, width, height, stride, x, y, w, h, color);
     }
 
     void text(int x, int y, const std::string& value, int scale, uint32_t color) {
@@ -116,8 +117,14 @@ struct ObjectiveHitbox {
 };
 
 struct AppState {
+    jlong state_handle = 0;
+    std::unique_ptr<ngl::world::FileWorldHistoryStore> inbox_store;
+    std::unique_ptr<DurableObjectiveReportInbox> pending_reports;
+    std::atomic<bool> submission_queue_full{false};
+    std::atomic<bool> submission_inbox_error{false};
     android_app* app = nullptr;
     std::atomic<bool> redraw_requested{false};
+    bool surface_error_logged = false;
     std::vector<ObjectiveHitbox> objective_hitboxes;
     std::string last_notice;
     InstitutionalWorldPack pack;
@@ -131,6 +138,11 @@ struct AppState {
     std::unique_ptr<ngl::world::FileWorldHistoryStore> history_store;
     std::unique_ptr<ngl::world::WorldChronicle> chronicle;
 };
+
+std::mutex g_active_state_mutex;
+std::atomic<jlong> g_next_state_handle{1};
+AppState* g_active_state = nullptr;
+jlong g_active_state_handle = 0;
 
 int ui_scale(int width, int height) {
     return std::max(1, std::min(width / 360, height / 640));
@@ -544,6 +556,8 @@ const char* history_kind_label(ngl::world::WorldHistoryKind kind) {
         case WorldHistoryKind::experiment_failure_reported: return "EXPERIMENT FAILURE";
         case WorldHistoryKind::action_cancellation_reported: return "CANCELLATION";
         case WorldHistoryKind::correction_submitted: return "CORRECTION";
+        case WorldHistoryKind::objective_report_pending: return "REPORT PENDING";
+        case WorldHistoryKind::objective_report_acknowledged: return "REPORT ACKNOWLEDGED";
     }
     return "UNKNOWN REPORT";
 }
@@ -563,14 +577,33 @@ const char* provenance_label(ngl::world::WorldHistoryProvenance provenance) {
 void draw(android_app* app, AppState& state) {
     if (!app->window) return;
     ANativeWindow_Buffer buffer{};
-    if (ANativeWindow_lock(app->window, &buffer, nullptr) != 0) return;
+    const int32_t lock_result = ANativeWindow_lock(app->window, &buffer, nullptr);
+    if (lock_result != 0) {
+        LOGI("Native surface lock failed: %d", lock_result);
+        return;
+    }
+    const bool format_ok = buffer.format == WINDOW_FORMAT_RGBA_8888;
+    const bool layout_ok = ngl::world::rgba8888_surface_metadata_valid(
+        buffer.bits, buffer.width, buffer.height, buffer.stride);
+    if (!format_ok || !layout_ok) {
+        if (!state.surface_error_logged) {
+            LOGI("Native surface rejected: bits=%p width=%d height=%d stride=%d format=%d",
+                 buffer.bits, buffer.width, buffer.height, buffer.stride, buffer.format);
+            state.surface_error_logged = true;
+        }
+        const int32_t post_result = ANativeWindow_unlockAndPost(app->window);
+        if (post_result != 0) LOGI("Native surface release failed: %d", post_result);
+        return;
+    }
+    state.surface_error_logged = false;
     Surface surface{static_cast<uint32_t*>(buffer.bits), buffer.width, buffer.height,
                     buffer.stride};
     surface.rect(0, 0, surface.width, surface.height, BG);
     const int unit = ui_scale(surface.width, surface.height);
     if (state.selected_location < 0) draw_world_map(surface, state, unit);
     else draw_location(surface, state, unit);
-    ANativeWindow_unlockAndPost(app->window);
+    const int32_t post_result = ANativeWindow_unlockAndPost(app->window);
+    if (post_result != 0) LOGI("Native surface post failed: %d", post_result);
 }
 
 std::string java_string_to_utf8(JNIEnv* env, jstring value) {
@@ -662,8 +695,7 @@ bool request_objective_entry(android_app* app, AppState* state,
         jstring criteria = env->NewStringUTF(hitbox.acceptance_criteria.c_str());
         if (quest && objective && title && criteria) {
             env->CallVoidMethod(app->activity->clazz, method,
-                static_cast<jlong>(reinterpret_cast<std::uintptr_t>(state)),
-                quest, objective, title, criteria);
+                state->state_handle, quest, objective, title, criteria);
             success = !env->ExceptionCheck();
         }
         if (env->ExceptionCheck()) env->ExceptionClear();
@@ -677,6 +709,65 @@ bool request_objective_entry(android_app* app, AppState* state,
     if (activity_class) env->DeleteLocalRef(activity_class);
     if (attached) vm->DetachCurrentThread();
     return success;
+}
+
+void process_pending_reports(AppState& state) {
+    bool should_redraw = false;
+    if (state.submission_queue_full.exchange(false, std::memory_order_acq_rel)) {
+        state.last_notice = "REPORT INBOX FULL / TRY AGAIN";
+        should_redraw = true;
+    }
+    if (state.submission_inbox_error.exchange(false, std::memory_order_acq_rel)) {
+        state.last_notice = "REPORT NOT SAVED / INBOX ERROR";
+        should_redraw = true;
+    }
+    PendingObjectiveReport report;
+    while (state.pending_reports) {
+        bool found = false;
+        const auto inbox_status = state.pending_reports->peek_front(report, found);
+        if (inbox_status != ngl::world::WorldHistoryStoreStatus::ok) {
+            state.last_notice = "REPORT INBOX UNAVAILABLE / FAIL CLOSED";
+            should_redraw = true;
+            break;
+        }
+        if (!found) break;
+        if (!state.chronicle ||
+            state.chronicle->restore_status() !=
+                ngl::world::WorldHistoryStoreStatus::ok) {
+            state.last_notice = "REPORT PENDING / ARCHIVE UNAVAILABLE";
+            should_redraw = true;
+            break;
+        }
+        const auto result = ngl::world::submit_objective_report(
+            *state.chronicle, state.pack.quests,
+            report.quest_id, report.objective_id,
+            report.event_id, "local-device-session",
+            report.content, report.declared_at);
+        if (result.status ==
+                ngl::world::ObjectiveReportSubmissionStatus::accepted ||
+            result.status ==
+                ngl::world::ObjectiveReportSubmissionStatus::replayed) {
+            const auto acknowledgement = state.pending_reports->acknowledge(
+                report.event_id, device_time_claim());
+            if (acknowledgement == ObjectiveReportInboxStatus::accepted ||
+                acknowledgement == ObjectiveReportInboxStatus::replayed) {
+                state.last_notice = "REPORT RETAINED / UNVERIFIED / NO XP";
+                should_redraw = true;
+                continue;
+            }
+            // The Chronicle may already contain the report. Leave the durable
+            // inbox item pending; exact Chronicle replay makes the next attempt safe.
+            state.last_notice = "REPORT RETAINED / INBOX ACK PENDING";
+            should_redraw = true;
+            break;
+        }
+        state.last_notice = "REPORT PENDING / STORAGE ERROR / RETRY ON WAKE";
+        should_redraw = true;
+        break;
+    }
+    if (should_redraw) {
+        state.redraw_requested.store(true, std::memory_order_release);
+    }
 }
 
 int32_t handle_input(android_app* app, AInputEvent* event) {
@@ -826,6 +917,14 @@ void handle_command(android_app* app, int32_t command) {
     auto* state = static_cast<AppState*>(app->userData);
     if (!state) return;
     if (command == APP_CMD_INIT_WINDOW || command == APP_CMD_WINDOW_RESIZED) {
+        if (app->window) {
+            const int32_t geometry_result = ANativeWindow_setBuffersGeometry(
+                app->window, 0, 0, WINDOW_FORMAT_RGBA_8888);
+            if (geometry_result != 0) {
+                LOGI("Could not request RGBA_8888 native surface: %d", geometry_result);
+                return;
+            }
+        }
         draw(app, *state);
     }
 }
@@ -835,33 +934,25 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_nogaslabs_greenfield_ObjectiveEntryActivity_nativeSubmitObjectiveReport(
     JNIEnv* env, jclass, jlong state_handle, jstring quest_id,
     jstring objective_id, jstring report) {
-    auto* state = reinterpret_cast<AppState*>(
-        static_cast<std::uintptr_t>(state_handle));
-    if (!state || !state->chronicle) return;
-
     const std::string quest = java_string_to_utf8(env, quest_id);
     const std::string objective = java_string_to_utf8(env, objective_id);
     const std::string content = java_string_to_utf8(env, report);
-    const std::string declared_at = device_time_claim();
-    bool retained = false;
-    for (int attempt = 0; attempt < 8; ++attempt) {
-        const auto result = ngl::world::submit_objective_report(
-            *state->chronicle, state->pack.quests, quest, objective,
-            next_local_report_id(), "local-device-session", content, declared_at);
-        if (result.status == ngl::world::ObjectiveReportSubmissionStatus::accepted ||
-            result.status == ngl::world::ObjectiveReportSubmissionStatus::replayed) {
-            retained = true;
-            break;
-        }
-        if (result.status !=
-            ngl::world::ObjectiveReportSubmissionStatus::event_id_conflict) {
-            break;
-        }
+    std::lock_guard<std::mutex> lock(g_active_state_mutex);
+    auto* state = g_active_state;
+    if (!state || state_handle == 0 ||
+        state_handle != g_active_state_handle) return;
+
+    const PendingObjectiveReport pending_report{
+        next_local_report_id(), quest, objective, content, device_time_claim()};
+    const auto queued = state->pending_reports
+        ? state->pending_reports->enqueue(pending_report)
+        : ObjectiveReportInboxStatus::storage_error;
+    if (queued == ObjectiveReportInboxStatus::queue_full) {
+        state->submission_queue_full.store(true, std::memory_order_release);
+    } else if (queued != ObjectiveReportInboxStatus::accepted &&
+               queued != ObjectiveReportInboxStatus::replayed) {
+        state->submission_inbox_error.store(true, std::memory_order_release);
     }
-    state->last_notice = retained
-        ? "REPORT RETAINED / UNVERIFIED / NO XP"
-        : "REPORT NOT SAVED / CHECK CONTENT OR ARCHIVE";
-    state->redraw_requested.store(true, std::memory_order_release);
     if (state->app && state->app->looper) ALooper_wake(state->app->looper);
 }
 
@@ -873,6 +964,11 @@ void android_main(android_app* app) {
     }
     AppState state;
     state.app = app;
+    state.state_handle = g_next_state_handle.fetch_add(1, std::memory_order_relaxed);
+    if (state.state_handle == 0) {
+        LOGI("Native report callback handle exhausted");
+        return;
+    }
     state.pack = std::move(*pack);
     state.locations = state.pack.world.locations();
     std::string spawn_location = "guild_hall";
@@ -900,6 +996,13 @@ void android_main(android_app* app) {
             std::make_unique<ngl::world::FileWorldHistoryStore>(history_path);
         state.chronicle =
             std::make_unique<ngl::world::WorldChronicle>(state.history_store.get());
+
+        const std::string inbox_path =
+            app_data_path + "/ngl-objective-inbox.dat";
+        state.inbox_store =
+            std::make_unique<ngl::world::FileWorldHistoryStore>(inbox_path);
+        state.pending_reports =
+            std::make_unique<DurableObjectiveReportInbox>(state.inbox_store.get());
     }
     auto navigation = WorldNavigation::create(state.pack.world, spawn_location);
     if (!navigation) {
@@ -907,10 +1010,18 @@ void android_main(android_app* app) {
         return;
     }
     state.navigation = std::make_unique<WorldNavigation>(std::move(*navigation));
+    {
+        std::lock_guard<std::mutex> lock(g_active_state_mutex);
+        g_active_state = &state;
+        g_active_state_handle = state.state_handle;
+    }
     app->userData = &state;
     app->onInputEvent = handle_input;
     app->onAppCmd = handle_command;
     LOGI("Native institutional world started with %zu locations", state.locations.size());
+    // Recover and attempt durable pending reports before waiting for new input.
+    process_pending_reports(state);
+    if (app->looper) ALooper_wake(app->looper);
 
     while (true) {
         int events = 0;
@@ -918,10 +1029,18 @@ void android_main(android_app* app) {
         const int ident = ALooper_pollOnce(-1, nullptr, &events,
                                            reinterpret_cast<void**>(&source));
         if (ident >= 0 && source) source->process(app, source);
+        process_pending_reports(state);
         if (state.redraw_requested.exchange(false, std::memory_order_acq_rel)) {
             draw(app, state);
         }
         if (app->destroyRequested) break;
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_active_state_mutex);
+        if (g_active_state == &state) {
+            g_active_state = nullptr;
+            g_active_state_handle = 0;
+        }
     }
     app->userData = nullptr;
 }

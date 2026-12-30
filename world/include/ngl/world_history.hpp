@@ -26,7 +26,9 @@ enum class WorldHistoryKind {
     claim_rejection_reported,
     experiment_failure_reported,
     action_cancellation_reported,
-    correction_submitted
+    correction_submitted,
+    objective_report_pending,
+    objective_report_acknowledged
 };
 
 struct WorldHistoryEvent {

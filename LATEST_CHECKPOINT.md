@@ -337,3 +337,77 @@ PR #16 remains draft/open/unmerged. Alpha-1 remains the steering/control-plane r
 Next: physically test the native dialog and Archive round-trip on the supported phone; then introduce authenticated actor/session provenance and independent artifact verification before connecting any report to deterministic progression. Do not convert report submission into quest completion.
 
 No merge, release, deployment, external publication, spending, credential/permission change, key/trust action, scheduler mutation, or protected authority transition. Additional cash cost: $0.
+
+
+## Worker B Run 12 — serialize Android objective-report writes on the NativeActivity event loop
+
+**Run date:** 2026-12-28  
+**PR candidate:** child of Greenfield PR #16; branch `fix/world-report-main-thread-queue-20261228-run12`  
+**Implementation:** proposed, not yet hosted-verified or merged.
+
+### Defect identified from source
+The objective-report JNI callback ran on the Java UI thread and directly mutated `WorldChronicle` and `AppState::last_notice`, while the NativeActivity event loop reads those same objects during rendering and handles Chronicle navigation. This creates a cross-thread data race around retained-history state and UI state. The callback also carried a raw `AppState*` as a Java long; a delayed callback after NativeActivity teardown could dereference a stale pointer.
+
+### Bounded repair
+- Added `world_submission_queue.hpp`: a thread-safe, FIFO, 64-entry bounded handoff queue.
+- JNI now validates an opaque, monotonically allocated per-activity handle under a registry mutex and enqueues only the report payload. It no longer mutates the Chronicle or non-atomic UI fields.
+- Stale callbacks are rejected after activity teardown; monotonic handles avoid pointer-address reuse/ABA.
+- The NativeActivity event loop drains queued submissions and is now the only thread that mutates `WorldChronicle` or `last_notice`.
+- Queue-full feedback crosses threads through an atomic flag and is rendered on the NativeActivity event loop.
+- Added host regression coverage for FIFO order, empty drain, capacity rejection, boundedness, concurrent enqueue from eight threads, no lost accepted entries, and distinct event preservation.
+- No quest completion, XP, inventory, evidence certification, identity, approval, authority, or canonical progression is created by the queue.
+
+### Changed paths
+- `app/src/main/cpp/main.cpp`
+- `world/include/ngl/world_submission_queue.hpp`
+- `world/tests/world_submission_queue_test.cpp`
+- `world/CMakeLists.txt`
+
+### Verification state
+- GitHub source read-back completed for all four changed paths.
+- Compare against PR #16 head `b0db62f74ebe168a3f51bec4dbb4f9d145a8c49c`: 5 commits ahead, 0 behind; four changed paths.
+- Hosted CMake/CTest and Android build/instrumentation: NOT YET RUN on this candidate at checkpoint time.
+- Local CMake/CTest/Gradle: NOT RUN in the connector-only execution environment.
+- Physical-device acceptance: NOT TESTED.
+- The queue test is designed to be included in the existing host CTest suite; its execution result must be observed from the exact candidate workflow before claiming it passed.
+
+### Ownership and limits
+- Worker A's PR #15 owns the separate ICRH Android Java bridge and test harness paths; no PR #15 paths were changed.
+- Worker B retains the objective-report/world runtime ownership in PR #16 and this child.
+- Alpha-1 remains bootstrap/steering only; no Alpha-1 product code changed.
+- No merge, release, deployment, external publication, spending, credentials, permissions, key/trust, scheduler, or protected authority action occurred.
+
+### Next action
+Open a draft child PR, inspect exact-head World Runtime and Android workflows through terminal status, repair any attributable build/test failure without weakening assertions, and keep the candidate unmerged for Founder review.
+
+
+### Worker B Run 12 exact-head verification correction — 2026-12-28
+
+This addendum supersedes the pending-verification wording in the initial Run 12 entry; it does not rewrite the original entry.
+
+- Source/test head `e71c6c3875ef766bb83249c31210e8493fba03f3` is the current implementation head before this documentation append.
+- World Runtime workflow [52223781246](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52223781246) completed **SUCCESS**. CMake configure and C++ build passed; CTest reported **7/7 passed**, including `world_submission_queue_tests` (FIFO, empty drain, capacity bound, overflow rejection, eight concurrent producers, and no lost/duplicated accepted reports).
+- Android build workflow [52223781247](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52223781247) completed **SUCCESS**. Gradle `:app:assembleDebug` passed; APK SHA-256: `ae71462535c199baa87a4801da11e8ea53e975e945d81578ba9777eec745834f`. Artifact ID: `18020923587`; archive digest: `1e107b9e3dd533199337d105457f2a401f9c8a06f35e1774693ae5c0023918e2`.
+- This Android workflow is an APK build, not an instrumentation or physical-device acceptance run. No install, force-stop, activity-destruction callback, or device interaction was tested.
+- PR #17 remains draft/open/unmerged, parented to PR #16. The new documentation commit will create a new PR head; do not transfer the above code-head test results as exact-head evidence for the documentation child until the new head's CI completes.
+- Worker A PR #15 exact head `338cd4eebfa91715d354f49c34ed72719e3b2861` Android workflow [52218356088](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52218356088) completed **FAILURE** after 17/17 instrumentation tests; 16 passed, and `nativeWorkspaceCardTapPersistsThroughJniBridge` failed. The runner reports instrumentation process crash. Diagnostic artifact `18017779687` was uploaded. Worker A retains ownership; this run did not edit PR #15 paths.
+- Alpha-1 remains steering/control-plane only. PR #842 remains open/draft/unmerged at `42fd87bbcb317eadadbae2c1e05c99f47b99ad85`; its Browser, Quest Board and Android acceptance failures remain recorded in the current mainline steering lane.
+- Local host/Android tests and physical-device acceptance remain NOT RUN / NOT TESTED respectively.
+
+**Next:** verify the new documentation-head workflows after this append; retain PR #17 unmerged for Founder review; hand Worker A the exact PR #15 instrumentation result/artifact reference without editing its owned files.
+
+
+### Worker B Run 12 latest PR-head verification closeout — 2026-12-28
+
+This addendum supersedes the pending status in the preceding Run 12 verification correction.
+
+- Current PR #17 head before this addendum: `8adae6e5fcea6d7d2a67b3b9cfa2dbfb1ca6dcf9`.
+- Exact-head World Runtime workflow [52224016399](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52224016399): **SUCCESS**, CMake configure/build passed, CTest **7/7 PASS** including the bounded concurrent report queue test.
+- Exact-head Android build workflow [52224016396](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52224016396): **SUCCESS**. Gradle `:app:assembleDebug`, APK checksum, and artifact upload passed.
+- APK SHA-256: `bbf019ccc43d532867102f251292a7ebb678c43fa9e69d62a0a66977e5759953`.
+- Artifact ID: `18021112737`; uploaded archive digest: `6db27e398d348643f3c1ab59530bc01620057caaa4be1def6c914e10180d87f7`.
+- This is a hosted debug APK build only. The workflow does not run Android instrumentation. Physical-device installation, force-stop/relaunch, callback-after-destroy, and touch acceptance remain NOT TESTED.
+- PR #17 remains OPEN / DRAFT / UNMERGED, based on PR #16 head `b0db62f74ebe168a3f51bec4dbb4f9d145a8c49c`. No merge or protected action occurred.
+- Worker A PR #15 remains independently owned. Exact-head Android run [52218356088](https://github.com/ngl-damien/Greenfield-Foundation-/actions/runs/52218356088) failed one of 17 instrumentation tests; diagnostic artifact `18017779687` and the Worker B handoff comment [8139039843](https://github.com/ngl-damien/Greenfield-Foundation-/pull/15#issuecomment-8139039843) preserve the result. No Worker A paths were changed.
+
+**Next:** the code-level report-submission concurrency repair is hosted-verified; next game milestone is authenticated actor/session provenance and independently verifiable artifact references before progression. Physical Android acceptance remains a separate gate. This documentation append creates another exact PR head; recheck its CI before treating it as the current candidate.
