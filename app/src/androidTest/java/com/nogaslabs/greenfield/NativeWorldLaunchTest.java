@@ -217,12 +217,18 @@ public final class NativeWorldLaunchTest {
                     AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fixture);
             assertTrue("The report field must accept the blank-input regression fixture",
                     input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments));
-            assertTrue("The report field accessibility snapshot must refresh after text injection",
-                    input.refresh());
-            CharSequence blankFixture = input.getText();
-            assertNotNull("The whitespace fixture must be readable after injection", blankFixture);
-            assertTrue("The injected fixture must contain whitespace only",
-                    isWhitespaceOnly(blankFixture.toString()));
+            AccessibilityNodeInfo injectedInput = waitForAccessibilityNode(
+                    automation, "android.widget.EditText", null);
+            assertNotNull("The report field must remain available after text injection", injectedInput);
+            try {
+                CharSequence blankFixture = injectedInput.getText();
+                assertNotNull("The whitespace fixture must be readable after injection", blankFixture);
+                assertTrue("The injected fixture must contain whitespace only; observed="
+                                + describeCodePoints(blankFixture.toString()),
+                        isWhitespaceOnly(blankFixture.toString()));
+            } finally {
+                injectedInput.recycle();
+            }
         } finally {
             input.recycle();
         }
@@ -257,6 +263,17 @@ public final class NativeWorldLaunchTest {
         }
         assertFalse("A whitespace-only report must not create a durable inbox", inboxFile.exists());
         assertFalse("A whitespace-only report must not create a Chronicle", chronicleFile.exists());
+    }
+
+    private static String describeCodePoints(String value) {
+        StringBuilder description = new StringBuilder();
+        for (int offset = 0; offset < value.length();) {
+            int codePoint = value.codePointAt(offset);
+            if (description.length() > 0) description.append(' ');
+            description.append(String.format(Locale.ROOT, "U+%04X", codePoint));
+            offset += Character.charCount(codePoint);
+        }
+        return description.toString();
     }
 
     private static boolean isWhitespaceOnly(String value) {
