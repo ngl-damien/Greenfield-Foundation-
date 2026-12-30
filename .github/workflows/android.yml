@@ -47,6 +47,19 @@ jobs:
           avdmanager list avd
           "$ANDROID_HOME/emulator/emulator" -list-avds | tee /tmp/ngl-avds.txt
           grep -Fx "ngl-ci" /tmp/ngl-avds.txt
+      - name: Enable KVM access for the ephemeral runner
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::The x86_64 Android emulator requires /dev/kvm, but this runner does not expose it."
+            exit 1
+          fi
+          sudo chown "$(id -un)" /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::The runner still cannot read and write /dev/kvm after the ownership adjustment."
+            ls -l /dev/kvm
+            exit 1
+          fi
+          ls -l /dev/kvm
       - name: Start Android test emulator
         run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd ngl-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > /tmp/ngl-emulator.log 2>&1 &
@@ -54,9 +67,61 @@ jobs:
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\\r")" = "1" ]; do sleep 5; done' || { cat /tmp/ngl-emulator.log; adb devices -l; exit 1; }
           adb shell input keyevent 82
       - name: Run ICRH SQLite instrumentation tests
-        run: gradle --no-daemon :app:connectedDebugAndroidTest
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_gradle_with_maven_429_retry() {
+            local task="$1"
+            local attempt=1
+            local max_attempts=3
+            while true; do
+              local log="/tmp/gradle-${attempt}-${task//:/_}.log"
+              set +e
+              gradle --no-daemon "$task" 2>&1 | tee "$log"
+              local status=${PIPESTATUS[0]}
+              set -e
+              if [ "$status" -eq 0 ]; then
+                return 0
+              fi
+              if [ "$attempt" -ge "$max_attempts" ] || ! grep -Eqi 'Could not GET .*status code 429|Received status code 429 from server: Too Many Requests' "$log"; then
+                echo "::error::Gradle task $task failed without a retryable Maven Central HTTP 429 (or exhausted retries)."
+                return "$status"
+              fi
+              local delay=$((attempt * 20))
+              echo "::warning::Maven Central returned HTTP 429 while resolving dependencies for $task; retrying in ${delay}s (attempt $((attempt + 1))/$max_attempts)."
+              sleep "$delay"
+              attempt=$((attempt + 1))
+            done
+          }
+          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest
       - name: Assemble debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_gradle_with_maven_429_retry() {
+            local task="$1"
+            local attempt=1
+            local max_attempts=3
+            while true; do
+              local log="/tmp/gradle-${attempt}-${task//:/_}.log"
+              set +e
+              gradle --no-daemon "$task" 2>&1 | tee "$log"
+              local status=${PIPESTATUS[0]}
+              set -e
+              if [ "$status" -eq 0 ]; then
+                return 0
+              fi
+              if [ "$attempt" -ge "$max_attempts" ] || ! grep -Eqi 'Could not GET .*status code 429|Received status code 429 from server: Too Many Requests' "$log"; then
+                echo "::error::Gradle task $task failed without a retryable Maven Central HTTP 429 (or exhausted retries)."
+                return "$status"
+              fi
+              local delay=$((attempt * 20))
+              echo "::warning::Maven Central returned HTTP 429 while resolving dependencies for $task; retrying in ${delay}s (attempt $((attempt + 1))/$max_attempts)."
+              sleep "$delay"
+              attempt=$((attempt + 1))
+            done
+          }
+          run_gradle_with_maven_429_retry :app:assembleDebug
       - name: Record APK checksum
         run: sha256sum app/build/outputs/apk/debug/app-debug.apk | tee app-debug.apk.sha256
       - name: Upload APK
