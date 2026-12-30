@@ -13,7 +13,9 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
+import android.view.SurfaceView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
@@ -42,6 +44,8 @@ public final class NativeWorldLaunchTest {
             "NGL-RUN12-ANDROID-REPORT-ACCEPTANCE-7F2A";
     private static final String REPORT_SUBJECT =
             "research_dossier|prior_work_review";
+    private static final String REPORT_EDITOR_HINT =
+            "Describe the work you actually performed.";
     @Test
     public void nativeWorldInitialRenderAndActivityRecreationRemainLive() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -51,12 +55,14 @@ public final class NativeWorldLaunchTest {
         try (ActivityScenario<ObjectiveEntryActivity> scenario =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
             waitForPositionFile(positionFile);
+            waitForNativeSurfaceReady(scenario);
             byte[] initialRecord = readFile(positionFile);
             assertValidPositionRecord(initialRecord, "guild_hall");
             assertActivityRemainsLive(scenario, "NativeActivity must remain live after first render");
 
             scenario.recreate();
             waitForPositionFile(positionFile);
+            waitForNativeSurfaceReady(scenario);
             assertArrayEquals("Activity recreation must preserve the initial position record",
                     initialRecord, readFile(positionFile));
             assertActivityRemainsLive(scenario, "NativeActivity must remain live after window recreation");
@@ -81,6 +87,7 @@ public final class NativeWorldLaunchTest {
             byte[] guildHallRecord = readFile(positionFile);
             assertValidPositionRecord(guildHallRecord, "guild_hall");
             assertActivityRemainsLive(scenario, "NativeActivity must be live before movement");
+            waitForNativeSurfaceReady(scenario);
 
             int[] window = readNativeWindowMetrics(scenario);
             UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
@@ -208,21 +215,32 @@ public final class NativeWorldLaunchTest {
                 disclosure);
         disclosure.recycle();
 
-        AccessibilityNodeInfo input = waitForAccessibilityNode(
-                automation, "android.widget.EditText", null);
-        assertNotNull("The objective report dialog must expose its editable report field", input);
+        AccessibilityNodeInfo input = waitForReportEditor(automation);
+        assertNotNull("The objective report dialog must expose its uniquely identified report field", input);
         try {
+            assertTrue("The report field must be editable", input.isEditable());
+            assertTrue("The report field must accept focus before text injection",
+                    input.performAction(AccessibilityNodeInfo.ACTION_CLICK));
             Bundle arguments = new Bundle();
             arguments.putCharSequence(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fixture);
             assertTrue("The report field must accept the blank-input regression fixture",
                     input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments));
-            assertTrue("The report field accessibility snapshot must refresh after text injection",
-                    input.refresh());
-            CharSequence blankFixture = input.getText();
-            assertNotNull("The whitespace fixture must be readable after injection", blankFixture);
-            assertTrue("The injected fixture must contain whitespace only",
-                    isWhitespaceOnly(blankFixture.toString()));
+            AccessibilityNodeInfo injectedInput = waitForReportEditorValue(automation, fixture);
+            assertNotNull("The report field must expose the exact injected fixture after text injection",
+                    injectedInput);
+            try {
+                String observed = reportEditorValue(injectedInput);
+                assertEquals("The report field must contain the exact injected fixture; observed="
+                                + describeCodePoints(observed)
+                                + "; hint=" + describeCodePoints(String.valueOf(injectedInput.getHintText())),
+                        fixture, observed);
+                assertTrue("The injected fixture must contain whitespace only; observed="
+                                + describeCodePoints(observed),
+                        isWhitespaceOnly(observed));
+            } finally {
+                injectedInput.recycle();
+            }
         } finally {
             input.recycle();
         }
@@ -244,8 +262,7 @@ public final class NativeWorldLaunchTest {
             submit.recycle();
         }
 
-        AccessibilityNodeInfo retainedInput = waitForAccessibilityNode(
-                automation, "android.widget.EditText", null);
+        AccessibilityNodeInfo retainedInput = waitForReportEditor(automation);
         assertNotNull("A whitespace-only report must leave the dialog open for correction",
                 retainedInput);
         try {
@@ -257,6 +274,53 @@ public final class NativeWorldLaunchTest {
         }
         assertFalse("A whitespace-only report must not create a durable inbox", inboxFile.exists());
         assertFalse("A whitespace-only report must not create a Chronicle", chronicleFile.exists());
+    }
+
+    private static AccessibilityNodeInfo waitForReportEditor(UiAutomation automation)
+            throws InterruptedException {
+        AccessibilityNodeInfo editor = waitForAccessibilityNode(
+                automation, "android.widget.EditText", REPORT_EDITOR_HINT);
+        if (editor != null) {
+            CharSequence hint = editor.getHintText();
+            assertNotNull("The report editor must expose its expected accessibility hint", hint);
+            assertEquals("The report editor hint must identify the intended input field",
+                    REPORT_EDITOR_HINT, hint.toString());
+        }
+        return editor;
+    }
+
+    private static AccessibilityNodeInfo waitForReportEditorValue(
+            UiAutomation automation, String expected) throws InterruptedException {
+        long deadline = SystemClock.elapsedRealtime() + 3000;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            AccessibilityNodeInfo editor = waitForReportEditor(automation);
+            if (editor != null) {
+                if (expected.equals(reportEditorValue(editor))) return editor;
+                editor.recycle();
+            }
+            SystemClock.sleep(100);
+        }
+        return waitForReportEditor(automation);
+    }
+
+    private static String reportEditorValue(AccessibilityNodeInfo editor) {
+        CharSequence text = editor.getText();
+        CharSequence hint = editor.getHintText();
+        if (text == null || (hint != null && hint.length() > 0 && hint.toString().contentEquals(text))) {
+            return "";
+        }
+        return text.toString();
+    }
+
+    private static String describeCodePoints(String value) {
+        StringBuilder description = new StringBuilder();
+        for (int offset = 0; offset < value.length();) {
+            int codePoint = value.codePointAt(offset);
+            if (description.length() > 0) description.append(' ');
+            description.append(String.format(Locale.ROOT, "U+%04X", codePoint));
+            offset += Character.charCount(codePoint);
+        }
+        return description.toString();
     }
 
     private static boolean isWhitespaceOnly(String value) {
@@ -272,8 +336,7 @@ public final class NativeWorldLaunchTest {
 
     private static void enterAndSubmitReport(UiAutomation automation, String report)
             throws InterruptedException {
-        AccessibilityNodeInfo input = waitForAccessibilityNode(
-                automation, "android.widget.EditText", null);
+        AccessibilityNodeInfo input = waitForReportEditor(automation);
         assertNotNull("The objective report dialog must expose its editable report field", input);
         try {
             Bundle arguments = new Bundle();
@@ -389,10 +452,12 @@ public final class NativeWorldLaunchTest {
         CharSequence nodeClass = node.getClassName();
         CharSequence nodeText = node.getText();
         CharSequence nodeDescription = node.getContentDescription();
+        CharSequence nodeHint = node.getHintText();
         String viewId = node.getViewIdResourceName();
         boolean textMatches = text == null ||
                 (nodeText != null && text.contentEquals(nodeText)) ||
                 (nodeDescription != null && text.contentEquals(nodeDescription)) ||
+                (nodeHint != null && text.contentEquals(nodeHint)) ||
                 text.equals(viewId);
         if ((className == null || (nodeClass != null && className.contentEquals(nodeClass))) &&
                 textMatches) {
@@ -552,6 +617,48 @@ public final class NativeWorldLaunchTest {
             this.relatedEventIds = relatedEventIds;
             this.declaredAt = declaredAt;
         }
+    }
+
+    private static void waitForNativeSurfaceReady(
+            ActivityScenario<ObjectiveEntryActivity> scenario) throws InterruptedException {
+        long deadline = SystemClock.elapsedRealtime() + 10000;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            final boolean[] ready = {false};
+            scenario.onActivity(activity -> {
+                View decor = activity.getWindow().getDecorView();
+                SurfaceView surface = findSurfaceView(decor);
+                ready[0] = activity.hasWindowFocus()
+                        && decor.isAttachedToWindow()
+                        && decor.isShown()
+                        && decor.getWidth() > 0
+                        && decor.getHeight() > 0
+                        && surface != null
+                        && surface.isShown()
+                        && surface.getWidth() > 0
+                        && surface.getHeight() > 0
+                        && surface.getHolder().getSurface().isValid();
+            });
+            if (ready[0]) {
+                // NativeActivity creates its input queue before APP_CMD_INIT_WINDOW.
+                // Wait for the actual valid Surface before injecting the first map touch.
+                SystemClock.sleep(250);
+                return;
+            }
+            SystemClock.sleep(50);
+        }
+        assertTrue("NativeActivity must expose a visible, sized SurfaceView with a valid surface before input injection",
+                false);
+    }
+
+    private static SurfaceView findSurfaceView(View view) {
+        if (view instanceof SurfaceView) return (SurfaceView) view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            SurfaceView found = findSurfaceView(group.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static int[] readNativeWindowMetrics(
