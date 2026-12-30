@@ -426,7 +426,8 @@ class ICRHTests(unittest.TestCase):
                     reopened.events()
 
     def test_sqlite_concurrent_connections_deduplicate_the_same_event(self):
-        with tempfile.TemporaryDirectory() as directory:            path = str(Path(directory) / "continuity.sqlite3")
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "continuity.sqlite3")
             # Initialize the schema before the two independent writer connections race.
             with SQLiteEventLedger(path):
                 pass
@@ -645,7 +646,8 @@ class ICRHTests(unittest.TestCase):
             results_queue = context.Queue()
             processes = [
                 context.Process(
-                    target=_ingest_package_in_process,                    args=(path, json.dumps(package), barrier, results_queue),
+                    target=_ingest_package_in_process,
+                    args=(path, json.dumps(package), barrier, results_queue),
                 )
                 for package in (package_a, package_b)
             ]
