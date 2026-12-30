@@ -208,7 +208,6 @@ class ICRHTests(unittest.TestCase):
         malformed["provenance"] = []
         with self.assertRaises(ICRHError):
             validate_event(malformed)
-
     def test_unhashable_action_state_is_rejected_as_icrh_error(self):
         with self.assertRaises(ICRHError):
             event("action.state_changed", {"state": ["verified"]})
@@ -427,8 +426,7 @@ class ICRHTests(unittest.TestCase):
                     reopened.events()
 
     def test_sqlite_concurrent_connections_deduplicate_the_same_event(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = str(Path(directory) / "continuity.sqlite3")
+        with tempfile.TemporaryDirectory() as directory:            path = str(Path(directory) / "continuity.sqlite3")
             # Initialize the schema before the two independent writer connections race.
             with SQLiteEventLedger(path):
                 pass
@@ -647,8 +645,7 @@ class ICRHTests(unittest.TestCase):
             results_queue = context.Queue()
             processes = [
                 context.Process(
-                    target=_ingest_package_in_process,
-                    args=(path, json.dumps(package), barrier, results_queue),
+                    target=_ingest_package_in_process,                    args=(path, json.dumps(package), barrier, results_queue),
                 )
                 for package in (package_a, package_b)
             ]
@@ -705,6 +702,72 @@ class ICRHTests(unittest.TestCase):
                 ledger.events()
             with self.assertRaisesRegex(ICRHError, "closed"):
                 ledger.export()
+
+
+    def test_sqlite_concurrent_processes_deduplicate_same_package_ingestion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "multi-process-package-replay.sqlite3")
+            package = seal_package([
+                event(event_id="eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"),
+                event(
+                    "note.recorded",
+                    {"note": "same package delivered by independent processes"},
+                    event_id="ffffffff-ffff-4fff-8fff-ffffffffffff",
+                ),
+            ])
+            # Isolate package-transaction concurrency from first-open setup;
+            # first-open concurrency has its own process-level regression.
+            with SQLiteEventLedger(path):
+                pass
+
+            process_count = 4
+            context = multiprocessing.get_context("spawn")
+            barrier = context.Barrier(process_count)
+            results_queue = context.Queue()
+            processes = [
+                context.Process(
+                    target=_ingest_package_in_process,
+                    args=(path, json.dumps(package), barrier, results_queue),
+                )
+                for _ in range(process_count)
+            ]
+            try:
+                for process in processes:
+                    process.start()
+                results = [
+                    results_queue.get(timeout=30)
+                    for _ in range(process_count)
+                ]
+                for process in processes:
+                    process.join(timeout=20)
+                    self.assertFalse(
+                        process.is_alive(),
+                        "SQLite package-ingestion process did not exit",
+                    )
+                    self.assertEqual(process.exitcode, 0)
+            finally:
+                for process in processes:
+                    if process.is_alive():
+                        process.terminate()
+                        process.join(timeout=5)
+                results_queue.close()
+                results_queue.join_thread()
+
+            self.assertCountEqual(
+                results,
+                [{"added": 2, "duplicates": 0}]
+                + [{"added": 0, "duplicates": 2}] * (process_count - 1),
+            )
+            with SQLiteEventLedger(path) as reopened:
+                persisted = reopened.events()
+                self.assertEqual(
+                    persisted,
+                    [item["event"] for item in package["events"]],
+                )
+                self.assertEqual(
+                    verify_package(reopened.export())["event_count"],
+                    2,
+                )
 
 
 if __name__ == "__main__":
