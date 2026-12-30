@@ -34,3 +34,18 @@ A phone-first native Android application providing:
 ## Verification standard
 
 A model's assertion is never sufficient evidence that the state it describes is correct. Build, test, device, provider, and GitHub-write claims require artifacts such as CI output, test output, checksums, resolving URLs, returned commit SHAs, read-back results, or Founder confirmation.
+
+## Native institutional world slice (proposed)
+
+The native Android candidate now renders the C++ institutional catalog as the primary
+screen: a 3-by-3 map of Guild Hall, Evidence Archive, Decision Chamber, RAE Workbench,
+Research Observatory, TownSquare, Moonshot Field, Academy, and Armor Bearer Forge.
+Tapping a location opens its institutional function, bound quest objectives, and
+bounded NPC roles. The renderer links the same `world/` domain library used by the
+host-side tests; it does not maintain a second copy of the catalog.
+
+This first slice is deliberately read-only. Browsing does not create travel evidence,
+complete objectives, award XP, mutate inventory, or grant authority. Native rendering
+and Android compilation are proposed until exact-head CI passes; physical-device
+installation, touch acceptance, persistence, offline recovery, multiplayer, and
+Founder acceptance remain unverified.
