@@ -1,0 +1,69 @@
+name: Android build
+on:
+  push:
+    branches: [main, "work/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Configure Android virtual-device directories
+        run: |
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.android/avd"
+      - name: Install Android NDK, CMake, and emulator
+        run: sdkmanager "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+      - name: Create Android test emulator
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "no" | avdmanager create avd --force --name ngl-ci --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          avdmanager list avd
+          "$ANDROID_HOME/emulator/emulator" -list-avds | tee /tmp/ngl-avds.txt
+          grep -Fx "ngl-ci" /tmp/ngl-avds.txt
+      - name: Start Android test emulator
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd ngl-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > /tmp/ngl-emulator.log 2>&1 &
+          timeout 120 adb wait-for-device || { cat /tmp/ngl-emulator.log; exit 1; }
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\\r")" = "1" ]; do sleep 5; done' || { cat /tmp/ngl-emulator.log; adb devices -l; exit 1; }
+          adb shell input keyevent 82
+      - name: Run ICRH SQLite instrumentation tests
+        run: gradle --no-daemon :app:connectedDebugAndroidTest
+      - name: Assemble debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Record APK checksum
+        run: sha256sum app/build/outputs/apk/debug/app-debug.apk | tee app-debug.apk.sha256
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: greenfield-debug-apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app-debug.apk.sha256
+          if-no-files-found: error
