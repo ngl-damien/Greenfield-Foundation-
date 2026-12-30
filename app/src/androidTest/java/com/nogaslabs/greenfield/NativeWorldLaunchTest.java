@@ -81,6 +81,8 @@ public final class NativeWorldLaunchTest {
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
             waitForPositionFile(positionFile);
             assertValidPositionRecord(readFile(positionFile), "guild_hall");
+            assertActivityRemainsLive(scenario, "NativeActivity must be live before report acceptance");
+
             int[] window = readNativeWindowMetrics(scenario);
             UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
             assertNotNull("UiAutomation must be available for cross-window touch injection", automation);
