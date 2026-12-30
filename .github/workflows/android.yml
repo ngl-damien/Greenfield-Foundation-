@@ -111,10 +111,10 @@ jobs:
             cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/initial-stage-results/
           fi
 
-          echo "Stage 2: verify reachable horizontal/vertical movement and reject a non-adjacent teleport."
+          echo "Stage 2: execute isolated report acceptance with the direct runner so app data survives into navigation and restart."
           target_apk="app/build/outputs/apk/debug/app-debug.apk"
           if [ ! -s "$target_apk" ]; then
-            echo "::error::The connected-test build did not produce the target APK at $target_apk."
+            echo "::error::The initial connected-test build did not produce the target APK at $target_apk."
             find app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
@@ -124,6 +124,29 @@ jobs:
             find app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
+          report_output="android-test-diagnostics/report-stage-instrumentation.txt"
+          report_helper_log="android-test-diagnostics/report-stage-helper.log"
+          bash scripts/ci/android-instrumentation-runner.sh \
+            "${test_apks[0]}" \
+            "$target_apk" \
+            "$app_package" \
+            "$test_class#nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory" \
+            "-" \
+            "$report_output" > "$report_helper_log"
+          if [ ! -s "$report_output" ] ||
+             ! grep -Eq 'OK \(1 test\)' "$report_output" ||
+             grep -q 'FAILURES!!!' "$report_output"; then
+            echo "::error::The report-stage evidence does not contain exactly one clean JUnit success."
+            cat "$report_output"
+            exit 1
+          fi
+          if ! grep -Fq "Running $test_class#nativeWorldObjectiveReportSubmissionRejectsBlankAndPersistsUnverifiedHistory" "$report_helper_log"; then
+            echo "::error::The report-stage helper log does not identify the exact report acceptance method."
+            cat "$report_helper_log"
+            exit 1
+          fi
+
+          echo "Stage 3: verify reachable horizontal/vertical movement and reject a non-adjacent teleport."
           movement_output="android-test-diagnostics/movement-stage-instrumentation.txt"
           bash scripts/ci/android-instrumentation-runner.sh \
             "${test_apks[0]}" \
@@ -133,13 +156,13 @@ jobs:
             "-" \
             "$movement_output"
           if [ ! -s "$movement_output" ] ||
-             ! grep -Eq 'OK \([0-9]+ tests?\)' "$movement_output" ||
+             ! grep -Fq 'OK (1 test)' "$movement_output" ||
              grep -q 'FAILURES!!!' "$movement_output"; then
             echo "::error::The movement-stage evidence file does not contain a clean JUnit success summary."
             exit 1
           fi
 
-          echo "Stage 3: capture the exact non-default NGLPOS2 record after the touch-driven move."
+          echo "Stage 4: capture the exact non-default NGLPOS2 record after the touch-driven move."
           expected_position_hex=""
           for attempt in $(seq 1 20); do
             set +e
@@ -162,7 +185,7 @@ jobs:
           printf '%s\n' "$expected_position_hex" > android-test-diagnostics/world-position-baseline.hex
           echo "Captured exact evidence_archive position record (${#expected_position_hex} hexadecimal characters)."
 
-          echo "Stage 4: terminate the app from the host after movement instrumentation exits."
+          echo "Stage 5: terminate the app from the host after movement instrumentation exits."
           adb shell am force-stop "$app_package"
           sleep 1
           remaining_process="$(adb shell pidof "$app_package" 2>/dev/null | tr -d '\r\n' || true)"
@@ -172,7 +195,7 @@ jobs:
           fi
           echo "Verified no app PID remains after force-stop."
 
-          echo "Stage 5: reinstall target and instrumentation APKs, then verify exact non-default bytes after relaunch."
+          echo "Stage 6: reinstall target and instrumentation APKs, then verify exact non-default bytes after relaunch."
           restart_output="android-test-diagnostics/restart-stage-instrumentation.txt"
           bash scripts/ci/android-instrumentation-runner.sh \
             "${test_apks[0]}" \

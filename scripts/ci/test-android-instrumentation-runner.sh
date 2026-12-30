@@ -69,16 +69,18 @@ run_helper() {
     bash "$helper" "$@"
 }
 
-run_helper "$test_apk" "$target_apk" "$target_package" "$test_method" "$expected_hex" "$output_file"
+helper_log="$tmp_dir/restart-helper.log"
+run_helper "$test_apk" "$target_apk" "$target_package" "$test_method" "$expected_hex" "$output_file" > "$helper_log"
 
 # Movement tests run before the host captures a position baseline. The '-' sentinel
 # must omit expectedPositionHex rather than passing a fake/empty value to the runner.
 movement_log="$tmp_dir/movement-adb.log"
 movement_output="$tmp_dir/movement-stage.txt"
+movement_helper_log="$tmp_dir/movement-helper.log"
 env ADB_BIN="$fake_adb" FAKE_ADB_LOG="$movement_log" NGL_ADB_TIMEOUT_SECONDS=2 \
   bash "$helper" "$test_apk" "$target_apk" "$target_package" \
   "com.nogaslabs.greenfield.NativeWorldLaunchTest#nativeWorldTapMovesToAdjacentLocationAndPersists" \
-  "-" "$movement_output"
+  "-" "$movement_output" > "$movement_helper_log"
 grep -Fq 'nativeWorldTapMovesToAdjacentLocationAndPersists' "$movement_log"
 if grep -Fq '<expectedPositionHex>' "$movement_log"; then
   echo "Movement invocation must not receive a restart baseline." >&2
@@ -91,6 +93,8 @@ grep -Fq "<$test_apk>" "$adb_log"
 grep -Fq '<expectedPositionHex>' "$adb_log"
 grep -Fq "<$expected_hex>" "$adb_log"
 grep -Fq 'OK (1 test)' "$output_file"
+grep -Fq 'Android instrumentation passed.' "$helper_log"
+grep -Fq 'Android instrumentation passed.' "$movement_helper_log"
 target_install_line="$(grep -nF "<$target_apk>" "$adb_log" | head -n 1 | cut -d: -f1)"
 test_install_line="$(grep -nF "<$test_apk>" "$adb_log" | head -n 1 | cut -d: -f1)"
 [[ "$target_install_line" -lt "$test_install_line" ]]

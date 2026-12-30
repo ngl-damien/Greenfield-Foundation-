@@ -94,4 +94,4 @@ if grep -q 'FAILURES!!!' "$output_file" ||
   exit 1
 fi
 
-echo "Android process-restart instrumentation passed."
+echo "Android instrumentation passed."
