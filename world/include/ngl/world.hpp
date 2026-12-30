@@ -60,6 +60,9 @@ struct Reward {
 struct ObjectiveDefinition {
     std::string id;
     Reward reward;
+    // Founder-readable objective intent; these fields define work, not completion.
+    std::string title;
+    std::string acceptance_criteria;
 };
 
 struct QuestDefinition {

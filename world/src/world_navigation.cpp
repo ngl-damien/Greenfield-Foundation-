@@ -5,6 +5,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <cstdint>
 #include <iterator>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -15,10 +16,44 @@
 namespace ngl::world {
 
 namespace {
-constexpr char kPositionMagic[] = {'N', 'G', 'L', 'P', 'O', 'S', '1', '\n'};
+constexpr char kPositionMagic[] = {'N', 'G', 'L', 'P', 'O', 'S', '2', '\n'};
+constexpr char kLegacyPositionMagic[] = {'N', 'G', 'L', 'P', 'O', 'S', '1', '\n'};
 constexpr std::size_t kMaximumLocationIdBytes = 64U;
+constexpr std::size_t kChecksumHexBytes = 8U;
 constexpr std::size_t kMaximumPositionBytes =
-    sizeof(kPositionMagic) + kMaximumLocationIdBytes + 1U;
+    sizeof(kPositionMagic) + kMaximumLocationIdBytes + 1U +
+    kChecksumHexBytes + 1U;
+
+std::uint32_t position_checksum(const std::string& location_id) {
+    // FNV-1a detects accidental record corruption; it is not authentication
+    // and does not protect against a writer who can replace the private file.
+    std::uint32_t value = 2166136261U;
+    for (const unsigned char byte : location_id) {
+        value ^= byte;
+        value *= 16777619U;
+    }
+    return value;
+}
+
+std::string checksum_hex(const std::string& location_id) {
+    static constexpr char digits[] = "0123456789abcdef";
+    const std::uint32_t value = position_checksum(location_id);
+    std::string result(kChecksumHexBytes, '0');
+    for (std::size_t i = 0; i < kChecksumHexBytes; ++i) {
+        const unsigned shift = static_cast<unsigned>((kChecksumHexBytes - 1U - i) * 4U);
+        result[i] = digits[(value >> shift) & 0x0fU];
+    }
+    return result;
+}
+
+bool valid_location_id(const std::string& location_id,
+                       const InstitutionalWorldCatalog& world) {
+    return !location_id.empty() &&
+        location_id.size() <= kMaximumLocationIdBytes &&
+        location_id.find('\n') == std::string::npos &&
+        location_id.find('\0') == std::string::npos &&
+        world.find_location(location_id) != nullptr;
+}
 
 bool write_all(int fd, const char* bytes, std::size_t size) {
     std::size_t written = 0;
@@ -77,19 +112,42 @@ WorldPositionReadResult FileWorldPositionStore::read(
     }
     if (::close(fd) != 0) return {WorldPositionStoreStatus::io_error, {}};
 
-    if (bytes.size() <= sizeof(kPositionMagic) ||
-        !std::equal(std::begin(kPositionMagic), std::end(kPositionMagic),
-                    bytes.begin()) ||
-        bytes.back() != '\n') {
+    if (bytes.empty() || bytes.back() != '\n') {
         return {WorldPositionStoreStatus::invalid_record, {}};
     }
-    const std::string location_id(
-        bytes.begin() + static_cast<std::ptrdiff_t>(sizeof(kPositionMagic)),
-        bytes.end() - 1);
-    if (location_id.empty() || location_id.size() > kMaximumLocationIdBytes ||
-        location_id.find('\n') != std::string::npos ||
-        location_id.find('\0') != std::string::npos ||
-        !world.find_location(location_id)) {
+
+    const bool current_format = bytes.size() > sizeof(kPositionMagic) +
+            kChecksumHexBytes + 1U &&
+        std::equal(std::begin(kPositionMagic), std::end(kPositionMagic), bytes.begin());
+    const bool legacy_format = bytes.size() > sizeof(kLegacyPositionMagic) &&
+        std::equal(std::begin(kLegacyPositionMagic), std::end(kLegacyPositionMagic),
+                   bytes.begin());
+    if (!current_format && !legacy_format) {
+        return {WorldPositionStoreStatus::invalid_record, {}};
+    }
+
+    const std::size_t magic_size = current_format
+        ? sizeof(kPositionMagic) : sizeof(kLegacyPositionMagic);
+    const auto payload_begin = bytes.begin() + static_cast<std::ptrdiff_t>(magic_size);
+    const auto payload_end = bytes.end() - 1;
+
+    if (legacy_format) {
+        const std::string location_id(payload_begin, payload_end);
+        if (!valid_location_id(location_id, world)) {
+            return {WorldPositionStoreStatus::invalid_record, {}};
+        }
+        return {WorldPositionStoreStatus::ok, location_id};
+    }
+
+    const auto separator = std::find(payload_begin, payload_end, '\n');
+    if (separator == payload_end) {
+        return {WorldPositionStoreStatus::invalid_record, {}};
+    }
+    const std::string location_id(payload_begin, separator);
+    const std::string supplied_checksum(separator + 1, payload_end);
+    if (!valid_location_id(location_id, world) ||
+        supplied_checksum.size() != kChecksumHexBytes ||
+        supplied_checksum != checksum_hex(location_id)) {
         return {WorldPositionStoreStatus::invalid_record, {}};
     }
     return {WorldPositionStoreStatus::ok, location_id};
@@ -99,15 +157,14 @@ WorldPositionStoreStatus FileWorldPositionStore::write(
     const std::string& location_id,
     const InstitutionalWorldCatalog& world) const {
     if (path_.empty()) return WorldPositionStoreStatus::io_error;
-    if (location_id.empty() || location_id.size() > kMaximumLocationIdBytes ||
-        location_id.find('\n') != std::string::npos ||
-        location_id.find('\0') != std::string::npos ||
-        !world.find_location(location_id)) {
+    if (!valid_location_id(location_id, world)) {
         return WorldPositionStoreStatus::invalid_record;
     }
 
     std::string bytes(kPositionMagic, kPositionMagic + sizeof(kPositionMagic));
     bytes += location_id;
+    bytes += '\n';
+    bytes += checksum_hex(location_id);
     bytes += '\n';
     const std::string temporary_path = path_ + ".tmp";
     const int fd = ::open(temporary_path.c_str(),
