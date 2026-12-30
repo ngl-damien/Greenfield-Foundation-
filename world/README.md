@@ -41,9 +41,23 @@ The C++ core now defines a first-class institutional world catalog rather than t
 
 These definitions make objectives available to the runtime; they do not mark anything complete. In particular, Decision Chamber objectives prepare a decision packet and counterargument—they do not encode Founder approval. TownSquare records draft and claim-check artifacts, not external publication. A quest reward is projected only after the existing event ledger accepts matching evidence through its injected verifier. The current verifier remains a host policy interface; tests use a fixture and do not establish a production trust anchor.
 
+## Institutional World Chronicle
+
+`WorldChronicle` is a separate append-only history for non-progression institutional records:
+
+- Proposal submissions, dissent, contradiction reports, reported claim rejections, reported experiment failures, reported action cancellations, and corrections are retained as distinct event kinds.
+- Each record carries an attribution label, subject, summary, links to related event IDs, optional evidence references, a declared provenance class, and a submitter-supplied time claim. Append order is the journal order; the time claim is not a trusted timestamp.
+- Provenance classes distinguish founder-provided, claimed observation, derived, assistant-generated, and unknown. These values are submitter declarations; they do not authenticate identity, verify evidence, or promote a claim to verified.
+- Stable event IDs make exact retries idempotent. Reusing an ID with changed content is a conflict. A separate file and lock keep these records out of the XP/inventory quest journal.
+- Records are length-bounded, versioned, CRC32-checked, appended under a process lock, and synced before in-memory acceptance. A torn/corrupt journal fails closed rather than exposing a partial history.
+- These are submissions and reports, not final adjudications. A `claim_rejection_reported` record does not prove an authorized rejection; an `experiment_failure_reported` record preserves a reported failure without independently verifying its cause. Human adjudication and evidence verification remain separate capabilities.
+- The chronicle has no reward, quest, approval, authority, or player-progression API. Tests assert that recording history cannot change XP, inventory, or quest completion.
+
+The history file uses the `NGLCHR2\n` marker and a version-2 record envelope. Its CRC32 detects accidental corruption only. It is not a signature, authenticated authorship, trusted timestamp, or protection against a privileged attacker. This local reference does not yet provide distributed synchronization, Android lifecycle integration, encryption, or a production evidence/identity trust service.
+
 ## Journal format and recovery
 
-The file starts with the eight-byte `NGLWAL2\\n` marker. Each record is length-prefixed and contains a versioned payload plus CRC32. The version-2 record payload contains event identity, player, quest/objective, evidence ID/digest/source URI, and the reward resolved from the quest catalog. Version 1 records are rejected rather than interpreted under the new evidence-source contract.
+The progression file starts with the eight-byte `NGLWAL2\n` marker. Each record is length-prefixed and contains a versioned payload plus CRC32. The version-2 record payload contains event identity, player, quest/objective, evidence ID/digest/source URI, and the reward resolved from the quest catalog. Version 1 records are rejected rather than interpreted under the new evidence-source contract.
 
 Recovery validates the complete journal before publishing any projection. It rejects unknown quests/objectives, reward/catalog mismatches, duplicate event IDs, reused evidence IDs, duplicate player-objective completions, unsupported record versions, checksum failures, and incomplete trailing frames. It does not silently truncate or repair a damaged file; manual recovery/migration must preserve the original artifact and explicitly decide how to handle the damaged tail.
 
