@@ -37,6 +37,16 @@ def _append_event_in_process(path, event_json, start_barrier, result_queue):
     except Exception as exc:
         result_queue.put(f"ERROR: {type(exc).__name__}: {exc}")
 
+def _ingest_package_in_process(path, package_json, start_barrier, result_queue):
+    """Ingest one package through an independent process-local SQLite connection."""
+    try:
+        package = json.loads(package_json)
+        with SQLiteEventLedger(path) as ledger:
+            start_barrier.wait(timeout=10)
+            result_queue.put(ledger.ingest(package))
+    except Exception as exc:
+        result_queue.put(f"ERROR: {type(exc).__name__}: {exc}")
+
 
 class ICRHTests(unittest.TestCase):
     def test_canonical_package_golden_vector(self):
@@ -612,6 +622,66 @@ class ICRHTests(unittest.TestCase):
             with SQLiteEventLedger(path) as reopened:
                 self.assertEqual(reopened.events(), [item])
                 self.assertEqual(verify_package(reopened.export())["event_count"], 1)
+
+
+    def test_sqlite_concurrent_processes_reject_conflicting_package_imports_atomically(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "multi-process-collision.sqlite3")
+            with SQLiteEventLedger(path):
+                pass
+
+            shared_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+            package_a = seal_package([
+                event(payload={"claim": "writer A"}, event_id=shared_id),
+                event("note.recorded", {"note": "A companion"},
+                      event_id="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
+            ])
+            package_b = seal_package([
+                event(payload={"claim": "writer B"}, event_id=shared_id),
+                event("note.recorded", {"note": "B companion"},
+                      event_id="cccccccc-cccc-4ccc-8ccc-cccccccccccc"),
+            ])
+
+            context = multiprocessing.get_context("spawn")
+            barrier = context.Barrier(2)
+            results_queue = context.Queue()
+            processes = [
+                context.Process(
+                    target=_ingest_package_in_process,
+                    args=(path, json.dumps(package), barrier, results_queue),
+                )
+                for package in (package_a, package_b)
+            ]
+            try:
+                for process in processes:
+                    process.start()
+                results = [results_queue.get(timeout=20) for _ in processes]
+                for process in processes:
+                    process.join(timeout=20)
+                    self.assertFalse(process.is_alive(), "SQLite ingestion process did not exit")
+                    self.assertEqual(process.exitcode, 0)
+            finally:
+                for process in processes:
+                    if process.is_alive():
+                        process.terminate()
+                        process.join(timeout=5)
+                results_queue.close()
+                results_queue.join_thread()
+
+            accepted = [result for result in results if isinstance(result, dict)]
+            rejected = [result for result in results if isinstance(result, str)]
+            self.assertEqual(accepted, [{"added": 2, "duplicates": 0}])
+            self.assertEqual(len(rejected), 1)
+            self.assertIn("event_id collision: package not ingested", rejected[0])
+
+            with SQLiteEventLedger(path) as reopened:
+                persisted = reopened.events()
+                expected = [
+                    [item["event"] for item in package["events"]]
+                    for package in (package_a, package_b)
+                ]
+                self.assertIn(persisted, expected)
+                self.assertEqual(verify_package(reopened.export())["event_count"], 2)
 
     def test_sqlite_rejects_newer_unknown_schema(self):
         with tempfile.TemporaryDirectory() as directory:
