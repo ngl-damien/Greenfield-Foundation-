@@ -15,6 +15,15 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Test Android native crash-address extraction
+        shell: bash
+        run: bash scripts/ci/test-android-native-symbolization.sh
+      - name: Test packaged APK install and launch helper
+        shell: bash
+        run: bash scripts/ci/test-android-apk-install-launch.sh
+      - name: Test Android instrumentation APK install and runner discovery
+        shell: bash
+        run: bash scripts/ci/test-android-instrumentation-runner.sh
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -61,34 +70,116 @@ jobs:
           timeout 120 adb wait-for-device || { cat /tmp/ngl-emulator.log; exit 1; }
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done' || { cat /tmp/ngl-emulator.log; adb devices -l; exit 1; }
           adb shell input keyevent 82
-      - name: Run native world launch and lifecycle instrumentation
+      - name: Run native world launch and host-orchestrated process-restart instrumentation
         shell: bash
         run: |
           set -euo pipefail
           run_gradle_with_maven_429_retry() {
-            local task="$1"
+            local task_description="$*"
             local attempt=1
             local max_attempts=3
             while true; do
               local log="/tmp/gradle-$attempt.log"
               set +e
-              gradle --no-daemon "$task" 2>&1 | tee "$log"
+              gradle --no-daemon "$@" 2>&1 | tee "$log"
               local status=$?
               set -e
               if [ "$status" -eq 0 ]; then
                 return 0
               fi
               if [ "$attempt" -ge "$max_attempts" ] || ! grep -Eqi 'Could not GET .*status code 429|Received status code 429 from server: Too Many Requests' "$log"; then
-                echo "::error::Gradle task $task failed without a retryable Maven Central HTTP 429 (or exhausted retries)."
+                echo "::error::Gradle task $task_description failed without a retryable Maven Central HTTP 429 (or exhausted retries)."
                 return "$status"
               fi
               local delay=$((attempt * 20))
-              echo "::warning::Maven Central returned HTTP 429 while resolving dependencies for $task; retrying in $delay seconds (attempt $((attempt + 1))/$max_attempts)."
+              echo "::warning::Maven Central returned HTTP 429 while resolving dependencies for $task_description; retrying in $delay seconds (attempt $((attempt + 1))/$max_attempts)."
               sleep "$delay"
               attempt=$((attempt + 1))
             done
           }
-          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest
+
+          test_class="com.nogaslabs.greenfield.NativeWorldLaunchTest"
+          app_package="com.nogaslabs.greenfield.debug"
+
+          echo "Stage 1: initialize and validate the world-position record."
+          run_gradle_with_maven_429_retry :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$test_class#nativeWorldInitialRenderAndActivityRecreationRemainLive"
+          mkdir -p android-test-diagnostics/initial-stage-results
+          if [ -d app/build/outputs/androidTest-results/connected/debug ]; then
+            cp -R app/build/outputs/androidTest-results/connected/debug/. android-test-diagnostics/initial-stage-results/
+          fi
+
+          echo "Stage 2: reinstall and launch the target APK, then capture a structurally valid world-position record."
+          target_apk="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -s "$target_apk" ]; then
+            echo "::error::The connected-test build did not produce the target APK at $target_apk."
+            find app/build/outputs/apk -type f -name '*.apk' -print
+            exit 1
+          fi
+          bash scripts/ci/android-apk-install-launch.sh \
+            "$target_apk" \
+            "$app_package" \
+            "$app_package/com.nogaslabs.greenfield.ObjectiveEntryActivity"
+
+          expected_position_hex=""
+          for attempt in $(seq 1 20); do
+            set +e
+            expected_position_hex="$(adb exec-out run-as "$app_package" cat files/ngl-world-position.dat 2>/tmp/ngl-position-capture.err | od -An -v -tx1 | tr -d ' \n')"
+            capture_status=$?
+            set -e
+            if [[ "$capture_status" -eq 0 && "$expected_position_hex" =~ ^4e474c504f53320a6775696c645f68616c6c0a[[:xdigit:]]{16}0a$ ]]; then
+              break
+            fi
+            sleep 0.5
+          done
+          if [[ ! "$expected_position_hex" =~ ^4e474c504f53320a6775696c645f68616c6c0a[[:xdigit:]]{16}0a$ ]]; then
+            echo "::error::The host did not capture a valid NGLPOS2 Guild Hall position record after target APK launch."
+            echo "Captured hex length: ${#expected_position_hex}"
+            printf 'Captured hex: %s\n' "$expected_position_hex"
+            if [ -f /tmp/ngl-position-capture.err ]; then cat /tmp/ngl-position-capture.err; fi
+            exit 1
+          fi
+          mkdir -p android-test-diagnostics
+          printf '%s\n' "$expected_position_hex" > android-test-diagnostics/world-position-baseline.hex
+          echo "Captured a valid NGLPOS2 position record (${#expected_position_hex} hexadecimal characters) after target APK launch."
+
+          echo "Stage 3: terminate the app from the host after instrumentation has exited."
+          adb shell am force-stop "$app_package"
+          sleep 1
+          remaining_process="$(adb shell pidof "$app_package" 2>/dev/null | tr -d '\r\n' || true)"
+          if [ -n "${remaining_process//[[:space:]]/}" ]; then
+            echo "::error::The app process remained alive after host force-stop: $remaining_process"
+            exit 1
+          fi
+          echo "Verified no app PID remains after force-stop."
+
+          echo "Stage 4: reinstall the target and instrumentation APKs because Gradle's connected test task removes both packages after completion."
+          if [ ! -s "$target_apk" ]; then
+            echo "::error::Expected the target APK to remain available at $target_apk."
+            find app/build/outputs/apk -type f -name '*.apk' -print
+            exit 1
+          fi
+          mapfile -d '' test_apks < <(find app/build/outputs/apk -type f -path '*/androidTest/*' -name '*.apk' -print0)
+          if [ "${#test_apks[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one generated Android instrumentation APK; found ${#test_apks[@]}."
+            find app/build/outputs/apk -type f -name '*.apk' -print
+            exit 1
+          fi
+          restart_output="android-test-diagnostics/restart-stage-instrumentation.txt"
+          bash scripts/ci/android-instrumentation-runner.sh \
+            "${test_apks[0]}" \
+            "$target_apk" \
+            "$app_package" \
+            "$test_class#nativeWorldPositionSurvivesHostOrchestratedProcessRelaunch" \
+            "$expected_position_hex" \
+            "$restart_output"
+          if [ ! -s "$restart_output" ] ||
+             ! grep -Eq 'OK \([0-9]+ tests?\)' "$restart_output" ||
+             grep -q 'FAILURES!!!' "$restart_output"; then
+            echo "::error::The restart-stage evidence file does not contain a clean JUnit success summary."
+            exit 1
+          fi
+          sha256sum "$restart_output" | tee android-test-diagnostics/restart-stage-instrumentation.sha256
+          sha256sum android-test-diagnostics/world-position-baseline.hex | tee android-test-diagnostics/world-position-baseline.sha256
       - name: Capture Android instrumentation diagnostics
         if: always()
         shell: bash
@@ -114,16 +205,23 @@ jobs:
             if [ -z "$device_abilist" ]; then device_abilist=UNKNOWN; fi
             printf 'Device primary ABI: %s\nDevice supported ABI list: %s\n' "$device_abi" "$device_abilist" > android-test-diagnostics/native-symbolization.txt
             if [[ "$device_abi" =~ ^[A-Za-z0-9_-]+$ ]]; then
+              source scripts/ci/android-native-symbolization.sh
+              pc_addresses="$(extract_native_pc_addresses android-test-diagnostics/logcat-filtered.txt)"
+              symbol_count=0
               while IFS= read -r -d '' symbol; do
+                symbol_count=$((symbol_count + 1))
                 cp --parents "$symbol" android-test-diagnostics/
                 printf '\n## %s\n' "$symbol" >> android-test-diagnostics/native-symbolization.txt
                 "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -n "$symbol" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
-                grep -Eo 'pc [0-9a-f]+' android-test-diagnostics/logcat-filtered.txt | awk '{print "0x"$2}' | sort -u |
-                  while read -r address; do
-                    printf '%s ' "$address" >> android-test-diagnostics/native-symbolization.txt
-                    "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line" -C -f -i -e "$symbol" "$address" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
-                  done
+                while IFS= read -r address; do
+                  [ -n "$address" ] || continue
+                  printf '%s ' "$address" >> android-test-diagnostics/native-symbolization.txt
+                  "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line" -C -f -i -e "$symbol" "$address" >> android-test-diagnostics/native-symbolization.txt 2>&1 || true
+                done <<< "$pc_addresses"
               done < <(find app/build/intermediates/cxx -type f -path "*/obj/$device_abi/libngl_native.so" -print0)
+              if [ "$symbol_count" -eq 0 ]; then
+                printf 'No unstripped libngl_native.so matched emulator ABI %s; symbolization unavailable.\n' "$device_abi" >> android-test-diagnostics/native-symbolization.txt
+              fi
             else
               printf 'Device primary ABI unavailable or malformed; symbolization skipped to avoid cross-ABI false mappings.\n' >> android-test-diagnostics/native-symbolization.txt
             fi
@@ -136,8 +234,13 @@ jobs:
           path: android-test-diagnostics/
           if-no-files-found: warn
       - name: Assemble debug APK
+        id: assemble_apk
         if: always()
         run: gradle --no-daemon :app:assembleDebug
+      - name: Verify packaged APK installs and launches on emulator
+        if: always() && steps.assemble_apk.outcome == 'success'
+        shell: bash
+        run: bash scripts/ci/android-apk-install-launch.sh app/build/outputs/apk/debug/app-debug.apk com.nogaslabs.greenfield.debug com.nogaslabs.greenfield.debug/com.nogaslabs.greenfield.ObjectiveEntryActivity
       - name: Record APK checksum
         if: always()
         run: |
