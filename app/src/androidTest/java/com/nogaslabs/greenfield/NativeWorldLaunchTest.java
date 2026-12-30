@@ -96,7 +96,9 @@ public final class NativeWorldLaunchTest {
             tapMapCard(automation, window, 0, 0);
             SystemClock.sleep(250);
             tapResearchObjectiveReportButton(automation, window);
-            assertBlankReportRejected(automation, inboxFile, chronicleFile);
+            assertBlankReportRejected(automation, inboxFile, chronicleFile, "   \n\t  ");
+            assertBlankReportRejected(automation, inboxFile, chronicleFile, "\u2003\u00A0");
+            assertBlankReportRejected(automation, inboxFile, chronicleFile, "");
             enterAndSubmitReport(automation, REPORT_TEXT);
             waitForObjectiveReportJournals(inboxFile, chronicleFile, REPORT_TEXT);
 
@@ -198,7 +200,7 @@ public final class NativeWorldLaunchTest {
     }
 
     private static void assertBlankReportRejected(
-            UiAutomation automation, File inboxFile, File chronicleFile)
+            UiAutomation automation, File inboxFile, File chronicleFile, String fixture)
             throws InterruptedException {
         AccessibilityNodeInfo disclosure = waitForAccessibilityTextContaining(
                 automation, "does not complete the objective or award XP");
@@ -212,9 +214,15 @@ public final class NativeWorldLaunchTest {
         try {
             Bundle arguments = new Bundle();
             arguments.putCharSequence(
-                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "   \\n\\t  ");
+                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fixture);
             assertTrue("The report field must accept the blank-input regression fixture",
                     input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments));
+            assertTrue("The report field accessibility snapshot must refresh after text injection",
+                    input.refresh());
+            CharSequence blankFixture = input.getText();
+            assertNotNull("The whitespace fixture must be readable after injection", blankFixture);
+            assertTrue("The injected fixture must contain whitespace only",
+                    isWhitespaceOnly(blankFixture.toString()));
         } finally {
             input.recycle();
         }
@@ -242,11 +250,24 @@ public final class NativeWorldLaunchTest {
                 retainedInput);
         try {
             assertNotNull("The report field must expose its validation error", retainedInput.getError());
+            assertEquals("The report field must explain how to correct blank input",
+                    "Enter the work you actually performed.", retainedInput.getError().toString());
         } finally {
             retainedInput.recycle();
         }
         assertFalse("A whitespace-only report must not create a durable inbox", inboxFile.exists());
         assertFalse("A whitespace-only report must not create a Chronicle", chronicleFile.exists());
+    }
+
+    private static boolean isWhitespaceOnly(String value) {
+        for (int offset = 0; offset < value.length();) {
+            int codePoint = value.codePointAt(offset);
+            if (!Character.isWhitespace(codePoint) && !Character.isSpaceChar(codePoint)) {
+                return false;
+            }
+            offset += Character.charCount(codePoint);
+        }
+        return true;
     }
 
     private static void enterAndSubmitReport(UiAutomation automation, String report)
