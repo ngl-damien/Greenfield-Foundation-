@@ -4,7 +4,13 @@ A clean foundation for a native Android institution with hosted AI and Founder-c
 
 ## Current status
 
-This repository has been created as a separate greenfield project. The current contents establish the architecture and implementation boundaries; they are not a completed Android application or APK.
+The repository now contains a hosted-buildable C++17 NativeActivity shell and a first app-private ICRH SQLite persistence slice on open, unmerged pull requests:
+
+- [PR #2 — native Android shell and APK CI](https://github.com/ngl-damien/Greenfield-Foundation-/pull/2).
+- [PR #3 — durable Python ICRH reference ledger and canonical golden vector](https://github.com/ngl-damien/Greenfield-Foundation-/pull/3).
+- [PR #5 — native Android SQLite bridge, package import/export, and emulator tests](https://github.com/ngl-damien/Greenfield-Foundation-/pull/5), stacked on PR #2.
+
+The native app is still a prototype, not a completed Founder workspace. The Android bridge currently records workspace-card navigation notes; it does not yet implement Founder claims, decisions, approvals, hosted inference, GitHub repository access, credential custody, or a user-facing Evidence Archive.
 
 ## Product target
 
@@ -30,6 +36,7 @@ A phone-first native Android application providing:
 
 - [Architecture](ARCHITECTURE.md)
 - [Implementation plan](IMPLEMENTATION-PLAN.md)
+- [Native Android persistence scope and limits](app/README.md)
 
 ## Verification standard
 
