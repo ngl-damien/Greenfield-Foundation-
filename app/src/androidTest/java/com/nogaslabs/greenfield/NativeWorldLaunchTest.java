@@ -13,9 +13,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
-import android.view.SurfaceView;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
@@ -36,6 +34,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 
 @RunWith(AndroidJUnit4.class)
@@ -55,14 +55,14 @@ public final class NativeWorldLaunchTest {
         try (ActivityScenario<ObjectiveEntryActivity> scenario =
                      ActivityScenario.launch(ObjectiveEntryActivity.class)) {
             waitForPositionFile(positionFile);
-            waitForNativeSurfaceReady(scenario);
+            waitForNativeWindowReady(scenario);
             byte[] initialRecord = readFile(positionFile);
             assertValidPositionRecord(initialRecord, "guild_hall");
             assertActivityRemainsLive(scenario, "NativeActivity must remain live after first render");
 
             scenario.recreate();
             waitForPositionFile(positionFile);
-            waitForNativeSurfaceReady(scenario);
+            waitForNativeWindowReady(scenario);
             assertArrayEquals("Activity recreation must preserve the initial position record",
                     initialRecord, readFile(positionFile));
             assertActivityRemainsLive(scenario, "NativeActivity must remain live after window recreation");
@@ -87,7 +87,7 @@ public final class NativeWorldLaunchTest {
             byte[] guildHallRecord = readFile(positionFile);
             assertValidPositionRecord(guildHallRecord, "guild_hall");
             assertActivityRemainsLive(scenario, "NativeActivity must be live before movement");
-            waitForNativeSurfaceReady(scenario);
+            waitForNativeWindowReady(scenario);
 
             int[] window = readNativeWindowMetrics(scenario);
             UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
@@ -619,46 +619,42 @@ public final class NativeWorldLaunchTest {
         }
     }
 
-    private static void waitForNativeSurfaceReady(
+    private static void waitForNativeWindowReady(
             ActivityScenario<ObjectiveEntryActivity> scenario) throws InterruptedException {
         long deadline = SystemClock.elapsedRealtime() + 10000;
         while (SystemClock.elapsedRealtime() < deadline) {
             final boolean[] ready = {false};
             scenario.onActivity(activity -> {
+                View content = activity.findViewById(android.R.id.content);
                 View decor = activity.getWindow().getDecorView();
-                SurfaceView surface = findSurfaceView(decor);
                 ready[0] = activity.hasWindowFocus()
+                        && content != null
+                        && content.isAttachedToWindow()
+                        && content.isShown()
+                        && content.getWidth() > 0
+                        && content.getHeight() > 0
+                        && content.getWindowToken() != null
                         && decor.isAttachedToWindow()
                         && decor.isShown()
                         && decor.getWidth() > 0
-                        && decor.getHeight() > 0
-                        && surface != null
-                        && surface.isShown()
-                        && surface.getWidth() > 0
-                        && surface.getHeight() > 0
-                        && surface.getHolder().getSurface().isValid();
+                        && decor.getHeight() > 0;
             });
             if (ready[0]) {
-                // NativeActivity creates its input queue before APP_CMD_INIT_WINDOW.
-                // Wait for the actual valid Surface before injecting the first map touch.
-                SystemClock.sleep(250);
-                return;
+                CountDownLatch nextFrame = new CountDownLatch(1);
+                scenario.onActivity(activity ->
+                        activity.getWindow().getDecorView().postOnAnimation(nextFrame::countDown));
+                if (nextFrame.await(2, TimeUnit.SECONDS)) {
+                    // NativeActivity takes the window surface directly; focus plus a
+                    // subsequent UI frame is the public readiness boundary available
+                    // to this test without reflecting into framework-private fields.
+                    SystemClock.sleep(150);
+                    return;
+                }
             }
             SystemClock.sleep(50);
         }
-        assertTrue("NativeActivity must expose a visible, sized SurfaceView with a valid surface before input injection",
+        assertTrue("NativeActivity window must be attached, visible, laid out, and focused before input injection",
                 false);
-    }
-
-    private static SurfaceView findSurfaceView(View view) {
-        if (view instanceof SurfaceView) return (SurfaceView) view;
-        if (!(view instanceof ViewGroup)) return null;
-        ViewGroup group = (ViewGroup) view;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            SurfaceView found = findSurfaceView(group.getChildAt(i));
-            if (found != null) return found;
-        }
-        return null;
     }
 
     private static int[] readNativeWindowMetrics(
